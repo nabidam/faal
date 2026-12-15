@@ -1,0 +1,19 @@
+# robots.txt — فال حافظ (https://faal.navidam.ir/)
+# Coming-soon page: fully indexable by design.
+
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://faal.navidam.ir/sitemap.xml

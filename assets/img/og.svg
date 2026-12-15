@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" direction="rtl">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf3dc" />
+      <stop offset=".55" stop-color="#e3c078" />
+      <stop offset="1" stop-color="#b98d44" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="18%" r="62%">
+      <stop offset="0" stop-color="#2a2142" />
+      <stop offset=".55" stop-color="#100d18" />
+      <stop offset="1" stop-color="#07060b" />
+    </radialGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e3c078" stop-opacity="0" />
+      <stop offset=".5" stop-color="#e3c078" stop-opacity=".55" />
+      <stop offset="1" stop-color="#e3c078" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#glow)" />
+  <rect x="34" y="34" width="1132" height="562" fill="none" stroke="#e3c078" stroke-opacity=".28" />
+
+  <g fill="none" stroke="#e3c078" stroke-opacity=".16" stroke-width="1">
+    <circle cx="600" cy="240" r="180" />
+    <circle cx="600" cy="240" r="252" />
+    <circle cx="600" cy="240" r="324" stroke-dasharray="2 12" />
+    <path d="M600 60 668 172 780 240 668 308 600 420 532 308 420 240 532 172Z" />
+  </g>
+
+  <text x="600" y="128" text-anchor="middle" font-family="Vazirmatn" font-weight="300" font-size="24" fill="#e3c078" fill-opacity=".85" letter-spacing="2">
+    دیوانِ حافظ شیرازی
+  </text>
+
+  <line x1="360" y1="152" x2="840" y2="152" stroke="url(#line)" />
+
+  <text x="600" y="348" text-anchor="middle" font-family="Lalezar" font-size="172" fill="url(#gold)">
+    فال حافظ
+  </text>
+
+  <text x="600" y="428" text-anchor="middle" font-family="Vazirmatn" font-weight="300" font-size="34" fill="#cfc6b4">
+    نیت کن، قرعه بزن، غزلِ امروزت را بگیر.
+  </text>
+
+  <g>
+    <rect x="474" y="478" width="252" height="54" rx="27" fill="#e3c078" fill-opacity=".08" stroke="#e3c078" stroke-opacity=".45" />
+    <circle cx="506" cy="505" r="3.5" fill="#e3c078" />
+    <circle cx="694" cy="505" r="3.5" fill="#e3c078" />
+    <text x="600" y="515" text-anchor="middle" font-family="Vazirmatn" font-weight="700" font-size="26" fill="#f6e8c3">
+      به‌زودی
+    </text>
+  </g>
+
+  <text x="600" y="572" text-anchor="middle" font-family="Vazirmatn" font-weight="300" font-size="20" fill="#a89f8f" letter-spacing="1">
+    faal.navidam.ir
+  </text>
+</svg>

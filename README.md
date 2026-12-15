@@ -1,0 +1,121 @@
+# فال حافظ — coming-soon page
+
+A single static, fully RTL Persian page that holds **https://faal.navidam.ir/** while the
+real فال حافظ (Hafez divination) app is being built. It is designed to be indexable from
+day one, so the domain starts collecting search presence before launch.
+
+- **Live:** https://faal.navidam.ir/
+- **Host:** `nl` → `/home/navid/projects/faal` (nginx 1.24, Ubuntu 24.04)
+- **TLS:** certbot, `/etc/letsencrypt/live/faal.navidam.ir/`
+
+## Design intent
+
+One screen, no scrolling on desktop, three beats: the name, the promise, one Hafez verse.
+Deep ink, warm gold, a hairline frame with manuscript-style corners. Type does the work:
+**Lalezar** for the wordmark, **Vazirmatn** for everything else.
+
+Nothing is interactive yet, and nothing needs JavaScript. The page is HTML + one CSS file
++ self-hosted fonts; the whole thing is smaller than a single photo.
+
+## Stack and constraints
+
+| Decision | Why |
+| --- | --- |
+| Plain HTML/CSS, no build step | The page is temporary; a toolchain would outlive its purpose. Edit and deploy. |
+| Zero JavaScript | Nothing to hydrate, nothing to break, no console errors, best possible LCP. |
+| Self-hosted fonts (woff2, `unicode-range` split) | No third-party requests, no CDN blocks, no font FOUT from another origin. |
+| No analytics, no cookies, no forms | No consent banner, no spam surface, no backend. |
+| Static files only | nginx serves bytes; the future app can replace `root` with `proxy_pass`. |
+
+## Structure
+
+```
+index.html                 the page (content, meta, JSON-LD)
+404.html                   Persian not-found page
+robots.txt                 allow-all + sitemap pointer
+sitemap.xml                single URL, hreflang fa-IR / x-default
+site.webmanifest           PWA metadata (fa-IR, rtl, ink theme)
+assets/css/main.css        tokens, layout, components, motion (single file)
+assets/fonts/*.woff2       Vazirmatn 300/400/700 + Lalezar 400 (arabic + latin subsets)
+assets/img/favicon.svg     source mark → rasterised to PNG icons
+assets/img/og.svg          source card → rasterised to og.png (1200×630)
+assets/img/og.png          social preview image
+assets/img/icon-*.png      PWA icons
+deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP)
+scripts/deploy.sh          rsync public files to nl + HTTPS verification
+scripts/install-nginx.sh   install/update the vhost on nl (sudo on remote)
+Makefile                   make serve / deploy / nginx / verify
+docs/                      deploy, SEO and design notes
+```
+
+## Local preview
+
+```bash
+make serve            # http://localhost:8080
+```
+
+Any static server works; paths in the HTML are root-absolute (`/assets/...`), so open the
+site from a server root, not with `file://`.
+
+## Deploy
+
+```bash
+make deploy           # rsync + verify page, robots, sitemap, og image over HTTPS
+```
+
+The script copies **only public files** (HTML, assets, robots, sitemap, manifest) and keeps
+`docs/`, `scripts/`, `deploy/` and git metadata on the machine. It also ensures `www-data`
+can traverse `/home/navid` (`chmod o+x`), which nginx needs to reach the project folder.
+
+First-time / vhost changes:
+
+```bash
+make nginx            # copies deploy/nginx/faal.navidam.ir.conf to nl and reloads nginx
+```
+
+Details, rollback and renewal notes: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## SEO — what is already in place
+
+- Absolute canonical, `hreflang` (`fa-IR`, `x-default`), `og:url`, `og:image` (1200×630).
+- Persian `<title>` (61 chars) + description (~150 chars) aimed at «فال حافظ» /
+  «فال حافظ آنلاین» / «فال Hafez».
+- `robots` = `index, follow, max-image-preview:large`; `robots.txt` allows all major
+  crawlers *and* AI crawlers explicitly, and points to the sitemap.
+- JSON-LD `@graph`: `WebSite` + `Organization` + `WebPage` (fa-IR, publisher, primary image).
+- Readable, crawlable text (h1 → h2 → h3), a real Hafez couplet, no text in images.
+- `sitemap.xml` with `lastmod`, `changefreq=weekly`, `priority=1.0`.
+- Fast by construction: no JS, no external requests, ~<200 KB total, long-cacheable assets,
+  HTML always revalidated, gzip on the wire, HSTS + CSP + `nosniff` from nginx.
+
+### After the first deploy (you, once)
+
+1. **Google Search Console** → add `faal.navidam.ir` (DNS TXT or the HTML tag: paste the
+   token into the commented `google-site-verification` meta in `index.html`, then redeploy).
+2. Submit `https://faal.navidam.ir/sitemap.xml`, request indexing for `/`.
+3. **Bing Webmaster Tools** → import from GSC, submit the same sitemap.
+4. Check the card in a preview debugger (`og:image` is live at
+   `https://faal.navidam.ir/assets/img/og.png`).
+5. Optional: add the domain to Yandex/Naver if you care about those markets.
+
+Full checklist and keyword map: [docs/SEO.md](docs/SEO.md).
+
+## Replacing this page with the real app
+
+Keep everything under *TLS / headers / caching* in the vhost; change only the content
+handler. Two clean paths:
+
+- **SPA/static build:** build into `/home/navid/projects/faal` (or `…/dist`) and point
+  `root` there, keeping `try_files … /index.html` for client routes.
+- **Server app:** replace `location / { try_files … }` with `proxy_pass http://127.0.0.1:PORT`
+  and keep the ACME block, certificate paths and security headers.
+
+When the app ships, update `index.html` meta/JSON-LD, `sitemap.xml` (`lastmod`, real URLs),
+and re-run the SEO checklist. Do not drop the coming-soon page until the app is live.
+
+## Credits
+
+- Type: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and
+  [Lalezar](https://fonts.google.com/specimen/Lalezar) — both SIL OFL 1.1, see
+  [LICENSES.md](LICENSES.md).
+- Verse: Hafez, *Divan*, public domain.

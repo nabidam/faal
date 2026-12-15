@@ -1,0 +1,13 @@
+# macOS / editor noise
+.DS_Store
+Thumbs.db
+
+# Logs and local preview scratch
+*.log
+.cache/
+
+# Tooling (not needed by this static site)
+node_modules/
+.venv/
+venv/
+__pycache__/

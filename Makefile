@@ -1,0 +1,22 @@
+.PHONY: help serve deploy nginx verify
+
+help:
+	@echo "make serve   - preview locally on http://localhost:8080"
+	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
+	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
+	@echo "make verify  - curl the live site and key SEO files"
+
+serve:
+	python3 -m http.server 8080
+
+deploy:
+	./scripts/deploy.sh
+
+nginx:
+	./scripts/install-nginx.sh
+
+verify:
+	@curl -fsS -o /dev/null -w 'page     %{http_code}  %{time_total}s\n' https://faal.navidam.ir/
+	@curl -fsS -o /dev/null -w 'robots   %{http_code}\n' https://faal.navidam.ir/robots.txt
+	@curl -fsS -o /dev/null -w 'sitemap  %{http_code}\n' https://faal.navidam.ir/sitemap.xml
+	@curl -fsS -o /dev/null -w 'og image %{http_code}\n' https://faal.navidam.ir/assets/img/og.png
