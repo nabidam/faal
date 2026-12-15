@@ -676,9 +676,28 @@ svg {
 /* -------------------------------------------------------------- responsive */
 
 @media (max-width: 760px) {
+  .page {
+    padding-bottom: clamp(26px, 4vh, 40px);
+  }
+
   .features__list {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+
+  /* Mobile: the drifting blurs and backdrop-filter cost more than they show. */
+  .backdrop__glow {
+    filter: blur(56px);
+    animation: none;
+  }
+
+  .backdrop__rosette {
+    animation: none;
+    opacity: 0.12;
+  }
+
+  .feature {
+    backdrop-filter: none;
   }
 
   .feature {
