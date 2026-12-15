@@ -85,8 +85,10 @@ Details, rollback and renewal notes: [docs/DEPLOY.md](docs/DEPLOY.md).
 - JSON-LD `@graph`: `WebSite` + `Organization` + `WebPage` (fa-IR, publisher, primary image).
 - Readable, crawlable text (h1 → h2 → h3), a real Hafez couplet, no text in images.
 - `sitemap.xml` with `lastmod`, `changefreq=weekly`, `priority=1.0`.
-- Fast by construction: no JS, no external requests, ~<200 KB total, long-cacheable assets,
-  HTML always revalidated, gzip on the wire, HSTS + CSP + `nosniff` from nginx.
+- Fast by construction: no JS, no external requests, ~206 KB total over the wire,
+  long-cacheable assets, HTML always revalidated, gzip, HSTS + CSP + `nosniff` from nginx.
+- Measured (Lighthouse 12, mobile throttling, production): **SEO 100, Accessibility 100,
+  Best Practices 100, Performance 93–94**; LCP ≈ 1.5–1.7 s, CLS 0. axe-core: 0 violations.
 
 ### After the first deploy (you, once)
 

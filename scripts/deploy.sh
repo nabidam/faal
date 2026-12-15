@@ -20,12 +20,11 @@ ssh "$HOST" "mkdir -p '$DEST'"
 
 # Only public files leave this machine. Docs, scripts, nginx config and git
 # metadata stay in the repo (the nginx config is installed separately).
-rsync -az --delete --chmod=D755,F644 \
+rsync -az --delete --delete-excluded --chmod=D755,F644 \
   --exclude='.git/' \
   --exclude='.gitignore' \
   --exclude='.editorconfig' \
-  --exclude='README.md' \
-  --exclude='AGENTS.md' \
+  --exclude='*.md' \
   --exclude='docs/' \
   --exclude='scripts/' \
   --exclude='deploy/' \

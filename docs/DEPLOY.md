@@ -61,15 +61,18 @@ or proxies to `127.0.0.1:PORT` (`harzad`). Follow it if you add a site.
 
 ## TLS
 
-The certificate already exists and is issued from the `webroot` challenge, which keeps
-renewal non-disruptive:
+The certificate was originally issued with `authenticator = standalone`, which cannot renew
+while nginx owns port 80. The renewal config was switched to the shared webroot and verified
+with a dry run (backup kept at `/etc/letsencrypt/renewal/faal.navidam.ir.conf.bak`):
 
 ```bash
 sudo certbot renew --dry-run          # verify the renewal path
 systemctl list-timers | grep certbot  # snap timer on this host
 ```
 
-If the ACME location is ever removed from the HTTP block, renewal will fail. Keep it.
+If the ACME location is ever removed from the HTTP block, renewal will fail. Keep it. When
+adding another site on this host, use the same `webroot` authenticator with
+`-w /var/www/certbot` so renewals never need to stop nginx.
 
 ## Health checks
 

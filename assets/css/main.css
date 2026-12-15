@@ -227,7 +227,6 @@ svg {
 .backdrop__glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
   opacity: 0.55;
   will-change: transform;
 }
@@ -259,6 +258,7 @@ svg {
   width: min(150vmin, 1080px);
   height: auto;
   opacity: 0.16;
+  will-change: transform;
   animation: rosette-turn 220s linear infinite;
 }
 
@@ -687,7 +687,6 @@ svg {
 
   /* Mobile: the drifting blurs and backdrop-filter cost more than they show. */
   .backdrop__glow {
-    filter: blur(56px);
     animation: none;
   }
 
