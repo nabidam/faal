@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pre-commit secret guard. Install once with: make hooks
+# Blocks private keys, credential assignments and interactive-sudo piping.
+set -euo pipefail
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[[ -z "$staged" ]] && exit 0
+
+pattern='BEGIN[[:space:]][A-Z ]*PRIVATE[[:space:]]+KEY|PRIVATE[[:space:]]+KEY-{5}|sudo[[:space:]]+-S|password[[:space:]]*[=:][[:space:]]*[^[:space:]]|passwd[[:space:]]*[=:]|secret[[:space:]]*[=:][[:space:]]*[^[:space:]]|api[_-]?key[[:space:]]*=[[:space:]]*[^[:space:]]|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|xox[baprs]-'
+
+if git diff --cached -U0 -- $staged | grep -InE "$pattern"; then
+  echo "" >&2
+  echo "commit blocked: the staged diff above looks like it contains a secret." >&2
+  echo "Remove it (use env vars or an untracked file), then commit again." >&2
+  exit 1
+fi
+
+exit 0

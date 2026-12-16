@@ -1,10 +1,16 @@
-.PHONY: help serve deploy nginx verify
+.PHONY: help serve deploy nginx verify hooks
 
 help:
+	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
 	@echo "make serve   - preview locally on http://localhost:8080"
 	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
 	@echo "make verify  - curl the live site and key SEO files"
+
+hooks:
+	git config core.hooksPath .githooks
+	chmod +x .githooks/pre-commit
+	@echo "pre-commit secret guard enabled"
 
 serve:
 	python3 -m http.server 8080
