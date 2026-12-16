@@ -1,0 +1,1930 @@
+[
+ {
+  "order": 1,
+  "status": "ok",
+  "ghazal": 1,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 1 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 2,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 3,
+  "status": "ok",
+  "ghazal": 5,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 5 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 4,
+  "status": "ok",
+  "ghazal": 5,
+  "offset": 1,
+  "confidence": 0.6,
+  "raw": "شماره: 5 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 5,
+  "status": "ok",
+  "ghazal": 6,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 6 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 6,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 7,
+  "status": "ok",
+  "ghazal": 5,
+  "offset": -2,
+  "confidence": 0.8,
+  "raw": "شماره: 5 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 8,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 9,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 10,
+  "status": "ok",
+  "ghazal": 11,
+  "offset": 1,
+  "confidence": 0.8,
+  "raw": "شماره: 11 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 11,
+  "status": "ok",
+  "ghazal": 9,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 9 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 12,
+  "status": "ok",
+  "ghazal": 14,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 14 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 13,
+  "status": "ok",
+  "ghazal": 12,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 12 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 14,
+  "status": "ok",
+  "ghazal": 15,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 15 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 15,
+  "status": "ok",
+  "ghazal": 17,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 17 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 16,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 17,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 18,
+  "status": "ok",
+  "ghazal": 20,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 20 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 19,
+  "status": "ok",
+  "ghazal": 21,
+  "offset": 2,
+  "confidence": 0.6,
+  "raw": "شماره: 21 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 20,
+  "status": "ok",
+  "ghazal": 22,
+  "offset": 2,
+  "confidence": 0.8,
+  "raw": "شماره: 22 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 21,
+  "status": "ok",
+  "ghazal": 22,
+  "offset": 1,
+  "confidence": 0.6,
+  "raw": "شماره: 22 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 22,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 23,
+  "status": "ok",
+  "ghazal": 25,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 25 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 24,
+  "status": "ok",
+  "ghazal": 22,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 22 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 25,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 26,
+  "status": "ok",
+  "ghazal": 28,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 28 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 27,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 28,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 29,
+  "status": "ok",
+  "ghazal": 28,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 28 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 30,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 31,
+  "status": "ok",
+  "ghazal": 33,
+  "offset": 2,
+  "confidence": 0.6,
+  "raw": "شماره: 33 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 32,
+  "status": "ok",
+  "ghazal": 33,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 33 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 33,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 34,
+  "status": "ok",
+  "ghazal": 33,
+  "offset": -1,
+  "confidence": 0.6,
+  "raw": "شماره: 33 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 35,
+  "status": "ok",
+  "ghazal": 34,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 34 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 36,
+  "status": "ok",
+  "ghazal": 35,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 35 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 37,
+  "status": "ok",
+  "ghazal": 37,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 37 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 38,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 39,
+  "status": "ok",
+  "ghazal": 37,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 37 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 40,
+  "status": "ok",
+  "ghazal": 41,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 41 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 41,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 42,
+  "status": "ok",
+  "ghazal": 40,
+  "offset": -2,
+  "confidence": 0.6,
+  "raw": "شماره: 40 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 43,
+  "status": "ok",
+  "ghazal": 42,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 42 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 44,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 45,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 46,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 47,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 48,
+  "status": "ok",
+  "ghazal": 50,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 50 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 49,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 50,
+  "status": "ok",
+  "ghazal": 50,
+  "offset": 0,
+  "confidence": 0.6,
+  "raw": "شماره: 50 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 51,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 52,
+  "status": "ok",
+  "ghazal": 53,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 53 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 53,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 54,
+  "status": "ok",
+  "ghazal": 54,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 54 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 55,
+  "status": "ok",
+  "ghazal": 57,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 57 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 56,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 57,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 58,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 59,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 60,
+  "status": "ok",
+  "ghazal": 61,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 61 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 61,
+  "status": "ok",
+  "ghazal": 60,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 60 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 62,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 63,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 64,
+  "status": "ok",
+  "ghazal": 63,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 63 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 65,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 66,
+  "status": "ok",
+  "ghazal": 66,
+  "offset": 0,
+  "confidence": 0.6,
+  "raw": "شماره: ۶۶ | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 67,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 68,
+  "status": "ok",
+  "ghazal": 68,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 68 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 69,
+  "status": "ok",
+  "ghazal": 71,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 71 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 70,
+  "status": "ok",
+  "ghazal": 68,
+  "offset": -2,
+  "confidence": 0.3,
+  "raw": "شماره: ۶۸ | اطمینان: ۰٫۳"
+ },
+ {
+  "order": 71,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 72,
+  "status": "ok",
+  "ghazal": 73,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 73 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 73,
+  "status": "ok",
+  "ghazal": 73,
+  "offset": 0,
+  "confidence": 0.6,
+  "raw": "شماره: 73 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 74,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 75,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 76,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 77,
+  "status": "ok",
+  "ghazal": 76,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 76 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 78,
+  "status": "ok",
+  "ghazal": 78,
+  "offset": 0,
+  "confidence": 0.8,
+  "raw": "شماره: 78 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 79,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 80,
+  "status": "ok",
+  "ghazal": 81,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 81 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 81,
+  "status": "ok",
+  "ghazal": 83,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 83 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 82,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 83,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 84,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 85,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 86,
+  "status": "ok",
+  "ghazal": 87,
+  "offset": 1,
+  "confidence": 0.6,
+  "raw": "شماره: 87 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 87,
+  "status": "ok",
+  "ghazal": 88,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 88 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 88,
+  "status": "ok",
+  "ghazal": 89,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 89 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 89,
+  "status": "ok",
+  "ghazal": 89,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: ۸۹ | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 90,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 91,
+  "status": "ok",
+  "ghazal": 91,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 91 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 92,
+  "status": "ok",
+  "ghazal": 94,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: ۹۴ | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 93,
+  "status": "ok",
+  "ghazal": 91,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 91 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 94,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 95,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 96,
+  "status": "ok",
+  "ghazal": 96,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 96 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 97,
+  "status": "ok",
+  "ghazal": 95,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 95 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 98,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 99,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 100,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 101,
+  "status": "ok",
+  "ghazal": 102,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 102 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 102,
+  "status": "ok",
+  "ghazal": 104,
+  "offset": 2,
+  "confidence": 0.6,
+  "raw": "شماره: 104 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 103,
+  "status": "ok",
+  "ghazal": 105,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 105 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 104,
+  "status": "ok",
+  "ghazal": 102,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 102 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 105,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 106,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 107,
+  "status": "ok",
+  "ghazal": 109,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 109 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 108,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 109,
+  "status": "ok",
+  "ghazal": 109,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 109 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 110,
+  "status": "ok",
+  "ghazal": 109,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 109 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 111,
+  "status": "ok",
+  "ghazal": 112,
+  "offset": 1,
+  "confidence": 0.6,
+  "raw": "شماره: 112 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 112,
+  "status": "ok",
+  "ghazal": 112,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 112 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 113,
+  "status": "ok",
+  "ghazal": 115,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 115 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 114,
+  "status": "ok",
+  "ghazal": 115,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 115 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 115,
+  "status": "ok",
+  "ghazal": 115,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 115 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 116,
+  "status": "ok",
+  "ghazal": 114,
+  "offset": -2,
+  "confidence": 0.6,
+  "raw": "شماره: 114 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 117,
+  "status": "ok",
+  "ghazal": 116,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 116 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 118,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 119,
+  "status": "ok",
+  "ghazal": 121,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 121 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 120,
+  "status": "ok",
+  "ghazal": 121,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 121 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 121,
+  "status": "ok",
+  "ghazal": 121,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 121 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 122,
+  "status": "ok",
+  "ghazal": 123,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 123 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 123,
+  "status": "ok",
+  "ghazal": 121,
+  "offset": -2,
+  "confidence": 0.6,
+  "raw": "شماره: 121 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 124,
+  "status": "ok",
+  "ghazal": 123,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 123 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 125,
+  "status": "ok",
+  "ghazal": 126,
+  "offset": 1,
+  "confidence": 0.8,
+  "raw": "شماره: 126 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 126,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 127,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 128,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 129,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 130,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 131,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 132,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 133,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 134,
+  "status": "ok",
+  "ghazal": 135,
+  "offset": 1,
+  "confidence": 0.6,
+  "raw": "شماره: 135 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 135,
+  "status": "ok",
+  "ghazal": 135,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 135 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 136,
+  "status": "ok",
+  "ghazal": 136,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 136 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 137,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 138,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 139,
+  "status": "ok",
+  "ghazal": 139,
+  "offset": 0,
+  "confidence": 0.8,
+  "raw": "شماره: 139 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 140,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 141,
+  "status": "ok",
+  "ghazal": 143,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 143 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 142,
+  "status": "ok",
+  "ghazal": 143,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 143 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 143,
+  "status": "ok",
+  "ghazal": 143,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 143 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 144,
+  "status": "ok",
+  "ghazal": 146,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 146 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 145,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 146,
+  "status": "ok",
+  "ghazal": 147,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 147 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 147,
+  "status": "ok",
+  "ghazal": 149,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 149 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 148,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 149,
+  "status": "ok",
+  "ghazal": 149,
+  "offset": 0,
+  "confidence": 0.6,
+  "raw": "شماره: 149 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 150,
+  "status": "ok",
+  "ghazal": 151,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 151 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 151,
+  "status": "ok",
+  "ghazal": 151,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 151 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 152,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 153,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 154,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 155,
+  "status": "ok",
+  "ghazal": 154,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 154 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 156,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 157,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 158,
+  "status": "ok",
+  "ghazal": 156,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 156 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 159,
+  "status": "ok",
+  "ghazal": 161,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 161 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 160,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 161,
+  "status": "ok",
+  "ghazal": 160,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 160 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 162,
+  "status": "ok",
+  "ghazal": 160,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 160 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 163,
+  "status": "ok",
+  "ghazal": 165,
+  "offset": 2,
+  "confidence": 0.6,
+  "raw": "شماره: 165 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 164,
+  "status": "ok",
+  "ghazal": 165,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 165 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 165,
+  "status": "ok",
+  "ghazal": 167,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 167 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 166,
+  "status": "ok",
+  "ghazal": 166,
+  "offset": 0,
+  "confidence": 0.8,
+  "raw": "شماره: 166 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 167,
+  "status": "ok",
+  "ghazal": 169,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 169 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 168,
+  "status": "ok",
+  "ghazal": 166,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 166 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 169,
+  "status": "ok",
+  "ghazal": 171,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 171 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 170,
+  "status": "ok",
+  "ghazal": 172,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 172 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 171,
+  "status": "ok",
+  "ghazal": 171,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 171 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 172,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 173,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 174,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 175,
+  "status": "ok",
+  "ghazal": 176,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 176 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 176,
+  "status": "ok",
+  "ghazal": 177,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 177 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 177,
+  "status": "ok",
+  "ghazal": 176,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 176 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 178,
+  "status": "ok",
+  "ghazal": 179,
+  "offset": 1,
+  "confidence": 0.8,
+  "raw": "شماره: 179 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 179,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 180,
+  "status": "ok",
+  "ghazal": 182,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 182 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 181,
+  "status": "ok",
+  "ghazal": 179,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 179 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 182,
+  "status": "ok",
+  "ghazal": 183,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 183 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 183,
+  "status": "ok",
+  "ghazal": 183,
+  "offset": 0,
+  "confidence": 0.6,
+  "raw": "شماره: 183 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 184,
+  "status": "ok",
+  "ghazal": 183,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 183 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 185,
+  "status": "ok",
+  "ghazal": 187,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 187 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 186,
+  "status": "ok",
+  "ghazal": 187,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 187 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 187,
+  "status": "ok",
+  "ghazal": 187,
+  "offset": 0,
+  "confidence": 0.8,
+  "raw": "شماره: 187 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 188,
+  "status": "ok",
+  "ghazal": 189,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 189 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 189,
+  "status": "ok",
+  "ghazal": 191,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 191 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 190,
+  "status": "ok",
+  "ghazal": 189,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 189 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 191,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 192,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 193,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 194,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 195,
+  "status": "ok",
+  "ghazal": 196,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 196 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 196,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 197,
+  "status": "ok",
+  "ghazal": 196,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 196 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 198,
+  "status": "ok",
+  "ghazal": 196,
+  "offset": -2,
+  "confidence": 0.7,
+  "raw": "شماره: 196 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 199,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 200,
+  "status": "ok",
+  "ghazal": 202,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 202 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 201,
+  "status": "ok",
+  "ghazal": 203,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 203 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 202,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 203,
+  "status": "ok",
+  "ghazal": 204,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 204 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 204,
+  "status": "ok",
+  "ghazal": 204,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 204 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 205,
+  "status": "ok",
+  "ghazal": 204,
+  "offset": -1,
+  "confidence": 0.6,
+  "raw": "شماره: 204 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 206,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 207,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 208,
+  "status": "ok",
+  "ghazal": 206,
+  "offset": -2,
+  "confidence": 0.6,
+  "raw": "شماره: 206 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 209,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 210,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 211,
+  "status": "ok",
+  "ghazal": 212,
+  "offset": 1,
+  "confidence": 0.8,
+  "raw": "شماره: 212 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 212,
+  "status": "ok",
+  "ghazal": 212,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 212 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 213,
+  "status": "ok",
+  "ghazal": 211,
+  "offset": -2,
+  "confidence": 0.6,
+  "raw": "شماره: 211 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 214,
+  "status": "ok",
+  "ghazal": 214,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 214 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 215,
+  "status": "ok",
+  "ghazal": 214,
+  "offset": -1,
+  "confidence": 0.7,
+  "raw": "شماره: 214 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 216,
+  "status": "ok",
+  "ghazal": 218,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 218 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 217,
+  "status": "ok",
+  "ghazal": 218,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 218 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 218,
+  "status": "ok",
+  "ghazal": 218,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 218 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 219,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 220,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 221,
+  "status": "ok",
+  "ghazal": 222,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 222 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 222,
+  "status": "ok",
+  "ghazal": 222,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 222 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 223,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 224,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 225,
+  "status": "ok",
+  "ghazal": 223,
+  "offset": -2,
+  "confidence": 0.6,
+  "raw": "شماره: 223 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 226,
+  "status": "ok",
+  "ghazal": 227,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 227 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 227,
+  "status": "ok",
+  "ghazal": 227,
+  "offset": 0,
+  "confidence": 0.8,
+  "raw": "شماره: 227 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 228,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 229,
+  "status": "ok",
+  "ghazal": 231,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 231 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 230,
+  "status": "ok",
+  "ghazal": 231,
+  "offset": 1,
+  "confidence": 0.8,
+  "raw": "شماره: 231 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 231,
+  "status": "ok",
+  "ghazal": 233,
+  "offset": 2,
+  "confidence": 0.7,
+  "raw": "شماره: 233 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 232,
+  "status": "ok",
+  "ghazal": 232,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 232 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 233,
+  "status": "ok",
+  "ghazal": 233,
+  "offset": 0,
+  "confidence": 0.7,
+  "raw": "شماره: 233 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 234,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 235,
+  "status": "ok",
+  "ghazal": 235,
+  "offset": 0,
+  "confidence": 0.6,
+  "raw": "شماره: 235 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 236,
+  "status": "ok",
+  "ghazal": 237,
+  "offset": 1,
+  "confidence": 0.7,
+  "raw": "شماره: 237 | اطمینان: ۰٫۷"
+ },
+ {
+  "order": 237,
+  "status": "ok",
+  "ghazal": 237,
+  "offset": 0,
+  "confidence": 0.8,
+  "raw": "شماره: 237 | اطمینان: ۰٫۸"
+ },
+ {
+  "order": 238,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 239,
+  "status": "ok",
+  "ghazal": 241,
+  "offset": 2,
+  "confidence": 0.6,
+  "raw": "شماره: 241 | اطمینان: ۰٫۶"
+ },
+ {
+  "order": 240,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ },
+ {
+  "order": 241,
+  "status": "ok",
+  "ghazal": null,
+  "offset": null,
+  "confidence": 0.0,
+  "raw": "شماره: هیچ | اطمینان: ۰٫۰"
+ }
+]

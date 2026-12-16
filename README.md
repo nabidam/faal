@@ -41,6 +41,11 @@ assets/img/favicon.svg     source mark → rasterised to PNG icons
 assets/img/og.svg          source card → rasterised to og.png (1200×630)
 assets/img/og.png          social preview image
 assets/img/icon-*.png      PWA icons
+data/hafez.json            pinned Hafez corpus (692 poems) — rebuilt by `make data`
+data/faal-draft.json       241 repaired «تعبیر غزل» drafts, unreviewed
+scripts/build-data.py      ganjoor-data snapshot → data/hafez.json
+scripts/faal-repair.py     OCR text of the 1940s appendix → draft فال texts
+scripts/faal-align.py      asks a model which ghazal each draft belongs to
 deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP)
 scripts/deploy.sh          rsync public files to nl + HTTPS verification
 scripts/install-nginx.sh   install/update the vhost on nl (sudo on remote)
@@ -96,9 +101,8 @@ Details, rollback and renewal notes: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### After the first deploy (you, once)
 
-1. **Google Search Console** → add `faal.navidam.ir`. The HTML-tag token is already in
-   `index.html` and live, so pick **URL prefix → HTML tag** and click Verify (or use DNS TXT
-   and leave the tag alone).
+1. **Google Search Console** → property `https://faal.navidam.ir/` — **verified** via the
+   HTML tag in `index.html` (keep that meta; removing it unverifies).
 2. Submit `https://faal.navidam.ir/sitemap.xml`, request indexing for `/`.
 3. **Bing Webmaster Tools** → import from GSC, submit the same sitemap.
 4. Check the card in a preview debugger (`og:image` is live at

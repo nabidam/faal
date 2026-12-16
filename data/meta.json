@@ -1,0 +1,17 @@
+{
+ "repo": "ganjoor/ganjoor-data",
+ "pinned_sha": "0a5a4da0d1b57e635750e869a347506bf093a602",
+ "poet": "hafez",
+ "built_at": "2026-12-16T16:38:13Z",
+ "counts": {
+  "ghazal": 495,
+  "ghete": 34,
+  "robaee2": 42,
+  "ghaside": 3,
+  "montasab": 118
+ },
+ "total": 692,
+ "verses": 10369,
+ "failures": [],
+ "license": "poem text is public domain (Hafez, d. 1390); compilation by ganjoor.net"
+}

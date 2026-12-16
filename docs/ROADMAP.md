@@ -16,10 +16,9 @@ phase keeps `https://faal.navidam.ir/` returning 200 with valid TLS and indexabl
       `robots.txt`, PWA manifest, Persian 404
 - [x] nginx vhost: TLS, HSTS, CSP, gzip, caching, ACME webroot, certbot renewal dry-run
 - [x] Lighthouse production: SEO 100 / A11y 100 / BP 100 / Perf 93–94
-- [ ] **Google Search Console**: verify property → submit `sitemap.xml` → request indexing
+- [x] **Google Search Console**: property verified (HTML tag, live in `index.html`)
+- [ ] GSC: submit `sitemap.xml`, request indexing for `/`
 - [ ] Bing: import from GSC, submit the same sitemap
-
-Verification is the only blocker and it needs the owner's Google account.
 
 ---
 
@@ -27,15 +26,15 @@ Verification is the only blocker and it needs the owner's Google account.
 
 Goal: a frozen, normalized Hafez corpus we can build on for years.
 
-- [ ] Pin a `ganjoor-data` commit SHA; record it in the snapshot metadata
-- [ ] Sparse-fetch `poets/hafez/**` only (repo is ~1.07 GB; the Hafez subtree is small)
-- [ ] Build `data/hafez.json`: 495 غزل (+ قطعات، رباعیات، قصاید، منتسب as a secondary set)
-- [ ] Keep `text_vocalized` and `text_plain`; strip `!` inside hemistiches, normalize ZWNJ,
-      `ی/ک`, Persian digits, `ٔ`
-- [ ] Verify metre string presence for all 495; flag poems without it
+- [x] Pin a `ganjoor-data` commit SHA (`0a5a4da…`); recorded in `data/meta.json`
+- [x] Fetch `poets/hafez/**` only (repo is ~1.07 GB; the Hafez subtree is small)
+- [x] Build `data/hafez.json`: 692 records (495 غزل + قطعه/رباعی/قصیده/منتسب)
+- [x] Keep `text_vocalized` and `text_plain`; strip diacritics, normalize `ی/ک`
+- [x] `scripts/build-data.py` — `make data` rebuilds from the pin, never hand-edited
+- [x] Flag poems without metre (64 of 692 — Ganjoor has no rhythm string for them)
 - [ ] Spot-check 20 ghazals against the Qazvini–Ghani scan; log discrepancies
 - [ ] Decide and freeze numbering (495 vs edition order)
-- [ ] Write `scripts/build-data.py` so the snapshot is reproducible, never hand-edited
+- [ ] Normalize ZWNJ and punctuation inside hemistiches (still as Ganjoor prints them)
 
 Done when: one command rebuilds `data/hafez.json` from a pinned source, and a diff against
 the previous build is reviewable.
@@ -46,7 +45,11 @@ the previous build is reviewable.
 
 Goal: 495 entries in one consistent historical voice.
 
-- [ ] Extract the «تعبیر غزل» appendix from the Qazvini–Ghani scan; correct OCR by page image
+- [x] Extract 241 «تعبیر غزل» blocks from the scan's OCR; repair them
+      (`data/faal-draft.json`, `source: recovered`, `reviewed: null`)
+- [ ] Human review of drafts 1–30 → confirms or falsifies the assumed 1:1 order
+- [ ] Find a ≥300 dpi scan of the appendix (and the second volume, if 241 is only volume 1)
+- [ ] Drop the 66 `[نامعلوم]` gaps once the pages are legible
 - [ ] Mark each entry `recovered` (from the appendix) or `authored` (written by us)
 - [ ] Tone guide enforced: «ای صاحب فال»، second person, 2–4 sentences, no promises,
       no modern psychology vocabulary (see [DATA.md §3](DATA.md#3-the-historical-layer-the-one-worth-having))
