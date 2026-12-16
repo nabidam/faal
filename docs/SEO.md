@@ -64,9 +64,10 @@ Validate after edits: <https://validator.schema.org/> and Google's Rich Results 
 ## Post-deploy steps (one-time, manual)
 
 1. **Google Search Console** → property `https://faal.navidam.ir/`.
-   - DNS TXT verification is the cleanest (no code change).
-   - Or paste the HTML-tag token into the commented `google-site-verification` meta in
-     `index.html`, uncomment, `make deploy`.
+   - Done: the HTML-tag token is in `index.html` and deployed; the meta tag is served at
+     `https://faal.navidam.ir/` (`grep google-site-verification`).
+   - Remaining: click **Verify** in GSC. Keep the tag in the page — removing it unverifies.
+   - DNS TXT is the alternative if the tag ever has to go; it survives redeploys.
 2. **Submit the sitemap:** `https://faal.navidam.ir/sitemap.xml`.
 3. **URL Inspection → Request indexing** for `/` (speeds up first crawl).
 4. **Bing Webmaster Tools** → "Import from GSC", then submit the same sitemap.

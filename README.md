@@ -45,7 +45,11 @@ deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP)
 scripts/deploy.sh          rsync public files to nl + HTTPS verification
 scripts/install-nginx.sh   install/update the vhost on nl (sudo on remote)
 Makefile                   make serve / deploy / nginx / verify
-docs/                      deploy, SEO and design notes
+docs/DATA.md               where the poem text, the فال texts and the audio come from
+docs/ROADMAP.md            phases from this page to the real app
+docs/DEPLOY.md             host facts, certbot, troubleshooting
+docs/SEO.md                checklist and keyword map
+docs/DESIGN.md             tokens and design intent
 ```
 
 ## Local preview
@@ -92,8 +96,9 @@ Details, rollback and renewal notes: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### After the first deploy (you, once)
 
-1. **Google Search Console** → add `faal.navidam.ir` (DNS TXT or the HTML tag: paste the
-   token into the commented `google-site-verification` meta in `index.html`, then redeploy).
+1. **Google Search Console** → add `faal.navidam.ir`. The HTML-tag token is already in
+   `index.html` and live, so pick **URL prefix → HTML tag** and click Verify (or use DNS TXT
+   and leave the tag alone).
 2. Submit `https://faal.navidam.ir/sitemap.xml`, request indexing for `/`.
 3. **Bing Webmaster Tools** → import from GSC, submit the same sitemap.
 4. Check the card in a preview debugger (`og:image` is live at
@@ -101,6 +106,18 @@ Details, rollback and renewal notes: [docs/DEPLOY.md](docs/DEPLOY.md).
 5. Optional: add the domain to Yandex/Naver if you care about those markets.
 
 Full checklist and keyword map: [docs/SEO.md](docs/SEO.md).
+
+## Building the app on this domain
+
+The corpus and content plan is researched and written down, not guessed:
+
+- [docs/DATA.md](docs/DATA.md) — Ganjoor as the text source (495 غزل, with metre, radif
+  and مصراع-level verses), the six فال corpora found in the wild and why none of them is
+  the historical text, the Qazvini–Ghani «تعبیر غزل» appendix as the register to write in.
+- [docs/ROADMAP.md](docs/ROADMAP.md) — text snapshot → 495 فال texts → MVP → **audio
+  (an MP3 recitation per ghazal is a launch requirement)** → release.
+
+Keep this page live until the app replaces it at the same URLs.
 
 ## Replacing this page with the real app
 

@@ -1,0 +1,199 @@
+# Data — text, فال and audio sources
+
+What the real app can be built from, what each source actually contains, and what we are
+allowed to ship. Everything below was verified by fetching the sources directly (December
+2026). Nothing here is committed as data yet — this is the survey and the decision.
+
+## Short version
+
+| Layer | Source | Status |
+| --- | --- | --- |
+| Poem text (495 غزل + ۱۹۷ قطعه/رباعی/قصیده/منتسب) | `ganjoor/ganjoor-data` | **use it** — structured, public domain, attribute Ganjoor |
+| Historical فال register («ای صاحب فال») | Qazvini–Ghani reprint, scanned appendix | **mine it** — 238 of 495 recovered from OCR, needs correction |
+| Modern فال corpora on other sites | taktemp, kavehbc, fardayetaze, alamto, hafez.it | **reference only** — no license, and each is a rewrite/AI layer |
+| Audio (دکلمه) | none licensable found | **produce or license our own** |
+
+## 1. Poem text — Ganjoor
+
+`https://github.com/ganjoor/ganjoor-data` (274★, generated 2026-12-13, 248 poets /
+140 064 poems total). Served as a static API over jsDelivr, CORS enabled, no server.
+
+Hafez subtree, measured:
+
+| Collection | Poems |
+| --- | --- |
+| غزلیات | **495** |
+| قطعات | 34 |
+| رباعیات | 42 |
+| قصاید | 3 |
+| اشعار منتسب | 118 |
+
+Per-poem JSON (`poets/hafez/ghazal/sh1.json`):
+
+```json
+{
+  "Id": 24, "CatId": 24, "Title": "غزل شمارهٔ ۱",
+  "FullTitle": "حافظ » غزلیات » غزل شمارهٔ ۱", "FullUrl": "/hafez/ghazal/sh1",
+  "RhymeLetters": "لها",
+  "SourceName": "ویکی‌درج", "SourceUrlSlug": "wikidorj",
+  "PoemSummary": "…",
+  "Metre": { "Id": 8, "Rhythm": "فاعلاتن فاعلاتن فاعلاتن فاعلن (رمل مثمن محذوف)" },
+  "Sections": [ { "Index": 0, "Number": 1, "SectionType": "WholePoem",
+                  "VerseType": "First", "PlainText": "…" } ],
+  "Verses": [ { "VOrder": 1, "Position": "Right", "Text": "اَلا یا اَیُّهَا السّاقی!…",
+                "CoupletIndex": 0, "SectionIndex1": 0, "CoupletSummary": null } ],
+  "LiteraryTags": [ … ]
+}
+```
+
+Useful properties:
+
+- **مصراع-level split** (`Verses`, `Position` = Right/Left) — no guessing where the بیت breaks.
+- **Metre and radif** on every poem — needed for correct line setting and later for search.
+- **Section structure** — some غزلها are multi-part; do not flatten blindly.
+- **Fully vowelled text** in every sample (ش۱, ۱۲, ۱۰۰, ۲۵۰, ۴۰۰, ۴۹۵) — keep the vowelled
+  form as `text_vocalized` and derive a plain form; never publish only the vowelled one
+  (it reads heavy at body size), and never throw it away (it is the recitation/metre check).
+
+Caveats:
+
+- **No LICENSE file** in the data repo. The poetry is public domain (Hafez, d. 1390); the
+  compilation is Ganjoor's. Attribute and link back to `ganjoor.net`, and don't relicense
+  their packaging as ours.
+- Every sampled poem carries `SourceName: ویکیدرج` — one community transcription, not a
+  critical edition. Verse counts vary (10–50 مصراع, modal ~14–16). Spot-check against the
+  Qazvini–Ghani scan before publishing a ghazal we care about.
+- Orthography is inconsistent between poems (`می‌دارد` / `می دارد`, `کاخر` / `کآخر`,
+  `!` inside hemistiches). Normalize once, in a pipeline, not by hand.
+- Repo is ~1.07 GB. Fetch only `poets/hafez/**`: per-file via
+  `https://cdn.jsdelivr.net/gh/ganjoor/ganjoor-data@<commit-sha>/…`, or a sparse checkout.
+  **Pin a commit SHA, never `@main`** (jsDelivr edge cache lags up to ~7 days).
+
+## 2. فال corpora — what exists and what it really is
+
+We checked every site the owner listed plus the GitHub/PyPI packages. Six distinct text
+families exist; they do not agree with each other, and none declares a source.
+
+| Where | Coverage | Length | Register | License |
+| --- | --- | --- | --- | --- |
+| **Qazvini–Ghani reprint** (archive.org `dhksmhs-01`) | 238/495 recovered from OCR | median 528 chars | **«ای صاحب فال…»** — the historical one | public domain (Qazvini d. 1949, Ghani d. 1952; text older) |
+| `kavehbc/hafez` (PyPI `hafez`) | 495 main + 483 alt | median 257 (139–400) | short, colloquial, "مشکلات تان بزودی حل خواهد شد" | MIT code, **data provenance unknown** |
+| `hafez.taktemp.com/fal-N.html` | 268 (ids 1–280; missing 111,112,116,122,141,142,241–245,252) | 177–516 | 3 registers mixed: «ای عزیز»، «خواننده مهربان»، «این فال بیانگر…» | none |
+| `fardayetaze.ir/api/hafez-api.php` | 495 (`{"rand","desc","shahed","secondary"}`) | ~300 | "برای رسیدن به نیتی که در سر داری…" | none |
+| `hafez.it/tabir/` | 495, random each load | ~200 | colloquial, typos ("لاز است") | none |
+| `amirmarandidev/fal-hafez-json` | 200 only, titled («صبح روز افزون»…) | ~434 | «ای صاحب فال» formula, modernized | none |
+
+Two things this table settles:
+
+1. **`kavehbc` is not the historical text.** Its main set is a short paraphrase; its
+   `alt_interpretation` set is the one **alamto.com** prints verbatim on
+   `/hafez/divan/hafiz-sonnet-1` — proof that the two share one upstream, and that upstream
+   is not Qazvini.
+2. **Nobody has the 495 historical texts in clean digital form.** `taktemp` rewords them
+   («ای عزیز» for «ای صاحب فال»), `fardayetaze` generates its own, `hafez.it` writes
+   throwaway colloquial lines. `taktemp` additionally bolts on clearly generated sections —
+   «بیت الهام‌بخش»، «راهنمایی عملی امروز»، «پیام احساسی و عاطفی»، «پیام معنوی»،
+   «نتیجه نهایی» — uniform in structure and modern-psychology in tone.
+
+## 3. The historical layer (the one worth having)
+
+The «تعبیر غزل» appendix printed with the Qazvini–Ghani Divan is the register the owner
+means: formulaic address, rhymed prose, and a fixed vocabulary. Example, OCR-cleaned:
+
+> ای صاحب فال، کاری را که در نظر داری و در پیش گرفته‌ای کاری بسیار دشوار است؛ البته
+> غیرممکن نیست. اما رسیدن تو به هدف احتیاج به تلاش و ازخودگذشتگی دارد… لذا عزم خود را
+> جزم نما و یا از خیر آن بگذر، و یا با توکل به قدرت خداوند به راهت ادامه بده.
+
+Concrete markers to keep in our own writing:
+
+- opener: **ای صاحب فال** (or no opener — never «ای عزیز»، never «کاربر گرامی»)
+- second person singular, present tense, direct address
+- vocabulary: بخت، اقبال، دولت، کام، کامرانی، مراد، وصل، هجر، ملامت، صبر، توکل، تدبیر،
+  صلاح، مصلحت، عاقبت، عنایت
+- close with a conditional or a caution, not with a promise
+- rhythm: 2–4 sentences, semicolons and «لذا/بدان که/چون» allowed; no bullet lists, no
+  headings, no emoji
+- **avoid:** انرژی، کائنات، روان‌شناسی، «بیایید»، exclamation marks, guaranteed outcomes
+
+Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
+
+- 238 «تعبیر غزل» headers, 215 of them starting «ای صاحب فال»
+- segments 263–1 834 chars, median 528
+- poem text in the same OCR is garbage (Arabic-script OCR on a small reprint); the
+  **prose** lines are readable but noisy: `»` for `،`, `ہ` for `ه`, `ے` for `ی`,
+  `عرم` for `عزم`. Roughly 15 % of segments are unusable without the page image.
+- second scan exists (`faqiraamiralichanna_gmail_20190525_1227`) plus a 2022 McGill
+  edition (`McGillLibrary-isl_ghazal-ha-yi-hafiz-shirazi-PK6465D522022-25010`) — worth
+  comparing page images before doing 495 manual corrections.
+
+So the honest plan is **recover + rewrite, not copy**: take the ur-text per ghazal where
+the OCR is clean, correct it, fill the rest in the same voice, and mark each entry
+`source: recovered|authored`.
+
+## 4. Decision
+
+1. **Text:** Ganjoor, pinned snapshot, normalized, two variants (vocalized/plain).
+2. **فال:** our own 495 entries in the historical register, seeded from the Qazvini–Ghani
+   appendix and from `PoemSummary`/tags for imagery, reviewed by a human. No copying from
+   taktemp/kavehbc/alamto/fardayetaze — not because they'd sue a personal project, but
+   because they are rewrites of the thing we can get from the source itself.
+3. **Audio:** no licensable set exists. Produce or license, then self-host (see
+   [ROADMAP.md](ROADMAP.md#phase-4--audio)).
+
+## 5. Proposed record shape
+
+One file per ghazal, or one array — either way, one record must carry everything the UI
+needs without another request:
+
+```json
+{
+  "id": 1,
+  "slug": "ghazal-1",
+  "number": 1,
+  "title": "غزل شمارهٔ ۱",
+  "radif": "لها",
+  "qafie": "مشکل",
+  "metre": "فاعلاتن فاعلاتن فاعلاتن فاعلن",
+  "sections": [{ "index": 0, "type": "WholePoem" }],
+  "verses": [
+    { "couplet": 0, "hemistich": "right", "text_plain": "الا یا ایها الساقی ادر کاسا و ناولها",
+      "text_vocalized": "اَلا یا اَیُّهَا السّاقی! اَدِرْ کَأسَاً و ناوِلْها!" },
+    { "couplet": 0, "hemistich": "left",  "text_plain": "که عشق آسان نمود اول ولی افتاد مشکل‌ها",
+      "text_vocalized": "که عشق، آسان نمود اوّل ولی افتاد مشکل‌ها" }
+  ],
+  "faal": {
+    "text": "ای صاحب فال، …",
+    "source": "recovered",
+    "reviewed": "2027-01-04"
+  },
+  "audio": { "mp3": "/audio/ghazal-001.mp3", "duration": 214, "reader": null },
+  "provenance": {
+    "text": "ganjoor/ganjoor-data@<sha>/poets/hafez/ghazal/sh1.json",
+    "edition": "ganjoor-495",
+    "faal": "qazvini-ghani-appendix"
+  }
+}
+```
+
+Rules that follow from that shape:
+
+- `faal.source` and `provenance` are not optional — we must be able to say where every line
+  came from, later, without research.
+- `reviewed` gates publication: a machine-drafted entry never ships without a date.
+- `audio.reader` stays `null` until we actually have rights to a recording.
+
+## 6. Attribution we owe
+
+- Ganjoor — «متن غزلیات از گنجور» + link on every page that prints a poem.
+- Qazvini–Ghani — «به اهتمام محمد قزوینی و قاسم غنی» where a فال text is recovered.
+- Hafez — public domain, no permission needed, credit anyway.
+
+## 7. Open questions
+
+1. Which numbering do we publish — Ganjoor's 495, or the Qazvini–Ghani order? They are not
+   identical in every edition; pick one and freeze it in the snapshot.
+2. Is the فال appendix in the 1940s edition older than the print (i.e. a lithograph
+   transcription)? Decides whether we call our text «بازنویسی» or «تصحیح».
+3. 495 entries at 2–4 sentences — who reviews? Owner editorial pass is the bottleneck.
+4. Audio: commission a reader (495 × ~3 min) or license an existing set? Cost drives the
+   roadmap.

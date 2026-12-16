@@ -68,6 +68,24 @@ Every change must keep these true:
 
 Checklist after edits: [docs/SEO.md](docs/SEO.md).
 
+## Data and content (app phase)
+
+The coming-soon constraints above stay in force until a release explicitly replaces them.
+For the app's data, these are not negotiable:
+
+- Poem text comes from a **pinned Ganjoor snapshot** and a rebuild script; never hand-edit
+  the generated data file, and never fetch `@main` at runtime.
+- Every فال text carries a `source` (`recovered` or `authored`) and a `reviewed` date.
+  Unreviewed text does not publish.
+- **Never copy** فال text from `taktemp`, `kavehbc/hafez`, `alamto`, `fardayetaze` or
+  `hafez.it`. They are rewrites of the same historical appendix; get it from the source.
+- Audio only with rights in writing, self-hosted; **never hotlink** another site's MP3, and
+  keep master recordings out of git.
+- No user data: a نیّت is typed and used in the browser, never sent or stored.
+
+Details and the source survey: [docs/DATA.md](docs/DATA.md). Order of work:
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Deploy rules
 
 - Deploy only with `make deploy` / `scripts/deploy.sh` (rsync to `nl`). No manual file

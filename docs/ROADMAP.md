@@ -1,0 +1,135 @@
+# Roadmap
+
+From «به‌زودی» page to the real فال حافظ app, on the same URL. Data decisions live in
+[DATA.md](DATA.md); this file is the order of work and what "done" means for each phase.
+
+Guiding rule: **the page that is live today is never broken by work on the app.** Every
+phase keeps `https://faal.navidam.ir/` returning 200 with valid TLS and indexable content.
+
+---
+
+## Phase 0 — Coming-soon page (done, one item pending)
+
+- [x] Static page, Persian RTL, zero JS, no third-party requests
+- [x] Self-hosted Vazirmatn + Lalezar, 206 KB over the wire
+- [x] SEO: canonical, hreflang, OG/Twitter card, JSON-LD `@graph`, `sitemap.xml`, allow-all
+      `robots.txt`, PWA manifest, Persian 404
+- [x] nginx vhost: TLS, HSTS, CSP, gzip, caching, ACME webroot, certbot renewal dry-run
+- [x] Lighthouse production: SEO 100 / A11y 100 / BP 100 / Perf 93–94
+- [ ] **Google Search Console**: verify property → submit `sitemap.xml` → request indexing
+- [ ] Bing: import from GSC, submit the same sitemap
+
+Verification is the only blocker and it needs the owner's Google account.
+
+---
+
+## Phase 1 — Text foundation
+
+Goal: a frozen, normalized Hafez corpus we can build on for years.
+
+- [ ] Pin a `ganjoor-data` commit SHA; record it in the snapshot metadata
+- [ ] Sparse-fetch `poets/hafez/**` only (repo is ~1.07 GB; the Hafez subtree is small)
+- [ ] Build `data/hafez.json`: 495 غزل (+ قطعات، رباعیات، قصاید، منتسب as a secondary set)
+- [ ] Keep `text_vocalized` and `text_plain`; strip `!` inside hemistiches, normalize ZWNJ,
+      `ی/ک`, Persian digits, `ٔ`
+- [ ] Verify metre string presence for all 495; flag poems without it
+- [ ] Spot-check 20 ghazals against the Qazvini–Ghani scan; log discrepancies
+- [ ] Decide and freeze numbering (495 vs edition order)
+- [ ] Write `scripts/build-data.py` so the snapshot is reproducible, never hand-edited
+
+Done when: one command rebuilds `data/hafez.json` from a pinned source, and a diff against
+the previous build is reviewable.
+
+---
+
+## Phase 2 — فال texts (the editorial work)
+
+Goal: 495 entries in one consistent historical voice.
+
+- [ ] Extract the «تعبیر غزل» appendix from the Qazvini–Ghani scan; correct OCR by page image
+- [ ] Mark each entry `recovered` (from the appendix) or `authored` (written by us)
+- [ ] Tone guide enforced: «ای صاحب فال»، second person, 2–4 sentences, no promises,
+      no modern psychology vocabulary (see [DATA.md §3](DATA.md#3-the-historical-layer-the-one-worth-having))
+- [ ] Editorial pass, `reviewed: YYYY-MM-DD` per entry; nothing publishes unreviewed
+- [ ] Optional: per-ghazal «بیت شاهد» — the couplet the reader's eye lands on, chosen from
+      the ghazal itself, not a separate corpus
+
+Done when: 495/495 have a reviewed text and every one has provenance.
+
+Pilot first: ghazals 1–30, shipable and reviewable in one sitting.
+
+---
+
+## Phase 3 — App MVP (static-first)
+
+- [ ] Keep the deploy model: static files + nginx, no framework unless it earns its place
+- [ ] `/` → draw a فال: نیت, then a ghazal (whole ghazal is the answer, per tradition)
+- [ ] `/ghazal/N` → permanent, indexable page: poem, فال, بیت شاهد, «فال دوباره»
+- [ ] Share card per ghazal (static OG image generated at build time, one per poem)
+- [ ] «آداب فال» page — the real search-intent content, not filler
+- [ ] No cookies, no accounts, no analytics; the draw is client-side over a static JSON
+- [ ] Sitemap grows to the ghazal pages; internals linked, no orphan pages
+
+Done when: a first-time visitor can take a فال in under 10 seconds on a 360 px screen, and
+every ghazal page is crawlable text.
+
+---
+
+## Phase 4 — Audio
+
+**Requirement: every poem must have an MP3 recitation.** Reading a ghazal silently is not
+the product; the فال is heard as much as read.
+
+- [ ] Rights first: commission a reader, or license a set in writing. **Do not hotlink**
+      the `de.loveziba.com` files used by `kavehbc/hafez`, or `hafez.taktemp.com/music/*.mp3`
+- [ ] Deliverables per ghazal: master (wav/flac, archived outside the repo) + web file
+- [ ] Web format: MP3 mono 64–96 kbps ≈ 1.2–1.8 MB per ghazal (~700 MB total), Opus
+      optional as a smaller alternative with MP3 fallback
+- [ ] Naming: `/audio/ghazal-001.mp3` … `ghazal-495.mp3`; long cache, range requests,
+      `preload="none"`, no autoplay
+- [ ] Store duration in the data record; the poem text is already the transcript
+- [ ] Player: native `<audio>` styled to the page, one at a time, keyboard accessible
+- [ ] Do not put the audio masters in git — repo stays small, only web files ship
+
+Done when: every published ghazal has a playable, self-hosted, licensed MP3 and the player
+works with keyboard only.
+
+---
+
+## Phase 5 — Launch and search
+
+- [ ] Replace the coming-soon content at the same URLs; keep headers, TLS, ACME blocks
+- [ ] Update `sitemap.xml` (`lastmod`, real URLs), resubmit in GSC, request indexing
+- [ ] Per-ghazal titles/descriptions written, not templated boilerplate
+- [ ] Structured data for the app pages (`Article`/`CreativeWork` per ghazal, `WebSite`)
+- [ ] Re-run the checklist in [SEO.md](SEO.md); Lighthouse ≥ 95 on mobile
+- [ ] Watch GSC for 4 weeks: Coverage, Core Web Vitals, queries
+
+---
+
+## Phase 6 — Provenance hygiene
+
+- [ ] `data/PROVENANCE.md`: per-field source, date, licence, reviewer
+- [ ] Attribution visible on every page that prints a poem (Ganjoor) or a recovered فال
+      (Qazvini–Ghani)
+- [ ] `LICENSES.md` updated: fonts, text, فال texts, audio
+- [ ] A short «دربارهٔ داده‌ها» note for users: what is historical, what is ours
+
+---
+
+## Later / maybe
+
+- Search inside the divan (normalized text + radif filter)
+- «غزل‌های هم‌قافیه» and theme browsing from Ganjoor tags
+- Offline PWA (manifest and icons already exist)
+- A second divination (خیام، مولوی) — only if the Hafez one is finished
+
+## Risks
+
+| Risk | Effect | Mitigation |
+| --- | --- | --- |
+| Editorial pass on 495 texts is slow | MVP blocked | pilot 30, ship behind a small set, expand weekly |
+| OCR of the appendix is bad on 15 % | gaps in historical layer | page images, second scan, authored fill with `source: authored` |
+| No licensed recitation | Phase 4 stalls | start licensing early; audio field stays `null` until real |
+| Ganjoor changes numbering | broken links later | frozen snapshot + immutable slugs |
+| Scope creep into a framework | loses the 100-score SEO page | static-first until it actually hurts |
