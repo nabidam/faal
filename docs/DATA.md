@@ -127,15 +127,16 @@ Structure, measured on `DHKSMHS_01_djvu.xml` (572 leaves, 602×960 px, 96 ppi):
 
 - pp. 1–49 introduction; the دیوان starts p. 51 and ends p. 560.
 - The appendix is **not** a section: the book interleaves poem → فال, each ghazal's poem
-  page(s) followed by its «تعبیر غزل» paragraph, long ghazals taking two pages (~21 % do).
+  page(s) followed by its «تعبیر غزل» paragraph, long ghazals taking two pages.
 - A page-level pass (`scripts/faal-pages.py`, `make fal-pages`) finds **407 page فال texts**
   by heading or by the «صاحب فال» anchor; 393 «تعبیر غزل» headings survive, and 16
-  consecutive leaves (156–171) are blank in the scan. So the print holds roughly **410–425**
-  entries, and ~15 % of its pages are the second page of a long ghazal.
-- So the print carries roughly **410–425** entries, not 495: some 70–85 ghazal pages show no
-  فال (16 of the leaves are blank in the scan, the rest are probably two-page ghazals). The
+  consecutive leaves (156–171) are blank in the scan. So the print carries roughly **410–425**
+  entries, not 495 — most of the remaining divan pages are second pages of long ghazals. The
   old "241 of 495" figure was a cap in our own extraction run (`--to 241`), not the book
   running out. Drafts 1–241 sit on the first 249 فال pages, in order.
+
+The rest of the survey — 30 archive.org divans checked, five noorlib lithographs, one Qom
+manuscript lead — is in [SOURCES.md](SOURCES.md).
 
 Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 
