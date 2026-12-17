@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -11,7 +11,9 @@ help:
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
 	@echo "make fal-status - what the data layer has, and what it still lacks"
 	@echo "make fal-import  - download the Meikade pack -> data/import/"
+	@echo "make fal-apks    - survey the APKs in ~/meykade/incoming -> data/import/"
 	@echo "make fal-sources - compare every fal corpus we hold"
+	@echo "make fal-review-import FROM=1 TO=25 - review sheet with the second copy beside each"
 
 hooks:
 	git config core.hooksPath .githooks
@@ -27,11 +29,18 @@ fal:
 fal-import:
 	python3 scripts/import-meykade.py
 
+fal-apks:
+	python3 scripts/import-apks.py
+
 fal-sources:
 	python3 scripts/faal-sources.py
 
 fal-status:
 	python3 scripts/faal-status.py
+
+fal-review-import:
+	python3 scripts/faal-review-import.py --from $(or $(FROM),1) --to $(or $(TO),25) \
+		--out data/review-import-$(or $(FROM),1)-$(or $(TO),25).md
 
 fal-review:
 	python3 scripts/faal-review.py --from $(or $(FROM),1) --to $(or $(TO),30) \

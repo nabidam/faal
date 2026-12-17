@@ -1,4 +1,8 @@
-# Importing fal texts from the Meikade Android app
+# Importing fal texts from Android apps
+
+> **Read [DECISION.md](DECISION.md) first.** That is the conclusion: which corpus the site is
+> built on and why. This document is the extraction record — how each app was read, and how
+> to read the next one.
 
 The historical appendix we recovered gives 241 texts for 495 ghazals, and 45 of those 241
 are damaged (see [DATA.md §4](DATA.md)). The owner decided the remaining 254 fal texts
@@ -51,20 +55,22 @@ variants (`المنةلله` / `المنهلله`، `مشکریست` / `مشکر
 Result of `python3 scripts/import-meykade.py`: **493 usable texts**, two placeholders
 (`ghazals 452, 460` → «تعبیر : برای این غزل هنوز تعبیری ثبت نشده !»).
 
-## 2. Two different voices, and why that matters
+## 2. Four corpora, and what each one is
 
-The recovered texts and the imported ones are not the same corpus:
+`make fal-sources` prints the current numbers; [DECISION.md](DECISION.md) explains the choice
+we made from them. In short:
 
-| | recovered (scan) | imported (Meikade) |
-| --- | --- | --- |
-| count | 241 | 493 |
-| opens with «ای صاحب فال» | 225 | 0 |
-| address | second person singular | mixed تو / شما (187 use شما) |
-| register | 1940s literary, «لذا»، «بدان» | modern, «بک»/«کن»، «می‌خواهید» |
-| median length | 259 | 255 |
+| | recovered (scan) | the compilation (Meikade = Pasargad) | hafezfall | appcreater |
+| --- | --- | --- | --- | --- |
+| texts | 241 | 493 | 495 | 200 |
+| shape | 1 ¶ | 1 ¶ | 6 ¶, keyed by intent | 1 ¶ |
+| opens with «ای صاحب فال» | 229 | 0 | 0 | 0 |
+| median length | 259 | 255 | 1316 | 287 |
+| shared text with the others | none | itself (2 apps) | none | none |
 
-Mixing them by ghazal number gives a divan where ghazal 5 speaks like a manuscript and ghazal
-300 speaks like a phone app. That is a product decision, not a technical one, and it is open.
+Mixing corpora by ghazal number gives a divan where ghazal 5 speaks like a manuscript and
+ghazal 300 speaks like a phone app. So we do not mix: one corpus is published, the rest are
+witnesses.
 
 ## 3. Rights, again
 
@@ -244,10 +250,11 @@ corpus and settles the provenance question no licence screen would.
 
 ## 7. What "clean and complete" then means
 
-- 495 ghazals, each with one reviewed text (493 possible today — ghazals 452 and 460 have a
-  placeholder in the pack and must be written by us);
-- one voice across the divan, chosen after the sources are compared — not before;
-- every record says `recovered`, `imported` or `authored` and when it was reviewed;
-- the 45 damaged recovered texts are replaced by an imported text where the import is
-  complete, and kept with their `note` where it is not;
+- 495 ghazals, each with one reviewed text — 493 from the compilation, 452 and 460 written by
+  us (both apps ship the same «هنوز تعبیری ثبت نشده» placeholder there);
+- one voice across the divan, which is why only one corpus is published;
+- every record says `recovered`, `imported` or `authored`, and when it was reviewed;
 - `make fal-status` shows zero gaps.
+
+The 45 damaged recovered texts are no longer on the critical path: they concern a corpus that
+is not published. They stay in `data/faal.json` as the historical layer.

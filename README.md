@@ -50,13 +50,18 @@ scripts/faal-repair.py     OCR text of the 1940s appendix → draft فال texts
 scripts/faal-edit.py       draft → faal.json; holds every hand edit and its `note`
 scripts/faal-review.py     writes a review sheet for any range of entries
 scripts/faal-status.py     prints coverage and the known damage (`make fal-status`)
+scripts/faal-sources.py    compares every fal corpus we hold (`make fal-sources`)
+scripts/import-meykade.py  Meikade offline pack -> data/import/ (`make fal-import`)
+scripts/import-apks.py     APK survey, one adapter per app (`make fal-apks`)
+scripts/faaltext.py        normalise / letters helpers shared by the importers
 scripts/faal-align.py      asks a model which ghazal each draft belongs to
 deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP)
 scripts/deploy.sh          rsync public files to nl + HTTPS verification
 scripts/install-nginx.sh   install/update the vhost on nl (sudo on remote)
 Makefile                   make serve / deploy / nginx / verify
 docs/DATA.md               where the poem text, the فال texts and the audio come from
-docs/IMPORT.md             extracting the fal texts from the Meykade Android app
+docs/IMPORT.md             extracting fal texts from Android apps (extraction record)
+docs/DECISION.md           which corpus we publish, and why — read this first
 docs/ROADMAP.md            phases from this page to the real app
 docs/DEPLOY.md             host facts, certbot, troubleshooting
 docs/SEO.md                checklist and keyword map

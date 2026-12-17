@@ -56,6 +56,22 @@ def main() -> int:
     cut = [e["order"] for e in fal if not e["complete"]]
     reviewed = [e["order"] for e in fal if e["reviewed"]]
 
+    # the imported corpus lives outside git; a fresh clone has no data/import/
+    imp_dir = ROOT / "data" / "import"
+    imported = {"available": False}
+    base = imp_dir / "meikade-hafez.json"
+    if base.exists():
+        data = json.loads(base.read_text("utf-8"))
+        have = {e["order"] for e in data.get("entries", [])}
+        imported = {
+            "available": True,
+            "source": data.get("source"),
+            "entries": len(have),
+            "placeholder": data.get("placeholder", []),
+            "coverage": round(len(have) / len(ghazals), 3),
+            "missing": [n for n in numbers if n not in have],
+        }
+
     report = {
         "poems": {
             "total": len(poems),
@@ -75,6 +91,7 @@ def main() -> int:
             "mid_text_gaps": gaps,
             "truncated_tails": cut,
         },
+        "imported": imported,
         "missing": {"ghazals_without_fal": len(missing), "ranges": ranges(missing)},
     }
 
@@ -95,6 +112,13 @@ def main() -> int:
     print(f"          {len(f['truncated_tails'])} متن نیمه‌تمام (بریدگی صفحه): "
           f"{ranges(f['truncated_tails'])}")
     print(f"کمبود     {report['missing']['ghazals_without_fal']} غزل بدون فال")
+    i = report["imported"]
+    if not i["available"]:
+        print("وارد‌شده   ندارد (make fal-import / make fal-apks)")
+    else:
+        print(f"وارد‌شده  {i['entries']} متن از {i['source']} ({i['coverage']*100:.0f}٪) · "
+              f"جای خالی: {ranges(i['missing']) if i['missing'] else '—'} · بازبینی 0")
+        print("          هنوز در data/faal.json ادغام نشده؛ تصمیم در docs/DECISION.md")
     return 0
 
 
