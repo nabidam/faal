@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -9,6 +9,7 @@ help:
 	@echo "make data    - rebuild data/hafez.json from the pinned Ganjoor snapshot"
 	@echo "make fal     - data/faal-draft.json + hand edits -> data/faal.json"
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
+	@echo "make fal-status - what the data layer has, and what it still lacks"
 
 hooks:
 	git config core.hooksPath .githooks
@@ -20,6 +21,9 @@ data:
 
 fal:
 	python3 scripts/faal-edit.py
+
+fal-status:
+	python3 scripts/faal-status.py
 
 fal-review:
 	python3 scripts/faal-review.py --from $(or $(FROM),1) --to $(or $(TO),30) \

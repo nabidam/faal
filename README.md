@@ -49,6 +49,7 @@ scripts/build-data.py      ganjoor-data snapshot → data/hafez.json
 scripts/faal-repair.py     OCR text of the 1940s appendix → draft فال texts
 scripts/faal-edit.py       draft → faal.json; holds every hand edit and its `note`
 scripts/faal-review.py     writes a review sheet for any range of entries
+scripts/faal-status.py     prints coverage and the known damage (`make fal-status`)
 scripts/faal-align.py      asks a model which ghazal each draft belongs to
 deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP)
 scripts/deploy.sh          rsync public files to nl + HTTPS verification
