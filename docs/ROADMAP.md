@@ -47,9 +47,13 @@ Goal: 495 entries in one consistent historical voice.
 
 - [x] Extract 241 «تعبیر غزل» blocks from the scan's OCR; repair them
       (`data/faal-draft.json`, `source: recovered`, `reviewed: null`)
-- [ ] Human review of drafts 1–30 → confirms or falsifies the assumed 1:1 order
-- [ ] Find a ≥300 dpi scan of the appendix (and the second volume, if 241 is only volume 1)
-- [ ] Drop the 66 `[نامعلوم]` gaps once the pages are legible
+- [x] Human review of drafts 1–30: order holds (no «جابه‌جا»); 8 entries were broken and
+      have been rewritten (`data/faal.json`, `scripts/faal-edit.py`)
+- [ ] Second pass on those 8 (`data/review-second-pass.md`)
+- [ ] Review the rest in batches (`make fal-review FROM=31 TO=60`)
+- [ ] Find a ≥300 dpi scan of the appendix (and the second volume, if 241 is only volume 1);
+      the owner has no physical copy, so this may never arrive
+- [ ] Drop the remaining 21 mid-text `[نامعلوم]` gaps as their ranges are reviewed
 - [ ] Mark each entry `recovered` (from the appendix) or `authored` (written by us)
 - [ ] Tone guide enforced: «ای صاحب فال»، second person, 2–4 sentences, no promises,
       no modern psychology vocabulary (see [DATA.md §3](DATA.md#3-the-historical-layer-the-one-worth-having))

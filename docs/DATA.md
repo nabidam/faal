@@ -149,21 +149,43 @@ the OCR is clean, correct it, fill the rest in the same voice, and mark each ent
 repaired by an LLM and **not reviewed**. Median 261 chars, 225 of them open with «ای صاحب
 فال», 66 contain `[نامعلوم]` where the OCR was unreadable.
 
+`scripts/faal-edit.py` turns the draft into the publishable set, `data/faal.json`
+(median 259 chars). It is the only file that carries hand edits, so the draft can always be
+regenerated without losing them. **Fal 1–30 are reviewed** (`reviewed: 2026-12-17`); the
+owner read them against the ghazals and reported no «جابه‌جا», which is the first real
+evidence that the assumed 1:1 order holds.
+
+What the editorial pass may and may not do — this is the rule for every later batch:
+
+- **may** repair orthography and grammar, punctuate, and drop a clause the scan destroyed;
+- **may not** add imagery, interpretation, advice or a new sentence in the source's voice;
+- every cut is recorded in the record's `note`, so a better scan can put it back;
+- a genuinely lost word stays `[نامعلوم]` until the page can be read.
+
+Current state of `data/faal.json`: the trailing `[نامعلوم]` that closed 43 entries was
+removed — it was not a gap at all, it was the OCR running past the end of the فال and
+dissolving into the next poem's couplets. **21 entries still carry a real mid-text gap**
+(orders 63, 73, 74, 79, 99, 102, 110, 135, 137, 155, 162, 168, 173, 190, 198, 204, 210, 221,
+227, 235, 240) and will be edited when their range is reviewed.
+
 Known limits of that draft:
 
 - The appendix in this reprint interleaves poem → فال, so draft order *should* equal ghazal
-  order. That is still an **assumption**: a lost header shifts everything after it, and we
-  have not proven it beyond ghazals 1–12 where the content clearly answers the poem
-  (فال ۱۱ ↔ «ساقی به نور باده برافروز جام ما» is unmistakable). A model asked to match
+  order. **1–30 are now confirmed by a human reader** (no «جابه‌جا»). Beyond 30 it is still
+  an assumption: a lost header shifts everything after it. A model asked to match
   فال↔غزل by theme was useless (generic texts; 35/241 agreed with order, 91 answered
   "none"), and no فال quotes a hemistich, so there is no internal anchor.
 - 241 headers for 495 ghazals means either the scan is volume 1 (~ghazals 1–250) or the OCR
-  lost ~half the headers. Page numbers grow ~3 pages per entry, which fits volume 1.
-- 49 entries end where the page ended; those need the page image or the second volume.
+  lost ~half the headers. Page numbers grow ~3 pages per entry, which fits volume 1. The
+  owner has no physical copy, so this stays open.
+- 49 entries end where the page ended; those need a better page image or the second volume.
 
-**Next, in order:** (a) human review of drafts 1–30 → confirms or falsifies the 1:1 order;
-(b) a better scan of the appendix (≥300 dpi) to replace the 640 px pages and to cover
-whatever volume 1 does not; (c) then attach each entry to its ghazal and drop `[نامعلوم]`.
+**Next, in order:** (a) second pass over the 8 rewritten entries
+(`data/review-second-pass.md`) — the owner had no physical scan and does not know whether
+241 entries mean volume 1 or a half-lost OCR, so we cannot count on a better witness; (b) if
+none appears, publish 241 `recovered` entries and write the remaining ghazals as `authored`
+in the same register; (c) attach each entry to its ghazal and keep dropping `[نامعلوم]` as
+ranges get reviewed.
 
 ## 5. Tooling we use
 

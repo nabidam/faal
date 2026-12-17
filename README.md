@@ -42,9 +42,13 @@ assets/img/og.svg          source card → rasterised to og.png (1200×630)
 assets/img/og.png          social preview image
 assets/img/icon-*.png      PWA icons
 data/hafez.json            pinned Hafez corpus (692 poems) — rebuilt by `make data`
-data/faal-draft.json       241 repaired «تعبیر غزل» drafts, unreviewed
+data/faal-draft.json       241 repaired «تعبیر غزل» drafts, straight from the OCR
+data/faal.json             the publishable set — drafts + the reviewed hand edits
+data/review-*.md           review sheets for the owner (ghazal + fal side by side)
 scripts/build-data.py      ganjoor-data snapshot → data/hafez.json
 scripts/faal-repair.py     OCR text of the 1940s appendix → draft فال texts
+scripts/faal-edit.py       draft → faal.json; holds every hand edit and its `note`
+scripts/faal-review.py     writes a review sheet for any range of entries
 scripts/faal-align.py      asks a model which ghazal each draft belongs to
 deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP)
 scripts/deploy.sh          rsync public files to nl + HTTPS verification
