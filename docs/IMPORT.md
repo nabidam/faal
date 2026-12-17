@@ -1,9 +1,12 @@
-# Importing fal texts from the Meykade Android app
+# Importing fal texts from the Meikade Android app
 
 The historical appendix we recovered gives 241 texts for 495 ghazals, and 45 of those 241
 are damaged (see [DATA.md §4](DATA.md)). The owner decided the remaining 254 fal texts
 should come from the Meykade app (می‌کده), whose texts they read and judged good enough.
-This document is the extraction plan.
+This document records how the extraction was done and what it yielded. **The emulator turned
+out to be unnecessary** — the library is served from an open directory, so the import is a
+plain `curl` plus a decompressor (see §1). The emulator route stays at the bottom, for the
+case where the directory ever goes away.
 
 **Rights.** The owner reports the app carries no license notice. No license is not
 permission, and the app's compilation belongs to whoever built it, so:
@@ -17,7 +20,62 @@ permission, and the app's compilation belongs to whoever built it, so:
 This is a deliberate departure from the earlier "recover it from the source or write it"
 rule. The record of the change is here, not in a commit message nobody reads.
 
-## 0. Tooling that is already on this machine
+## 1. What worked: the open offline directory
+
+`https://meikade.com/offlines/` is an Apache directory listing with one pack per poet and per
+category: `poet_<id>.sqlite.gz`, `poet_<id>-cat_<id>.sqlite.gz` (475 files). Hafez is poet
+**2** — `poet_2.sqlite.gz`, 341 KB.
+
+The `.gz` suffix is a lie: the file is Qt's `qCompress` container — a big-endian `uint32`
+holding the decompressed size, then a plain zlib stream. The app's own
+[`meikadeofflinemanager.cpp`](https://github.com/Aseman-Land/Meikade/blob/master/cpp/meikadeofflinemanager.cpp)
+(moveTables / `qUncompress`) shows it. 341 KB on the wire, 999 KB as SQLite.
+
+Schema, and where the fal texts live:
+
+| table | rows | |
+| --- | --- | --- |
+| `poet` | 1 | حافظ, description, wikipedia link |
+| `cat` | 7 | غزلیات، قطعات، رباعیات، قصاید، منتسب، فال حافظ، پراکنده |
+| `poem` | 595 | `title`, `url`, **`phrase`** ← the fal text |
+| `verse` | 9 502 | `poem_id`, `vorder`, `position` (0 = right hemistich), `text` |
+
+`poem.phrase` is the whole fal: 495 of the 495 غزلیات rows carry one, 44–396 chars, median
+255. The `فال حافظ` category (id 10001) is empty — the readings live on the poems, not there.
+
+**Order is the same as Ganjoor's**: Meikade ghazal *n* and `data/hafez.json` ghazal *n* open
+with the same hemistich, 495 times. Ten of those comparisons differ only in spelling
+variants (`المنةلله` / `المنهلله`، `مشکریست` / `مشکریاست`), so no realignment is needed and
+`order` is the join key.
+
+Result of `python3 scripts/import-meykade.py`: **493 usable texts**, two placeholders
+(`ghazals 452, 460` → «تعبیر : برای این غزل هنوز تعبیری ثبت نشده !»).
+
+## 2. Two different voices, and why that matters
+
+The recovered texts and the imported ones are not the same corpus:
+
+| | recovered (scan) | imported (Meikade) |
+| --- | --- | --- |
+| count | 241 | 493 |
+| opens with «ای صاحب فال» | 225 | 0 |
+| address | second person singular | mixed تو / شما (187 use شما) |
+| register | 1940s literary, «لذا»، «بدان» | modern, «بک»/«کن»، «می‌خواهید» |
+| median length | 259 | 255 |
+
+Mixing them by ghazal number gives a divan where ghazal 5 speaks like a manuscript and ghazal
+300 speaks like a phone app. That is a product decision, not a technical one, and it is open.
+
+## 3. Rights, again
+
+The code is GPLv3, the data pack is not covered by that licence, and the app's texts are
+almost certainly a modern compilation of the same fal tradition that taktemp/alamto publish.
+An imported text is therefore recorded as `source: imported` with
+`provenance: meikade-5.1.1`, never as `recovered`. If the import is ever dropped, it is one
+filter on that field. The pack itself is never committed (`data/import/` is ignored), only
+the normalised extract and the sha256 that reproduces it.
+
+## 4. If the directory disappears: the emulator route
 
 | | |
 | --- | --- |
@@ -33,7 +91,7 @@ The `google_apis` image matters: `adb root` works on it, and fails on the
 export PATH="$HOME/Android/sdk/platform-tools:$HOME/Android/sdk/emulator:$PATH"
 ```
 
-## 1. Get the APK (no root needed, from the owner's phone)
+### 4.1 Get the APK (no root needed, from the owner's phone)
 
 `pm path` returns a path under `/data/app/…`, which is world-readable, so the base APK can
 be pulled from a stock phone.
@@ -48,7 +106,7 @@ adb pull /data/app/~~xx==/<pkg>-xx==/base.apk ~/meykade/base.apk
 Split installs (`split_config.*.apk`) come back as several lines from `pm path`; pull them
 all into the same directory.
 
-## 2. Read the APK before booting anything
+### 4.2 Read the APK before booting anything
 
 Half the time the library is already inside, which makes the emulator unnecessary:
 
@@ -63,7 +121,7 @@ If a `.zip`/`.db` inside `assets/` turns out to be the offline library, extract 
 to §5. The app also has an *online* library, so expect the real payload to arrive at
 runtime — then continue.
 
-## 3. Boot the emulator and install
+### 4.3 Boot the emulator and install
 
 ```bash
 emulator -avd phoneA -writable-system -no-snapshot &
@@ -76,7 +134,7 @@ If install fails with `INSTALL_FAILED_NO_MATCHING_ABIS`, the app ships only arm6
 libraries; use the arm64 image (`system-images;android-35;google_apis;arm64-v8a`) — slow
 under emulation, but it runs.
 
-## 4. Download the Hafez library inside the app
+### 4.4 Download the library inside the app
 
 Two options:
 
@@ -86,7 +144,7 @@ Two options:
 
 Then take the device offline before extracting, so nothing syncs mid-pull.
 
-## 5. Pull the app's private storage (root)
+### 4.5 Pull the app's private storage (root)
 
 ```bash
 adb root                      # must print "restarting adbd as root"
@@ -106,7 +164,7 @@ adb shell dumpsys package <pkg> | grep -i allowBackup
 adb backup -f ~/meykade/app.ab <pkg>   # then: dd if=app.ab bs=24 skip=1 | zlib-flate -uncompress
 ```
 
-## 6. If the payload is server-side only
+### 4.6 If the payload is server-side only
 
 Capture the traffic instead of the storage:
 
@@ -120,24 +178,28 @@ certificate (`adb remount` after `-writable-system`, push to `/system/etc/securi
 or, if the app pins, hook it with Frida. Whatever the API returns is what we want; the app
 is only a courier.
 
-## 7. Turn the dump into our records
+## 5. Turning the extract into records
 
-`scripts/import-meykade.py` (to be written once we see the real shape) does:
+`scripts/import-meykade.py` does exactly this and nothing more:
 
-1. locate the fal strings in the dump;
-2. normalise (`ی/ک`, ZWNJ, Persian digits, «»» → 「،」) with the same helpers as `faal-edit.py`;
-3. attach each text to a ghazal: by an explicit number if the app stores one, otherwise by
-   the poem's مطلع, otherwise by the editorial order we already trust for 1–30;
-4. report overlap with our 241 — an imported text that duplicates a recovered one is not
-   new data, and the recovered one wins (it has a page behind it);
-5. write `data/faal.json` records with `source: imported`, `reviewed: null`, and
-   `provenance.faal: "meykade:<version>"`.
+1. download the pack (or take a local copy), check the 4-byte size, inflate it;
+2. read `poem.phrase` for `cat_id = 24`, in `id` order;
+3. verify the order: the first hemistich of Meikade ghazal *n* must equal Ganjoor's ghazal *n*
+   letter for letter. Ten pairs differ in spelling (`المنةلله`/`المنهلله`، `مشکریست`/`مشکریاست`)
+   and are reported, not fatal — an index shift would be;
+4. normalise orthography only: `ي/ك`, `...`→`…`, ASCII `?`→`؟`, `می`/`ها`/`تر` ZWNJ,
+   `رشته ی`→`رشتهٔ`, `بزودی`→`به‌زودی`, spacing before punctuation;
+5. write `data/import/meikade-hafez.json`: 493 entries with `order`, `poem_id`, `title`,
+   `text`, `source: imported`, `provenance: meikade-5.1.1`, plus the pack's sha256.
 
-Nothing is published until a human reads it, same rule as the recovered texts.
+Nothing is published until a human reads it, same rule as the recovered texts. The merge
+into `data/faal.json` is `scripts/faal-edit.py`, which labels an imported record
+`source: imported` for ever.
 
-## 8. What "clean and complete" then means
+## 6. What "clean and complete" then means
 
-- 495 ghazals, each with one reviewed text;
+- 495 ghazals, each with one reviewed text (493 possible today — ghazals 452 and 460 have a
+  placeholder in the pack and must be written by us);
 - every record says `recovered`, `imported` or `authored` and when it was reviewed;
 - the 45 damaged recovered texts are replaced by an imported text where the import is
   complete, and kept with their `note` where it is not;
