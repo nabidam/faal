@@ -6,6 +6,11 @@ From «به‌زودی» page to the real فال حافظ app, on the same URL. 
 Guiding rule: **the page that is live today is never broken by work on the app.** Every
 phase keeps `https://faal.navidam.ir/` returning 200 with valid TLS and indexable content.
 
+**Parked.** Until the fal corpus is clean and complete, phases 3–6 are on hold. The work in
+front of us is data, and it is described in [IMPORT.md](IMPORT.md): the remaining 254 ghazals
+get their text from the Meykade app, the 45 damaged recovered texts get replaced where the
+import is complete, and nothing else is started before `make fal-status` reports zero gaps.
+
 ---
 
 ## Phase 0 — Coming-soon page (done, one item pending)

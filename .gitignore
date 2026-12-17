@@ -12,6 +12,11 @@ node_modules/
 venv/
 __pycache__/
 
+# Extracted app dumps — never commit (see docs/IMPORT.md)
+data/import/
+*.apk
+*.ab
+
 # Secrets — never commit
 .env
 .env.*

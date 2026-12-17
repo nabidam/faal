@@ -56,6 +56,7 @@ scripts/deploy.sh          rsync public files to nl + HTTPS verification
 scripts/install-nginx.sh   install/update the vhost on nl (sudo on remote)
 Makefile                   make serve / deploy / nginx / verify
 docs/DATA.md               where the poem text, the فال texts and the audio come from
+docs/IMPORT.md             extracting the fal texts from the Meykade Android app
 docs/ROADMAP.md            phases from this page to the real app
 docs/DEPLOY.md             host facts, certbot, troubleshooting
 docs/SEO.md                checklist and keyword map
