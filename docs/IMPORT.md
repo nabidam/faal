@@ -272,7 +272,10 @@ the alignment is wrong. That check is the difference between a dataset and 495 r
    usually publish it) rather than guessing the format;
 4. only then the emulator, and only for the app's private storage.
 
-**Then compare, don't merge.** `make fal-sources` puts every corpus side by side: coverage of
+**Then compare, don't merge.** `make fal-sources` puts every corpus side by side — and
+`make fal-gather` inverts the data into one record per ghazal, with every source's reading
+and identical copies collapsed, which is the file to hand to a reviewer or a model
+(`data/import/by-ghazal.json`, `--md 1 25` for a dossier, `--html` for a page): coverage of
 the 495, voice (does it open with «ای صاحب فال»، does it say «شما»), and whether two apps
 carry identical texts at the same ghazal number — which tells us they share an ancestor
 corpus and settles the provenance question no licence screen would. The finding so far:

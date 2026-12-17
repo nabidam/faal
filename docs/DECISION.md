@@ -139,6 +139,13 @@ text, the second typing, and every difference labelled `واژه` / `فاصله`
 is deciding 210 small questions and skimming the 283 clean records — not reading 493 texts
 blind.
 
+`make fal-gather` writes the whole picture the other way round: `data/import/by-ghazal.json`
+has one record per ghazal with every reading any app carries, copies collapsed into clusters,
+and `--md 1 25` / `--html` print a dossier. Result: **every ghazal has at least three
+independent families speaking** (compilation, limburg, hafezfall; the scan adds a fourth for
+241 of them), so no ghazal is a lone witness. Ghazal 1 has five readings — four of them from
+four unrelated lineages.
+
 ## 5. What this costs, and what it saves
 
 - **Saved:** the 45 damaged recovered texts (21 mid-text gaps, 27 truncated tails) stop
@@ -168,3 +175,33 @@ licence. The texts are recorded as `source: imported` with a `provenance`, never
 `recovered`, so dropping them is one filter. The packs are not in git: `data/import/` is
 ignored, and every extract is regenerable from the APK (for Meikade, from the sha256 the
 importer records).
+
+## 7. An LLM's place: reviewer, not author
+
+The obvious temptation, once four readings of every ghazal are side by side, is to have a
+model read them all and write one better text. It should not, and the dossier shows why:
+
+- **The readings are not the same genre.** The compilation gives a فال (advice addressed to
+  the person who drew it). limburg gives an evaluation of the ghazal («این غزل نشانی از وصال
+  نمیدهد»). hafezfall gives a verse-by-verse commentary plus branches for the intent
+  («اگر نیت شما ازدواج است…»). A model asked to merge them writes a hybrid no tradition
+  contains, and the reader can no longer tell what they are reading.
+- **It would throw away the only thing that is actually scarce.** We have 495 real readings
+  from a circulating compilation. A synthesis replaces verified text with unverified text
+  and turns 128 000 characters of review into 128 000 characters of review *with no source
+  to check against*.
+- **Provenance collapses.** `source` would go from `imported` (droppable in one filter) to
+  `synthetic`, which is derived from the same unlicensed text anyway — so it buys no legal
+  safety either.
+
+Where a model genuinely helps, and where it is used here:
+
+1. **comparing** the typings and listing the differences in words — the review sheet already
+   does it mechanically, a model only makes the reading of a 210-item list faster;
+2. **flagging** a clause that looks garbled in *both* typings, which is the case no second
+   copy can catch;
+3. **drafting** the question a human should answer for a given record, e.g. «در هر دو نسخه
+   آمده "مهیاشت"؛ درست است؟».
+
+The verdict stays human and lands in `reviewed`. Two texts a year may need writing; 495 do
+not, and an LLM is the wrong tool for the 495 either way.
