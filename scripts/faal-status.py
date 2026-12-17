@@ -63,6 +63,19 @@ def main() -> int:
     if base.exists():
         data = json.loads(base.read_text("utf-8"))
         have = {e["order"] for e in data.get("entries", [])}
+        # a second typing of the same text, and the expanded edition that fills its holes
+        twin_path = imp_dir / "com.pasargad.falh_1.json"
+        fill_path = imp_dir / "net.kurdsofts.falhafez.json"
+        words = {e["order"]: e["text"] for e in data.get("entries", [])}
+        twin = {}
+        if twin_path.exists():
+            twin = {e["order"]: e["text"]
+                    for e in json.loads(twin_path.read_text("utf-8")).get("entries", [])}
+        fill = {}
+        if fill_path.exists():
+            fill = {e["order"]: e["text"]
+                    for e in json.loads(fill_path.read_text("utf-8")).get("entries", [])}
+        shared = sorted(set(words) & set(twin))
         imported = {
             "available": True,
             "source": data.get("source"),
@@ -70,6 +83,13 @@ def main() -> int:
             "placeholder": data.get("placeholder", []),
             "coverage": round(len(have) / len(ghazals), 3),
             "missing": [n for n in numbers if n not in have],
+            "twin": twin_path.stem if twin else None,
+            "twin_shared": len(shared),
+            "twin_identical": sum(1 for n in shared if words[n] == twin[n]),
+            "twin_differs": sum(1 for n in shared if words[n] != twin[n]),
+            "filled_from": fill_path.stem if fill else None,
+            "filled": [n for n in numbers if n not in have and n in fill],
+            "publishable": len(have) + sum(1 for n in numbers if n not in have and n in fill),
         }
 
     report = {
@@ -118,6 +138,12 @@ def main() -> int:
     else:
         print(f"وارد‌شده  {i['entries']} متن از {i['source']} ({i['coverage']*100:.0f}٪) · "
               f"جای خالی: {ranges(i['missing']) if i['missing'] else '—'} · بازبینی 0")
+        if i.get("twin"):
+            print(f"          نسخهٔ دوم {i['twin']}: {i['twin_shared']} مشترک · "
+                  f"{i['twin_identical']} یکی · {i['twin_differs']} تفاوت")
+        if i.get("filled"):
+            print(f"          جای خالی از {i['filled_from']}: {ranges(i['filled'])} "
+                  f"→ قابل انتشار {i['publishable']}/495")
         print("          هنوز در data/faal.json ادغام نشده؛ تصمیم در docs/DECISION.md")
     return 0
 

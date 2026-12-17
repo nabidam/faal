@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
-"""Survey the fal texts inside APKs, one adapter per app.
+"""Survey the fal texts inside Android apps, one adapter per app.
 
-Six apps were downloaded from Myket and each keeps its corpus differently:
+Every app keeps its corpus differently, so there is one small adapter per schema, all
+producing the same record shape and all writing `data/import/<slug>.json`.
 
-  meikade      open directory (not an APK asset at all) - see import-meykade.py
-  hafezfall    assets/data.db      qazals(id, tafsir1, tafsir2, tafaaol)   -> tafaaol
-  pasargad     assets/ghazalhafez.db  darmanbavarzesh(ID, name, MEANING)   -> MEANING
-  eghbal       assets/database/app_database.db  faals(Poem, Interpretation) -> not Hafez
-  crcis        assets/flutter_assets/assets/db/hafiz9.db                   -> SQLCipher
-  appcreater x2  res/values strings faal1..faal200                        -> unordered pool
+The rule that makes the result a dataset instead of 495 random texts: an adapter must prove
+the alignment. The poem stored beside a fal has to be the ghazal `data/hafez.json` has at
+that number, letter for letter. Apps that number their own rows differently are matched by
+مطلع, and a record that matches nothing is dropped and counted, never guessed into place.
 
-Only two of them produce a corpus that can be attached to a ghazal. The rest are recorded
-in their file with a `status`, so nothing silently disappears from the survey.
+Sources, and what each turned out to hold:
 
-Every adapter that writes `entries` must prove its alignment: the poem stored beside a fal
-has to be the same ghazal `data/hafez.json` has at that number, letter for letter. When an
-app numbers its own rows differently (pasargad), the number is found by matching the مطلع,
-and a text that matches nothing is dropped and counted - never guessed into place.
+  meikade / pasargad / miroslove       the modern compilation, 493 texts, one paragraph
+  kurdsofts                            the same 493 slots, longer text, plus English
+  applover / pishgo / star             an abridged copy of the same compilation, 378-382
+  ghazalvonlimburg                     494 short literary readings, independent
+  hafezfall                            495 texts, six paragraphs keyed by intent
+  appcreater x2                        200 readings, no ghazal attached
+  arsnetworks                          divan only, no fal text
+  eghbal                               not Hafez
+  crcis                                SQLCipher, not opened
+  cafeapps / zanasoft                  Flutter, corpus not in the package
 
 Usage:
-  python3 scripts/import-apks.py                    # every APK in ~/meykade/incoming
+  python3 scripts/import-apks.py                  # every APK in the two stashes
+  python3 scripts/import-apks.py --only limburg
   python3 scripts/import-apks.py --apk path/to.apk
-  python3 scripts/import-apks.py --only hafezfall
 """
 
 from __future__ import annotations
@@ -42,11 +46,14 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from faaltext import letters, normalise  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-INCOMING = pathlib.Path.home() / "meykade" / "incoming"
+STASHES = [
+    pathlib.Path.home() / "meykade" / "incoming",
+    pathlib.Path.home() / "meykade" / "popular" / "unpacked",
+]
 OUT = ROOT / "data" / "import"
 
 MATCH_THRESHOLD = 0.86
-# the tradition's own "no reading for this ghazal" marker; both apps ship it verbatim
+# the tradition's own "no reading for this ghazal" marker; several apps ship it verbatim
 PLACEHOLDER = "هنوز تعبیری ثبت نشده"
 
 
@@ -59,18 +66,7 @@ def ganjoor() -> dict[int, str]:
     }
 
 
-def open_asset(apk: pathlib.Path, member: str) -> sqlite3.Connection:
-    tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-    with zipfile.ZipFile(apk) as z:
-        tmp.write(z.read(member))
-    tmp.close()
-    db = sqlite3.connect(tmp.name)
-    db.row_factory = sqlite3.Row
-    return db
-
-
 def match_order(head: str, index: dict[str, int]) -> int | None:
-    """Find the ghazal whose opening hemistich this is."""
     key = head[:22]
     if key in index:
         return index[key]
@@ -80,6 +76,16 @@ def match_order(head: str, index: dict[str, int]) -> int | None:
         if s > score:
             best, score = order, s
     return best if score >= MATCH_THRESHOLD else None
+
+
+def open_asset(apk: pathlib.Path, member: str) -> sqlite3.Connection:
+    tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+    with zipfile.ZipFile(apk) as z:
+        tmp.write(z.read(member))
+    tmp.close()
+    db = sqlite3.connect(tmp.name)
+    db.row_factory = sqlite3.Row
+    return db
 
 
 def aapt2() -> str:
@@ -116,54 +122,96 @@ def string_resources(apk: pathlib.Path) -> dict[str, str]:
     return out
 
 
-# --------------------------------------------------------------------------- adapters
+# --------------------------------------------------------------- SQL-shaped corpora
+
+# apk slug -> (asset, sql, head column, body column, note)
+SQL_SOURCES = {
+    "com.farnood.hafezfall_47": (
+        "assets/data.db",
+        "select id, tafaaol as body from qazals order by id", None, "body",
+        "six paragraphs keyed by intent (عشق، ازدواج، سفر…), median 1316 chars; rows carry no "
+        "poem, so the head comes from qazal_items",
+    ),
+    "com.pasargad.falh_1": (
+        "assets/ghazalhafez.db",
+        "select ID, name as head, MEANING as body from darmanbavarzesh order by ID", "head", "body",
+        "same corpus as Meikade; 452 and 460 are the same placeholder",
+    ),
+    "com.miroslove.falejame": (
+        "assets/Fortune.db",
+        "select subject as head, text as body from Hafez_table", "head", "body",
+        "the same compilation again, stitched: 351 of 491 shared records byte-identical to "
+        "Meikade; also carries tarot, coffee and dream tables",
+    ),
+    "com.mohssenteck.pishgo": (
+        "assets/fal.db",
+        "select poet as head, description as body from tbl_Hafez", "head", "body",
+        "abridged copy of the compilation (378 mappable, 363 identical to Meikade); 23 tables "
+        "of other fortune games",
+    ),
+    "com.star.falehafez": (
+        "assets/hfz.db",
+        "select sher as head, tafsir as body from Hafez", "head", "body",
+        "the same abridged copy as pishgo/applover",
+    ),
+    "com.applover.hafez": (
+        "assets/fal.db",
+        "select poet as head, description as body from tbl_fal", "head", "body",
+        "the same abridged copy; column `poet` actually holds the poem",
+    ),
+    "com.ghazalvonlimburg.hafez": (
+        "assets/databases/Hafez.db",
+        """select (select text from Misra m where m.poetryIndex = p."index"
+                   order by m.indexPoetry limit 1) as head,
+                  p.interpretation as body
+           from Poetry p order by p."index" """,
+        "head", "body",
+        "independent: 494 readings, median 156 chars, second person singular, no shared text "
+        "with any other corpus; the only local source that also has 452 and 460",
+    ),
+}
 
 
-def hafezfall(apk: pathlib.Path, index: dict[str, int]) -> dict:
-    db = open_asset(apk, "assets/data.db")
-    rows = list(db.execute("select id, tafaaol from qazals order by id"))
-    heads = {
-        r["qazal_id"]: r["poem"]
-        for r in db.execute(
-            "select qazal_id, poem from qazal_items "
-            "where id in (select min(id) from qazal_items group by qazal_id)"
-        )
-    }
-    entries, off = [], []
-    for r in rows:
-        order = match_order(letters(heads.get(r["id"], "")), index)
-        text = (r["tafaaol"] or "").strip()
-        if not order or not text or PLACEHOLDER in text:
-            off.append(r["id"])
-            continue
-        entries.append({"order": order, "text": normalise(text),
-                        "source": "imported", "provenance": "hafezfall-47"})
-    return {"source": "hafezfall-47", "app": apk.name, "asset": "assets/data.db",
-            "entries": entries, "unmatched": off,
-            "field": "qazals.tafaaol",
-            "note": "each text is 5-8 paragraphs keyed by intent (عشق، ازدواج، سفر…), "
-                    "median 1314 chars; tafsir1/tafsir2 and a per-couplet tafsir also exist"}
-
-
-def pasargad(apk: pathlib.Path, index: dict[str, int]) -> dict:
-    # the ashar table only covers 384 ghazals; darmanbavarzesh has all 495 but is
-    # the Meikade corpus verbatim, so it is recorded as a witness, not as new data
-    db = open_asset(apk, "assets/ghazalhafez.db")
+def sql_source(apk: pathlib.Path, index: dict[str, int], spec: tuple) -> dict:
+    asset, sql, _, _, note = spec
+    db = open_asset(apk, asset)
     entries, off, seen = [], [], set()
-    for r in db.execute("select ID, name, MEANING from darmanbavarzesh order by ID"):
-        order = match_order(letters((r["name"] or "").split("\n")[0]), index)
-        text = (r["MEANING"] or "").strip()
-        if not order or not text or PLACEHOLDER in text or order in seen:
-            off.append(r["ID"])
+    for r in db.execute(sql):
+        head = r["head"] if "head" in r.keys() else ""
+        body = (r["body"] or "").strip()
+        if spec[2] is None:  # hafezfall: head comes from the first couplet
+            head = db.execute(
+                "select poem from qazal_items where qazal_id=? order by id limit 1", (r["id"],)
+            ).fetchone()[0]
+        order = match_order(letters(head or ""), index)
+        if not order or not body or PLACEHOLDER in body or order in seen:
+            off.append(r[0])
             continue
         seen.add(order)
-        entries.append({"order": order, "text": normalise(text),
-                        "source": "imported", "provenance": "pasargad-falh-1"})
-    return {"source": "pasargad-falh-1", "app": apk.name,
-            "asset": "assets/ghazalhafez.db", "entries": entries, "unmatched": off,
-            "field": "darmanbavarzesh.MEANING",
-            "note": "same corpus as Meikade (see make fal-sources); 452 and 460 are the "
-                    "same placeholder, so it adds nothing Meikade does not already have"}
+        entries.append({"order": order, "text": normalise(body),
+                        "source": "imported", "provenance": apk.stem})
+    return {"source": apk.stem, "app": apk.name, "asset": asset, "entries": entries,
+            "unmatched": off, "field": sql.split(" as body")[0][-40:], "note": note}
+
+
+# --------------------------------------------------------------------- odd shapes
+
+
+def kurdsofts(apk: pathlib.Path, index: dict[str, int]) -> dict:
+    data = json.loads(zipfile.ZipFile(apk).read("assets/hafez_corpus.json"))
+    entries, off = [], []
+    for item in data:
+        order = match_order(letters(item.get("fa_text", "").split("\n")[0]), index)
+        body = (item.get("fa_tabir") or "").strip()
+        if not order or not body:
+            off.append(item.get("id"))
+            continue
+        entries.append({"order": order, "text": normalise(body),
+                        "source": "imported", "provenance": apk.stem})
+    return {"source": apk.stem, "app": apk.name, "asset": "assets/hafez_corpus.json",
+            "entries": entries, "unmatched": off, "field": "fa_tabir",
+            "note": "the compilation's 493 slots with longer text (median 334) and an English "
+                    "translation beside each (en_tabir)"}
 
 
 def appcreater(apk: pathlib.Path, index: dict[str, int]) -> dict:
@@ -171,8 +219,7 @@ def appcreater(apk: pathlib.Path, index: dict[str, int]) -> dict:
     pool = {k: v for k, v in res.items() if re.fullmatch(r"faal\d+", k)}
     if not pool:
         raise SystemExit(f"{apk.name}: no faalN string resources")
-    return {"source": apk.name.removeprefix("com.appcreater.").removesuffix(".apk"),
-            "app": apk.name, "asset": "resources.arsc", "entries": [],
+    return {"source": apk.stem, "app": apk.name, "asset": "resources.arsc", "entries": [],
             "unmatched": [], "field": "R.string.faalN",
             "pool": [{"text": normalise(t)} for t in pool.values()],
             "status": "unordered-pool",
@@ -180,13 +227,45 @@ def appcreater(apk: pathlib.Path, index: dict[str, int]) -> dict:
                     "random, so there is no way to say which ghazal a text belongs to"}
 
 
+def arsnetworks(apk: pathlib.Path, index: dict[str, int]) -> dict:
+    """Obfuscated with codepoint+0x20, but it holds no fal: `omen` is the verse table."""
+    db = open_asset(apk, "assets/database/hafez.db")
+    n_poems = db.execute("select count(*) from poem").fetchone()[0]
+    n_omen = db.execute("select count(*) from omen").fetchone()[0]
+    return {"source": apk.stem, "app": apk.name, "asset": "assets/database/hafez.db",
+            "entries": [], "unmatched": [], "field": "-", "status": "no-fal",
+            "note": f"divan only: {n_poems} poems, `omen` is {n_omen} hemistiches, not readings; "
+                    "the whole DB is codepoint+0x20"}
+
+
+def divanehafez(apk: pathlib.Path, index: dict[str, int]) -> dict:
+    """A divan player: it labels a «تعبیر:» line but ships no interpretation text."""
+    res = string_resources(apk)
+    longish = [v for v in res.values() if len(v) > 200]
+    return {"source": apk.stem, "app": apk.name, "asset": "-", "entries": [],
+            "unmatched": [], "field": "R.string", "status": "no-fal",
+            "note": f"divan + fal of a random verse, but no interpretation corpus in the "
+                    f"package ({len(res)} string resources, {len(longish)} longer than 200 "
+                    f"chars); it only has the «تعبیر:» label"}
+
+
+def flutter(apk: pathlib.Path, index: dict[str, int]) -> dict:
+    names = zipfile.ZipFile(apk).namelist()
+    bundled = [n for n in names if re.search(r"\.(db|sqlite|json)$", n)
+               and "flutter_assets/assets" in n and "Manifest" not in n]
+    return {"source": apk.stem, "app": apk.name, "asset": "assets/flutter_assets",
+            "entries": [], "unmatched": [], "field": "-",
+            "status": "remote" if not bundled else "needs-adapter",
+            "note": "Flutter, no corpus in the package: read at runtime or from its API"
+                    + (f"; bundled: {bundled[:3]}" if bundled else "")}
+
+
 def eghbal(apk: pathlib.Path, index: dict[str, int]) -> dict:
     db = open_asset(apk, "assets/database/app_database.db")
     n = db.execute("select count(*) from faals").fetchone()[0]
-    return {"source": "eghbal-12", "app": apk.name,
-            "asset": "assets/database/app_database.db", "entries": [],
-            "unmatched": [], "field": "faals.Interpretation", "status": "not-hafez",
-            "note": f"{n} faals for Eghbal Lahori, not Hafez"}
+    return {"source": apk.stem, "app": apk.name, "asset": "assets/database/app_database.db",
+            "entries": [], "unmatched": [], "field": "faals.Interpretation",
+            "status": "not-hafez", "note": f"{n} faals for Eghbal Lahori, not Hafez"}
 
 
 def crcis(apk: pathlib.Path, index: dict[str, int]) -> dict:
@@ -199,36 +278,40 @@ def crcis(apk: pathlib.Path, index: dict[str, int]) -> dict:
     head = path.read_bytes()[:16]
     try:
         sqlite3.connect(path).execute("select 1 from sqlite_master").fetchone()
-        note = "plain SQLite after all - open it and map it"
-        status = "needs-adapter"
+        note, status = "plain SQLite after all - open it and map it", "needs-adapter"
     except sqlite3.DatabaseError:
-        note = ("encrypted (header %s, libsqlcipher.so in the APK); the key is not a "
-                "literal in libapp.so, so it needs a runtime read (Frida) - 27 MB, "
-                "probably 495 ghazals plus audio" % head.hex()[:16])
+        note = ("encrypted (header %s, libsqlcipher.so in the APK); the key is not a literal in "
+                "libapp.so, so it needs a runtime read (Frida)" % head.hex()[:16])
         status = "encrypted"
-    return {"source": "crcis-hafiz-2005", "app": apk.name, "asset": member, "entries": [],
+    return {"source": apk.stem, "app": apk.name, "asset": member, "entries": [],
             "unmatched": [], "field": "?", "status": status, "note": note}
 
 
-ADAPTERS = {
-    "com.farnood.hafezfall_47.apk": hafezfall,
-    "com.pasargad.falh_1.apk": pasargad,
-    "com.appcreater.faal_15.apk": appcreater,
-    "com.appcreater.faalehafez_4.apk": appcreater,
-    "ir.mrfazl.eghbal_12.apk": eghbal,
-    "org.crcis.hafiz_2005.apk": crcis,
+SPECIAL = {
+    "net.kurdsofts.falhafez": kurdsofts,
+    "com.appcreater.faal_15": appcreater,
+    "com.appcreater.faalehafez_4": appcreater,
+    "air.com.arsnetworks.poems.hafez": arsnetworks,
+    "kurdsofts.net.divanehafez": divanehafez,
+    "ir.fallhafez.cafeapps": flutter,
+    "xyz.zanasoft.poem_hafez.poem_hafez": flutter,
+    "ir.mrfazl.eghbal_12": eghbal,
+    "org.crcis.hafiz_2005": crcis,
 }
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--apk", action="append", help="APK path (repeatable)")
-    ap.add_argument("--only", help="adapter key substring")
+    ap.add_argument("--only", help="slug substring")
     args = ap.parse_args()
 
-    apks = [pathlib.Path(p) for p in args.apk] if args.apk else sorted(INCOMING.glob("*.apk"))
+    apks = [pathlib.Path(p) for p in (args.apk or [])]
     if not apks:
-        print(f"no APKs in {INCOMING}", file=sys.stderr)
+        for stash in STASHES:
+            apks += sorted(stash.glob("*.apk"))
+    if not apks:
+        print("no APKs in " + " or ".join(str(s) for s in STASHES), file=sys.stderr)
         return 1
 
     index = {v[:22]: k for k, v in ganjoor().items()}
@@ -236,15 +319,22 @@ def main() -> int:
     survey, report = [], []
 
     for apk in apks:
-        adapter = ADAPTERS.get(apk.name)
-        if not adapter or (args.only and args.only not in apk.name):
-            report.append({"app": apk.name, "skipped": "no adapter"})
+        slug = apk.stem.removesuffix(".base")
+        if args.only and args.only not in slug:
             continue
         try:
-            data = adapter(apk, index)
+            if slug in SPECIAL:
+                data = SPECIAL[slug](apk, index)
+            elif slug in SQL_SOURCES:
+                data = sql_source(apk, index, SQL_SOURCES[slug])
+            else:
+                report.append({"app": apk.name, "skipped": "no adapter"})
+                continue
         except Exception as exc:  # one broken pack must not stop the batch
             report.append({"app": apk.name, "error": f"{type(exc).__name__}: {exc}"})
             continue
+
+        data["source"] = slug  # `foo.base.apk` and `foo.apk` are the same app
 
         survey.append({
             "app": apk.name, "source": data["source"], "asset": data.get("asset"),
@@ -262,16 +352,15 @@ def main() -> int:
                        "unmatched": len(data["unmatched"]),
                        "status": data.get("status", "mapped" if data["entries"] else "empty")})
 
-    # the survey covers Meikade too, which never came from an APK asset
-    survey.append({"app": "Meikade [5.1.1].zip", "source": "meikade-5.1.1",
+    # Meikade never came from an APK asset: keep it in the survey by hand
+    survey.append({"app": "Meikade [5.1.1].zip", "source": "meikade-hafez",
                    "asset": "https://meikade.com/offlines/poet_2.sqlite.gz",
                    "status": "mapped", "entries": 493, "pool": 0, "unmatched": 2,
                    "note": "qCompress(SQLite) behind an open directory; 452 and 460 are "
                            "placeholders"})
-    survey.sort(key=lambda r: r["app"])
     (OUT / "survey.json").write_text(
-        json.dumps({"apps": survey}, ensure_ascii=False, indent=1) + "\n", "utf-8"
-    )
+        json.dumps({"apps": sorted(survey, key=lambda r: r["app"])}, ensure_ascii=False,
+                   indent=1) + "\n", "utf-8")
 
     print(json.dumps(report, ensure_ascii=False, indent=1))
     return 0

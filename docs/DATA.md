@@ -132,9 +132,10 @@ the OCR is clean, correct it, fill the rest in the same voice, and mark each ent
 
 ## 4. Snapshot and drafts — current state
 
-> **Superseded in part (2026-12-17).** The divan is no longer going to be built on the
-> recovered scan. Six Android apps were read, and the corpus we publish is the modern
-> compilation that Meikade and Pasargad both carry, with two texts authored. The decision,
+> **Superseded in part (2026-12-18).** The divan is no longer going to be built on the
+> recovered scan. Sixteen Android apps were read, and the corpus we publish is the modern
+> compilation that Meikade and Pasargad both carry in two independent typings, with ghazals
+> 452 and 460 taken from kurdsofts' expanded edition of the same compilation. The decision,
 > the survey table and the numbers are in [DECISION.md](DECISION.md). Everything below about
 > the recovered texts still holds — they are the historical layer and the fallback — but the
 > plan in the last paragraph of this section is no longer the plan.
@@ -187,12 +188,13 @@ Known limits of that draft:
   owner has no physical copy, so this stays open.
 - 49 entries end where the page ended; those need a better page image or the second volume.
 
-**Next, in order:** (a) review the 493 imported texts against their Pasargad twin
-(`make fal-sources` shows where the two copies disagree) — see
-[DECISION.md](DECISION.md); (b) write ghazals 452 and 460 as `authored`; (c) publish the 495
-with `source` on every record. The recovered scan is no longer on the critical path: its 45
-damaged entries concern only the unpublishable corpus, so no further scan repair is needed
-unless the import is ever dropped.
+**Next, in order:** (a) review the imported texts against the second typing
+(`make fal-review-import FROM=1 TO=25` writes the sheet; 210 records differ once orthography
+is normalised, 283 are clean) — see [DECISION.md](DECISION.md) §4; (b) publish the 495 with
+`source` and `reviewed` on every record. Nothing is authored any more: kurdsofts, an edition
+of the same compilation, has real readings for 452 and 460. The recovered scan is no longer
+on the critical path: its 45 damaged entries concern only the unpublishable corpus, so no
+further scan repair is needed unless the import is ever dropped.
 
 ## 5. Tooling we use
 

@@ -5,12 +5,13 @@
 > to read the next one.
 
 The historical appendix we recovered gives 241 texts for 495 ghazals, and 45 of those 241
-are damaged (see [DATA.md §4](DATA.md)). The owner decided the remaining 254 fal texts
-should come from the Meykade app (می‌کده), whose texts they read and judged good enough.
-This document records how the extraction was done and what it yielded. **The emulator turned
-out to be unnecessary** — the library is served from an open directory, so the import is a
-plain `curl` plus a decompressor (see §1). The emulator route stays at the bottom, for the
-case where the directory ever goes away.
+are damaged (see [DATA.md §4](DATA.md)). The remaining texts were to come from the Meikade
+app (می‌کده), whose texts the owner read and judged good enough — and then sixteen apps were
+read to check that decision. This document is the extraction record: how each app was opened,
+what it held, and how to open the next one. **The emulator was unnecessary every time** —
+Meikade serves an open directory, and every other corpus sits inside the package (see §2 for
+the one exception). The emulator route survives at §4 for the day a payload really is
+server-side only.
 
 **Rights.** The owner reports the app carries no license notice. No license is not
 permission, and the app's compilation belongs to whoever built it, so:
@@ -55,18 +56,46 @@ variants (`المنةلله` / `المنهلله`، `مشکریست` / `مشکر
 Result of `python3 scripts/import-meykade.py`: **493 usable texts**, two placeholders
 (`ghazals 452, 460` → «تعبیر : برای این غزل هنوز تعبیری ثبت نشده !»).
 
-## 2. Four corpora, and what each one is
+## 2. Sixteen apps, five corpora
 
-`make fal-sources` prints the current numbers; [DECISION.md](DECISION.md) explains the choice
-we made from them. In short:
+`make fal-apks` rebuilds every extract, `make fal-sources` prints the numbers, and
+[DECISION.md](DECISION.md) explains the choice made from them. The full table is there; this
+is what the apps turned out to be.
 
-| | recovered (scan) | the compilation (Meikade = Pasargad) | hafezfall | appcreater |
-| --- | --- | --- | --- | --- |
-| texts | 241 | 493 | 495 | 200 |
-| shape | 1 ¶ | 1 ¶ | 6 ¶, keyed by intent | 1 ¶ |
-| opens with «ای صاحب فال» | 229 | 0 | 0 | 0 |
-| median length | 259 | 255 | 1316 | 287 |
-| shared text with the others | none | itself (2 apps) | none | none |
+**The compilation** — one text, seven packages, **two typings**:
+
+| app | where | texts | note |
+| --- | --- | --- | --- |
+| meikade | `poem.phrase` in the offline pack (§1) | 493 | the base |
+| com.pasargad.falh_1 | `assets/ghazalhafez.db` | 493 | second typing |
+| com.miroslove.falejame | `assets/Fortune.db` → `Hafez_table` | 491 | = Pasargad, byte for byte |
+| net.kurdsofts.falhafez | `assets/hafez_corpus.json` | 495 | expanded edition; fills 452/460 |
+| com.applover.hafez | `assets/fal.db` → `tbl_fal` | 378 | = Meikade, abridged |
+| com.mohssenteck.pishgo | `assets/fal.db` → `tbl_Hafez` | 378 | = applover |
+| com.star.falehafez | `assets/hfz.db` → `Hafez` | 382 | = applover + 4 |
+
+The abridged three are a rounding of the same text: 363 of 378 records are identical to
+Meikade. kurdsofts is the same lineage expanded (66 records identical, the rest longer) and
+is the only copy of it that has a reading for ghazals 452 and 460.
+
+**Independent witnesses**:
+
+| app | where | texts | shape |
+| --- | --- | --- | --- |
+| com.ghazalvonlimburg.hafez | `Poetry.interpretation` joined to `Misra` | 494 | 1 ¶, 155 chars, second person singular |
+| com.farnood.hafezfall_47 | `qazals.tafaaol` | 495 | 6 ¶, keyed by intent |
+| recovered scan | archive.org OCR | 241 | 1 ¶, «ای صاحب فال» |
+
+**No corpus, and why** — each one is a result, not a gap:
+
+| app | finding |
+| --- | --- |
+| com.appcreater.faal_15, faalehafez_4 | 200 readings in `R.string.faalN`, **no ghazal attached**; 160 shared between the two; the app shows one at random |
+| air.com.arsnetworks.poems.hafez | divan only: 59 519 poems, `omen` is 9 819 hemistiches, not readings. The database is obfuscated as `codepoint + 0x20` |
+| kurdsofts.net.divanehafez | divan player; has the «تعبیر:» label and no interpretation text |
+| ir.fallhafez.cafeapps, xyz.zanasoft.poem_hafez | Flutter; no corpus bundled, no Persian strings in `libapp.so` — served at runtime |
+| ir.mrfazl.eghbal_12 | 494 faals for **Eghbal Lahori**, not Hafez |
+| org.crcis.hafiz_2005 | 27 MB SQLCipher database; key is not a literal in `libapp.so` |
 
 Mixing corpora by ghazal number gives a divan where ghazal 5 speaks like a manuscript and
 ghazal 300 speaks like a phone app. So we do not mix: one corpus is published, the rest are
@@ -246,12 +275,27 @@ the alignment is wrong. That check is the difference between a dataset and 495 r
 **Then compare, don't merge.** `make fal-sources` puts every corpus side by side: coverage of
 the 495, voice (does it open with «ای صاحب فال»، does it say «شما»), and whether two apps
 carry identical texts at the same ghazal number — which tells us they share an ancestor
-corpus and settles the provenance question no licence screen would.
+corpus and settles the provenance question no licence screen would. The finding so far:
+seven packages, two typings, three unrelated witnesses (§2).
+
+**What each adapter does** (`scripts/import-apks.py`, one function per shape):
+
+- a SQLite table with the poem and the reading in two columns → match by مطلع, cache by
+  `order` (`SQL_SOURCES`);
+- the same, with the poem in another table (`hafezfall` reads the first couplet from
+  `qazal_items`);
+- a JSON file in `assets/` (`kurdsofts`);
+- string resources (`appcreater`, via `aapt2 dump resources` — no Java on this host, so
+  `apkanalyzer` is out);
+- a corpus that is not there: the adapter still writes a survey row with the reason
+  (`no-fal`, `not-hafez`, `remote`, `encrypted`, `unordered-pool`). A negative result is part
+  of the record.
 
 ## 7. What "clean and complete" then means
 
-- 495 ghazals, each with one reviewed text — 493 from the compilation, 452 and 460 written by
-  us (both apps ship the same «هنوز تعبیری ثبت نشده» placeholder there);
+- 495 ghazals, each with one reviewed text — 493 from Meikade, proofread against Pasargad's
+  second typing, and 452/460 from kurdsofts' expanded edition of the same compilation (all
+  three other copies ship the «هنوز تعبیری ثبت نشده» marker there);
 - one voice across the divan, which is why only one corpus is published;
 - every record says `recovered`, `imported` or `authored`, and when it was reviewed;
 - `make fal-status` shows zero gaps.

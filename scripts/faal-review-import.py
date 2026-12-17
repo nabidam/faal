@@ -22,7 +22,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMPORT = ROOT / "data" / "import"
 FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
-SECOND = "pasargad-falh-1"
+SECOND = "com.pasargad.falh_1"
 
 
 def load(name: str) -> dict[int, str]:
@@ -31,6 +31,26 @@ def load(name: str) -> dict[int, str]:
         return {}
     data = json.loads(path.read_text("utf-8"))
     return {int(e["order"]): e["text"] for e in data.get("entries", [])}
+
+
+def kind(a: str, b: str) -> tuple[str, str]:
+    """Classify every difference: a join, a hamza, or a real word. Returns (kind, detail)."""
+    kinds, detail = set(), []
+    aw, bw = a.split(), b.split()
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, aw, bw).get_opcodes():
+        if tag == "equal":
+            continue
+        left, right = " ".join(aw[i1:i2]), " ".join(bw[j1:j2])
+        if left.replace(" ", "") == right.replace(" ", ""):
+            kinds.add("join")
+        elif left.replace("ئ", "ی") == right.replace("ئ", "ی"):
+            kinds.add("hamza")
+        else:
+            kinds.add("word")
+        detail.append(f"{left or '∅'} ← {right or '∅'}")
+    fa = {"word": "واژه", "join": "فاصله", "hamza": "همزه"}
+    label = "+".join(fa[k] for k in sorted(kinds)) or "same"
+    return label, "؛ ".join(detail)
 
 
 def word_diff(a: str, b: str) -> str:
@@ -109,16 +129,16 @@ def main() -> int:
         lines.append(text)
         lines.append("")
         if differs:
+            label, detail = kind(text, twin)
             lines.append(f"> **نسخهٔ دوم:** {twin}")
-            change = word_diff(text, twin)
-            if change:
-                lines.append(f"> **تفاوت:** {change}")
+            if detail:
+                lines.append(f"> **تفاوت ({label}):** {detail}")
             lines.append("")
         bits = [str(len(text)).translate(FA_DIGITS) + " نویسه"]
         if not twin:
             bits.append("نسخهٔ دوم ندارد")
         elif differs:
-            bits.append("تفاوت دارد")
+            bits.append("تفاوت: " + kind(text, twin)[0])
         else:
             bits.append("دو نسخه یکی است")
         lines.append(f"<sub>{' · '.join(bits)}</sub>")

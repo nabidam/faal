@@ -8,8 +8,9 @@ phase keeps `https://faal.navidam.ir/` returning 200 with valid TLS and indexabl
 
 **Parked.** Until the fal corpus is clean and complete, phases 3–6 are on hold. The work in
 front of us is data: [DECISION.md](DECISION.md) settles which corpus is published (the modern
-compilation Meikade and Pasargad both carry, 493 texts, plus two authored), and what remains
-is a review pass over 493 texts. Nothing else starts before `make fal-status` reports zero
+compilation Meikade and Pasargad carry in two typings, 493 texts, plus ghazals 452 and 460
+from kurdsofts' expanded edition of it), and what remains is deciding 210 diffs and skimming
+283 clean records. Nothing else starts before `make fal-status` reports zero
 gaps. The extraction itself is done and documented in [IMPORT.md](IMPORT.md); the 45 damaged
 recovered texts are no longer on the critical path.
 
