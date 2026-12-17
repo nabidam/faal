@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -10,6 +10,8 @@ help:
 	@echo "make fal     - data/faal-draft.json + hand edits -> data/faal.json"
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
 	@echo "make fal-status - what the data layer has, and what it still lacks"
+	@echo "make fal-import  - download the Meikade pack -> data/import/"
+	@echo "make fal-sources - compare every fal corpus we hold"
 
 hooks:
 	git config core.hooksPath .githooks
@@ -21,6 +23,12 @@ data:
 
 fal:
 	python3 scripts/faal-edit.py
+
+fal-import:
+	python3 scripts/import-meykade.py
+
+fal-sources:
+	python3 scripts/faal-sources.py
 
 fal-status:
 	python3 scripts/faal-status.py

@@ -16,6 +16,7 @@ __pycache__/
 data/import/
 *.apk
 *.ab
+assets/*.zip
 
 # Secrets — never commit
 .env

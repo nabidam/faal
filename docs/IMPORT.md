@@ -196,10 +196,57 @@ Nothing is published until a human reads it, same rule as the recovered texts. T
 into `data/faal.json` is `scripts/faal-edit.py`, which labels an imported record
 `source: imported` for ever.
 
-## 6. What "clean and complete" then means
+## 6. Adding another app
+
+The owner has more APKs to look at, so the pipeline is source-per-file, and nothing merges
+until the comparison is on the table.
+
+**Where to put an APK:** `~/meykade/incoming/`. **Never** in the repo — `assets/` is rsynced
+to the live site by `make deploy`, and a 32 MB zip there would be served at
+`https://faal.navidam.ir/assets/…`. `.gitignore` now blocks `assets/*.zip` and `*.apk` as a
+second line of defence.
+
+**What a source file must look like** — `data/import/<slug>.json`:
+
+```json
+{
+  "source": "appname-version",
+  "pack_url": "https://… (if it came from one)",
+  "pack_sha256": "…",
+  "ghazals": 495,
+  "with_text": 493,
+  "placeholder": [452, 460],
+  "order_mismatch": [],
+  "entries": [
+    { "order": 1, "poem_id": 2130, "title": "غزل شمارهٔ ۱",
+      "text": "…", "source": "imported", "provenance": "appname-version" }
+  ]
+}
+```
+
+`order` is the Ganjoor ghazal number, and every importer must **prove** it: compare the
+poem's first hemistich with `data/hafez.json` ghazal *order* and refuse to write the file if
+the alignment is wrong. That check is the difference between a dataset and 495 random texts.
+
+**What to look for in a new app**, in this order — each step may end the work early:
+
+1. open directory or a plain API, like Meikade's `/offlines/`: no emulator, no risk;
+2. an APK asset (`.db`, `.json`, `.zip`, Qt `.rcc`) that already holds the fal texts:
+   `unzip -l`, then `strings`/`sqlite3`;
+3. an offline pack that is compressed or serialised: find the reader in the source (GPL apps
+   usually publish it) rather than guessing the format;
+4. only then the emulator, and only for the app's private storage.
+
+**Then compare, don't merge.** `make fal-sources` puts every corpus side by side: coverage of
+the 495, voice (does it open with «ای صاحب فال»، does it say «شما»), and whether two apps
+carry identical texts at the same ghazal number — which tells us they share an ancestor
+corpus and settles the provenance question no licence screen would.
+
+## 7. What "clean and complete" then means
 
 - 495 ghazals, each with one reviewed text (493 possible today — ghazals 452 and 460 have a
   placeholder in the pack and must be written by us);
+- one voice across the divan, chosen after the sources are compared — not before;
 - every record says `recovered`, `imported` or `authored` and when it was reviewed;
 - the 45 damaged recovered texts are replaced by an imported text where the import is
   complete, and kept with their `note` where it is not;
