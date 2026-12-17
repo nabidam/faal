@@ -46,7 +46,7 @@ data/faal-draft.json       241 repaired «تعبیر غزل» drafts, straight f
 data/faal.json             the publishable set — drafts + the reviewed hand edits
 data/review-*.md           review sheets for the owner (ghazal + fal side by side)
 scripts/build-data.py      ganjoor-data snapshot → data/hafez.json
-scripts/faal-repair.py     OCR text of the 1940s appendix → draft فال texts
+scripts/faal-repair.py     OCR text of the scanned appendix → draft فال texts
 scripts/faal-edit.py       draft → faal.json; holds every hand edit and its `note`
 scripts/faal-review.py     writes a review sheet for any range of entries
 scripts/faal-status.py     prints coverage and the known damage (`make fal-status`)
@@ -128,7 +128,7 @@ The corpus and content plan is researched and written down, not guessed:
 
 - [docs/DATA.md](docs/DATA.md) — Ganjoor as the text source (495 غزل, with metre, radif
   and مصراع-level verses), the six فال corpora found in the wild and why none of them is
-  the historical text, the Qazvini–Ghani «تعبیر غزل» appendix as the register to write in.
+  the historical text, the scanned «تعبیر غزل» appendix as the register to write in.
 - [docs/ROADMAP.md](docs/ROADMAP.md) — text snapshot → 495 فال texts → MVP → **audio
   (an MP3 recitation per ghazal is a launch requirement)** → release.
 

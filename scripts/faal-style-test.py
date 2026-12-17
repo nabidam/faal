@@ -9,7 +9,7 @@ Three arms, same model, same ghazals:
 
 `wit` is the proposal being tested: fill a missing text in style X using the other witnesses.
 `ctrl` isolates whether the witnesses helped or just made it generic. `xfer` tests the other
-proposal — take the 1940s scan and write it in the compilation's voice.
+proposal — take the scanned appendix and write it in the compilation's voice.
 
 Scoring is mechanical, not a model's opinion:
 

@@ -40,7 +40,7 @@ Goal: a frozen, normalized Hafez corpus we can build on for years.
 - [x] Keep `text_vocalized` and `text_plain`; strip diacritics, normalize `ی/ک`
 - [x] `scripts/build-data.py` — `make data` rebuilds from the pin, never hand-edited
 - [x] Flag poems without metre (64 of 692 — Ganjoor has no rhythm string for them)
-- [ ] Spot-check 20 ghazals against the Qazvini–Ghani scan; log discrepancies
+- [ ] Spot-check 20 ghazals against the scanned print; log discrepancies
 - [ ] Decide and freeze numbering (495 vs edition order)
 - [ ] Normalize ZWNJ and punctuation inside hemistiches (still as Ganjoor prints them)
 
@@ -55,12 +55,14 @@ Goal: 495 entries in one consistent historical voice.
 
 - [x] Extract 241 «تعبیر غزل» blocks from the scan's OCR; repair them
       (`data/faal-draft.json`, `source: recovered`, `reviewed: null`)
+- [ ] Extract the remaining 152 (the print carries 393; the extractor stopped at 241)
 - [x] Human review of drafts 1–30: order holds (no «جابه‌جا»); 8 entries were broken and
       have been rewritten (`data/faal.json`, `scripts/faal-edit.py`)
 - [ ] Second pass on those 8 (`data/review-second-pass.md`)
 - [ ] Review the rest in batches (`make fal-review FROM=31 TO=60`)
-- [ ] Find a ≥300 dpi scan of the appendix (and the second volume, if 241 is only volume 1);
-      the owner has no physical copy, so this may never arrive
+- [ ] Identify the print we hold — **done 2026-12-18**: فال حافظ، انتشارات قلم، چاپ سوم
+      ۱۳۷۹؛ a ~400-ghazal selection, so it can never cover 495. Find an older, complete
+      witness (1940s appendix) if one is digitised; the owner has no physical copy
 - [ ] Drop the remaining 21 mid-text `[نامعلوم]` gaps as their ranges are reviewed
 - [ ] Mark each entry `recovered` (from the appendix) or `authored` (written by us)
 - [ ] Tone guide enforced: «ای صاحب فال»، second person, 2–4 sentences, no promises,
@@ -126,7 +128,7 @@ works with keyboard only.
 
 - [ ] `data/PROVENANCE.md`: per-field source, date, licence, reviewer
 - [ ] Attribution visible on every page that prints a poem (Ganjoor) or a recovered فال
-      (Qazvini–Ghani)
+      (the scanned فال edition)
 - [ ] `LICENSES.md` updated: fonts, text, فال texts, audio
 - [ ] A short «دربارهٔ داده‌ها» note for users: what is historical, what is ours
 

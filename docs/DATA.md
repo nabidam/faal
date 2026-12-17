@@ -76,7 +76,7 @@ families exist; they do not agree with each other, and none declares a source.
 
 | Where | Coverage | Length | Register | License |
 | --- | --- | --- | --- | --- |
-| **Qazvini–Ghani reprint** (archive.org `dhksmhs-01`) | 238/495 recovered from OCR | median 528 chars | **«ای صاحب فال…»** — the historical one | public domain (Qazvini d. 1949, Ghani d. 1952; text older) |
+| **فال حافظ, Qalam 1378** (archive.org `dhksmhs-01`) | 393 entries in the print; 241 recovered so far | median 352 chars | **«ای صاحب فال…»** — the historical one | public domain text; the print is a 1999/2001 Tehran edition (see §3) |
 | `kavehbc/hafez` (PyPI `hafez`) | 495 main + 483 alt | median 257 (139–400) | short, colloquial, "مشکلات تان بزودی حل خواهد شد" | MIT code, **data provenance unknown** |
 | `hafez.taktemp.com/fal-N.html` | 268 (ids 1–280; missing 111,112,116,122,141,142,241–245,252) | 177–516 | 3 registers mixed: «ای عزیز»، «خواننده مهربان»، «این فال بیانگر…» | none |
 | `fardayetaze.ir/api/hafez-api.php` | 495 (`{"rand","desc","shahed","secondary"}`) | ~300 | "برای رسیدن به نیتی که در سر داری…" | none |
@@ -97,8 +97,8 @@ Two things this table settles:
 
 ## 3. The historical layer (the one worth having)
 
-The «تعبیر غزل» appendix printed with the Qazvini–Ghani Divan is the register the owner
-means: formulaic address, rhymed prose, and a fixed vocabulary. Example, OCR-cleaned:
+The «تعبیر غزل» appendix is the register the owner means: formulaic address, rhymed prose,
+and a fixed vocabulary. Example, OCR-cleaned:
 
 > ای صاحب فال، کاری را که در نظر داری و در پیش گرفته‌ای کاری بسیار دشوار است؛ البته
 > غیرممکن نیست. اما رسیدن تو به هدف احتیاج به تلاش و ازخودگذشتگی دارد… لذا عزم خود را
@@ -115,13 +115,33 @@ Concrete markers to keep in our own writing:
   headings, no emoji
 - **avoid:** انرژی، کائنات، روان‌شناسی، «بیایید»، exclamation marks, guaranteed outcomes
 
+**Which book we actually hold (identified 2026-12-18 from the page images).** Not a 1940s
+print and not Qazvini–Ghani's own edition. The front matter reads: «دیوان خواجه شمس‌الدین
+محمد حافظ شیرازی … بر اساس نسخه تصحیح‌شده علامه قزوینی و دکتر قاسم غنی»، به کوشش محمد
+قاسمی، انتشارات قلم/فرهنگ، تهران، چاپ سوم زمستان ۱۳۷۹ (چاپ اول ۱۳۷۸)، ۵۶۰ ص،
+ISBN 964-6989-19-5. So the *poetry* follows Qazvini–Ghani, while the فال appendix is the
+publisher's addition — the old appendix, reprinted in a modern naskh typesetting. The
+archive.org title («محمد قزوینی و قاسم غنی») is the uploader's description, not the imprint.
+
+Structure, measured on `DHKSMHS_01_djvu.xml` (572 leaves, 602×960 px, 96 ppi):
+
+- pp. 1–49 introduction; the دیوان starts p. 51 and ends p. 560.
+- The appendix is **not** a section: the book interleaves poem → فال, each ghazal's poem
+  page(s) followed by its «تعبیر غزل» paragraph, long ghazals taking two pages (~21 % do).
+- 393 «تعبیر غزل» segments survive in the OCR; 390 of them are > 150 chars, median 352,
+  median noise 0.12 — none unusable. 16 consecutive leaves (156–171) came out blank in the
+  OCR (the page images exist; no text was found on them).
+- So the print holds **~400–410 فال texts, not 495**: it is a selection in divan order, and
+  ghazals beyond ~400 have no فال in it. The old "241 of 495" figure was a cap in our own
+  extraction run (`--to 241`), not the book running out.
+
 Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 
-- 238 «تعبیر غزل» headers, 215 of them starting «ای صاحب فال»
-- segments 263–1 834 chars, median 528
-- poem text in the same OCR is garbage (Arabic-script OCR on a small reprint); the
-  **prose** lines are readable but noisy: `»` for `،`, `ہ` for `ه`, `ے` for `ی`,
-  `عرم` for `عزم`. Roughly 15 % of segments are unusable without the page image.
+- 393 «تعبیر غزل» headers; 374 pages carry «صاحب فال»
+- segments 200–734 chars, median 352; noise 0.10–0.19 on every segment
+- poem text in the same OCR is garbage (Arabic-script OCR on a small, nastaliq-printed
+  reprint); the **prose** is readable but noisy: `»` for `،`, `ہ` for `ه`, `ے` for `ی`,
+  `عرم` for `عزم`.
 - second scan exists (`faqiraamiralichanna_gmail_20190525_1227`) plus a 2022 McGill
   edition (`McGillLibrary-isl_ghazal-ha-yi-hafiz-shirazi-PK6465D522022-25010`) — worth
   comparing page images before doing 495 manual corrections.
@@ -153,9 +173,10 @@ the OCR is clean, correct it, fill the rest in the same voice, and mark each ent
 | format | `text_vocalized` (as Ganjoor prints it) + `text_plain` (diacritics stripped, Persian letter forms) |
 | rebuild | `make data` — reproducible, pinned, network only |
 
-**241 فال drafts exist** (`data/faal-draft.json`), one per «تعبیر غزل» header in the scan,
-repaired by an LLM and **not reviewed**. Median 261 chars, 225 of them open with «ای صاحب
-فال», 66 contain `[نامعلوم]` where the OCR was unreadable.
+**241 فال drafts exist** (`data/faal-draft.json`), one per extracted «تعبیر غزل» header —
+the scan carries 393, the remaining 152 were simply never extracted. They are LLM-repaired
+and **not reviewed**. Median 261 chars, 225 of them open with «ای صاحب فال», 66 contain
+`[نامعلوم]` where the OCR was unreadable.
 
 `scripts/faal-edit.py` turns the draft into the publishable set, `data/faal.json`
 (median 259 chars). It is the only file that carries hand edits, so the draft can always be
@@ -178,15 +199,17 @@ dissolving into the next poem's couplets. **21 entries still carry a real mid-te
 
 Known limits of that draft:
 
-- The appendix in this reprint interleaves poem → فال, so draft order *should* equal ghazal
+- The appendix in this print interleaves poem → فال, so draft order *should* equal ghazal
   order. **1–30 are now confirmed by a human reader** (no «جابه‌جا»). Beyond 30 it is still
-  an assumption: a lost header shifts everything after it. A model asked to match
-  فال↔غزل by theme was useless (generic texts; 35/241 agreed with order, 91 answered
-  "none"), and no فال quotes a hemistich, so there is no internal anchor.
-- 241 headers for 495 ghazals means either the scan is volume 1 (~ghazals 1–250) or the OCR
-  lost ~half the headers. Page numbers grow ~3 pages per entry, which fits volume 1. The
-  owner has no physical copy, so this stays open.
-- 49 entries end where the page ended; those need a better page image or the second volume.
+  an assumption: a lost header or a two-page ghazal shifts everything after it. A model
+  asked to match فال↔غزل by theme was useless (generic texts; 35/241 agreed with order, 91
+  answered "none"), and no فال quotes a hemistich, so there is no internal anchor. The
+  printed page order does give one: every page ends with a page number, and the scan's
+  blank pages give the offsets.
+- The print is a **selection of ~400–410 ghazals**, not the full 495 — ghazals past ~400
+  have no فال in this edition. That, not OCR loss, is why the appendix cannot cover 495.
+- 49 entries end where the page ended; those need the page image (the scan is 96 ppi, so
+  a better copy of the same edition would help more than a better OCR).
 
 **Next, in order:** (a) review the imported texts against the second typing
 (`make fal-review-import FROM=1 TO=25` writes the sheet; 210 records differ once orthography

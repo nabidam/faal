@@ -2,7 +2,7 @@
 
 The question this answers: if we pick one corpus's style, can a model write the missing
 texts in that style from the other corpora, well enough to publish? And the second question:
-can the 1940s scan be rewritten into the compilation's voice?
+can the scanned appendix be rewritten into the compilation's voice?
 
 Method and numbers here; the full side-by-sides are local only (`data/import/style-test.json`,
 `make fal-style-test`) because they contain the apps' text and this repository is public.

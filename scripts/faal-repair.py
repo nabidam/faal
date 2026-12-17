@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the OCR text of the Qazvini–Ghani «تعبیر غزل» appendix into usable entries.
+"""Turn the OCR text of the scanned «تعبیر غزل» appendix into usable entries.
 
 Input: the plain-text OCR of the scanned divan (default: fetched from archive.org, or a
 local copy passed with --ocr). Output: draft entries, one per «تعبیر غزل» header, with a
