@@ -205,3 +205,10 @@ Where a model genuinely helps, and where it is used here:
 
 The verdict stays human and lands in `reviewed`. Two texts a year may need writing; 495 do
 not, and an LLM is the wrong tool for the 495 either way.
+
+This is not an opinion any more — it was tested. `docs/STYLE-TEST.md` holds the numbers: five
+held-out limburg ghazals filled from the other corpora, and three scanned texts rewritten into
+the compilation's voice. Two of five changed the claim rather than the wording (a hedged
+reading became a promise); the scan's «ای صاحب فال» survived transfer although the compilation
+never uses it; and a 155-character voice imitation cannot even be detected mechanically
+(nearest-centroid on real texts is 61% for limburg). Unverifiable is unpublishable.
