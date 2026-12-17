@@ -76,7 +76,7 @@ families exist; they do not agree with each other, and none declares a source.
 
 | Where | Coverage | Length | Register | License |
 | --- | --- | --- | --- | --- |
-| **فال حافظ, Qalam 1378** (archive.org `dhksmhs-01`) | 393 entries in the print; 241 recovered so far | median 352 chars | **«ای صاحب فال…»** — the historical one | public domain text; the print is a 1999/2001 Tehran edition (see §3) |
+| **فال حافظ, فرهنگ قلم ۱۳۷۹** (archive.org `dhksmhs-01`) | ~410 entries in the print; 241 recovered so far | median 352 chars | **«ای صاحب فال…»** — the historical one | public domain text; the print is a 1999/2001 Tehran edition (see §3) |
 | `kavehbc/hafez` (PyPI `hafez`) | 495 main + 483 alt | median 257 (139–400) | short, colloquial, "مشکلات تان بزودی حل خواهد شد" | MIT code, **data provenance unknown** |
 | `hafez.taktemp.com/fal-N.html` | 268 (ids 1–280; missing 111,112,116,122,141,142,241–245,252) | 177–516 | 3 registers mixed: «ای عزیز»، «خواننده مهربان»، «این فال بیانگر…» | none |
 | `fardayetaze.ir/api/hafez-api.php` | 495 (`{"rand","desc","shahed","secondary"}`) | ~300 | "برای رسیدن به نیتی که در سر داری…" | none |
@@ -118,7 +118,7 @@ Concrete markers to keep in our own writing:
 **Which book we actually hold (identified 2026-12-18 from the page images).** Not a 1940s
 print and not Qazvini–Ghani's own edition. The front matter reads: «دیوان خواجه شمس‌الدین
 محمد حافظ شیرازی … بر اساس نسخه تصحیح‌شده علامه قزوینی و دکتر قاسم غنی»، به کوشش محمد
-قاسمی، انتشارات قلم/فرهنگ، تهران، چاپ سوم زمستان ۱۳۷۹ (چاپ اول ۱۳۷۸)، ۵۶۰ ص،
+قاسمی، انتشارات فرهنگ قلم، تهران، چاپ سوم زمستان ۱۳۷۹ (چاپ اول ۱۳۷۸)، ۵۶۰ ص،
 ISBN 964-6989-19-5. So the *poetry* follows Qazvini–Ghani, while the فال appendix is the
 publisher's addition — the old appendix, reprinted in a modern naskh typesetting. The
 archive.org title («محمد قزوینی و قاسم غنی») is the uploader's description, not the imprint.
@@ -128,12 +128,14 @@ Structure, measured on `DHKSMHS_01_djvu.xml` (572 leaves, 602×960 px, 96 ppi):
 - pp. 1–49 introduction; the دیوان starts p. 51 and ends p. 560.
 - The appendix is **not** a section: the book interleaves poem → فال, each ghazal's poem
   page(s) followed by its «تعبیر غزل» paragraph, long ghazals taking two pages (~21 % do).
-- 393 «تعبیر غزل» segments survive in the OCR; 390 of them are > 150 chars, median 352,
-  median noise 0.12 — none unusable. 16 consecutive leaves (156–171) came out blank in the
-  OCR (the page images exist; no text was found on them).
-- So the print holds **~400–410 فال texts, not 495**: it is a selection in divan order, and
-  ghazals beyond ~400 have no فال in it. The old "241 of 495" figure was a cap in our own
-  extraction run (`--to 241`), not the book running out.
+- A page-level pass (`scripts/faal-pages.py`, `make fal-pages`) finds **407 page فال texts**
+  by heading or by the «صاحب فال» anchor; 393 «تعبیر غزل» headings survive, and 16
+  consecutive leaves (156–171) are blank in the scan. So the print holds roughly **410–425**
+  entries, and ~15 % of its pages are the second page of a long ghazal.
+- So the print carries roughly **410–425** entries, not 495: some 70–85 ghazal pages show no
+  فال (16 of the leaves are blank in the scan, the rest are probably two-page ghazals). The
+  old "241 of 495" figure was a cap in our own extraction run (`--to 241`), not the book
+  running out. Drafts 1–241 sit on the first 249 فال pages, in order.
 
 Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 

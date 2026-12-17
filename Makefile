@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -14,6 +14,7 @@ help:
 	@echo "make fal-apks    - survey the APKs in ~/meykade/incoming -> data/import/"
 	@echo "make fal-sources - compare every fal corpus we hold"
 	@echo "make fal-gather  - one record per ghazal: every source, copies collapsed"
+	@echo "make fal-pages   - split the scan leaf by leaf -> data/import/scan-pages.json"
 	@echo "make fal-style-test - can a model hold a corpus voice? (needs FAAL_LLM_KEY)"
 	@echo "make fal-review-import FROM=1 TO=25 - review sheet with the second copy beside each"
 
@@ -36,6 +37,9 @@ fal-apks:
 
 fal-gather:
 	python3 scripts/faal-gather.py
+
+fal-pages:
+	python3 scripts/faal-pages.py
 
 fal-style-test:
 	python3 scripts/faal-style-test.py

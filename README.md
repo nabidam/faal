@@ -47,6 +47,7 @@ data/faal.json             the publishable set — drafts + the reviewed hand ed
 data/review-*.md           review sheets for the owner (ghazal + fal side by side)
 scripts/build-data.py      ganjoor-data snapshot → data/hafez.json
 scripts/faal-repair.py     OCR text of the scanned appendix → draft فال texts
+scripts/faal-pages.py      splits the scan leaf by leaf (`make fal-pages`)
 scripts/faal-edit.py       draft → faal.json; holds every hand edit and its `note`
 scripts/faal-review.py     writes a review sheet for any range of entries
 scripts/faal-status.py     prints coverage and the known damage (`make fal-status`)
