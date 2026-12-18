@@ -21,7 +21,7 @@ extracts. Run both after adding an app.
 | com.star.falehafez | `assets/hfz.db` | 382 | 77% | 1 ¶ | 250 | abridged copy |
 | com.ghazalvonlimburg.hafez | `assets/databases/Hafez.db` | 494 | 100% | 1 ¶ | 155 | independent witness |
 | com.farnood.hafezfall_47 | `assets/data.db` → `tafaaol` | 495 | 100% | **6 ¶** | 1316 | independent witness |
-| recovered (scan) | archive.org OCR | 393 headers, all drafted | the whole appendix | 1 ¶ | ~260 | historical layer; a ~۴۰۰-ghazal selection, not the full divan |
+| recovered (scan) | archive.org OCR | 412 blocks, all drafted | the whole appendix | 1 ¶ | ~270 | historical layer; a ~۴۰۰-ghazal selection, not the full divan |
 | com.appcreater.faal_15 | `R.string.faal1..200` | 200 | — | 1 ¶, unordered | 287 | evidence only |
 | com.appcreater.faalehafez_4 | same | 200 | — | 1 ¶, unordered | 287 | evidence only |
 | ir.mrfazl.eghbal_12 | `faals` table | 494 | — | fal of **Eghbal Lahori** | | wrong poet |
@@ -158,7 +158,7 @@ four unrelated lineages.
 
 | | |
 | --- | --- |
-| reviewed | 30 of the recovered 393; 0 of the imported 495 |
+| reviewed | 30 of the recovered 412; 0 of the imported 495 |
 | extracted and complete | 495 (493 Meikade + 2 kurdsofts) |
 | to be authored | 0 |
 | differences to decide | 210 records (159 word, 46 space, 5 hamza) |

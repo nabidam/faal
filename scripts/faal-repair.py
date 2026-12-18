@@ -16,6 +16,7 @@ That is the editorial pass.
 
 Usage:
   python3 scripts/faal-repair.py --ocr /tmp/qazvini.txt --from 1 --to 30 --out data/faal-draft.json
+  python3 scripts/faal-repair.py --layout data/import/scan-layout.json  # geometry-cut input
   FAAL_LLM_URL=http://127.0.0.1:30000/v1 python3 scripts/faal-repair.py ...
 
 Environment (a git-ignored `.env` in the repo root is read first, real env wins):
@@ -162,29 +163,44 @@ def chat(prompt: str, tries: int = 3) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ocr", help="path to the OCR text of the scanned divan")
+    ap.add_argument(
+        "--layout",
+        help="path to scan-layout.json (scripts/faal-layout.py); preferred over --ocr",
+    )
     ap.add_argument("--from", dest="start", type=int, default=1)
     ap.add_argument("--to", dest="end", type=int, default=0, help="0 = all")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--out", default="data/faal-draft.json")
     args = ap.parse_args()
 
-    text = load_ocr(args.ocr)
-    segs = split_segments(text)
-    total = len(segs)
-    end = args.end or total
-    print(f"{total} «تعبیر غزل» headers found; repairing {args.start}..{end}", file=sys.stderr)
-
-    picks = [(n, trim(segs[n - 1])) for n in range(args.start, min(end, total) + 1)]
+    if args.layout:
+        pages = json.loads(pathlib.Path(args.layout).read_text(encoding="utf-8"))
+        segs = [p for p in pages if p.get("fal")]
+        pages_by_seq = {n: p for n, p in enumerate(segs, 1)}
+        total = len(segs)
+        end = args.end or total
+        print(f"{total} geometric فال blocks found; repairing {args.start}..{end}", file=sys.stderr)
+        picks = [(n, trim(pages_by_seq[n]["fal"])) for n in range(args.start, min(end, total) + 1)]
+    else:
+        text = load_ocr(args.ocr)
+        segs = split_segments(text)
+        pages_by_seq = {}
+        total = len(segs)
+        end = args.end or total
+        print(f"{total} «تعبیر غزل» headers found; repairing {args.start}..{end}", file=sys.stderr)
+        picks = [(n, trim(segs[n - 1])) for n in range(args.start, min(end, total) + 1)]
     picks = [(n, t) for n, t in picks if len(t) > 40]
 
     def work(item):
         n, raw = item
+        page = pages_by_seq.get(n, {}).get("page")
         try:
             fixed = chat(raw)
         except Exception as exc:  # pragma: no cover
-            return {"order": n, "status": "failed", "error": str(exc), "ocr": raw}
+            return {"order": n, "page": page, "status": "failed", "error": str(exc), "ocr": raw}
         return {
             "order": n,
+            "page": page,
             "status": "draft",
             "text": fixed,
             "ocr": raw,

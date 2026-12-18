@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -15,6 +15,8 @@ help:
 	@echo "make fal-sources - compare every fal corpus we hold"
 	@echo "make fal-gather  - one record per ghazal: every source, copies collapsed"
 	@echo "make fal-pages   - split the scan leaf by leaf -> data/import/scan-pages.json"
+	@echo "make fal-layout  - cut the scan by page geometry -> data/import/scan-layout.json"
+	@echo "make fal-drafts  - repair every geometry-cut فال (needs FAAL_LLM_KEY)"
 	@echo "make fal-style-test - can a model hold a corpus voice? (needs FAAL_LLM_KEY)"
 	@echo "make fal-review-import FROM=1 TO=25 - review sheet with the second copy beside each"
 
@@ -40,6 +42,14 @@ fal-gather:
 
 fal-pages:
 	python3 scripts/faal-pages.py
+
+fal-layout:
+	@test -s /tmp/qaz.xml || curl -sL -o /tmp/qaz.xml \
+	  https://archive.org/download/dhksmhs-01/DHKSMHS_01_djvu.xml
+	python3 scripts/faal-layout.py --xml /tmp/qaz.xml
+
+fal-drafts:
+	python3 scripts/faal-repair.py --layout data/import/scan-layout.json
 
 fal-style-test:
 	python3 scripts/faal-style-test.py

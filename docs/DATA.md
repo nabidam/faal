@@ -129,13 +129,15 @@ Structure, measured on `DHKSMHS_01_djvu.xml` (572 leaves, 602×960 px, 96 ppi):
 - pp. 1–49 introduction; the دیوان starts p. 51 and ends p. 560.
 - The appendix is **not** a section: the book interleaves poem → فال, each ghazal's poem
   page(s) followed by its «تعبیر غزل» paragraph, long ghazals taking two pages.
-- A page-level pass (`scripts/faal-pages.py`, `make fal-pages`) finds **407 page فال texts**
-  by heading or by the «صاحب فال» anchor; 393 «تعبیر غزل» headings survive, and 16
-  consecutive leaves (156–171) are blank in the scan. So the print carries roughly **410–425**
-  entries, not 495 — most of the remaining divan pages are second pages of long ghazals. The
-  old "241 of 495" figure was a cap in our own extraction run (`--to 241`), not the book
-  running out. Drafts now cover all 393 headers, in order; 1–241 come from the first 249
-  فال pages.
+- **412 فال texts** exist in the print, cut by geometry (`scripts/faal-layout.py`,
+  `make fal-layout` → `data/import/scan-layout.json`): the فال is the last block of the page,
+  so it is taken from the «تعبیر غزل» / «صاحب فال» anchor down to the folio number, using the
+  word boxes in `_djvu.xml`. 391 pages carry the heading, 21 open straight at «ای صاحب فال»,
+  and 16 consecutive leaves (156–171) are blank in the scan. The older text-stream cutter
+  (`faal-pages.py`) found 407 and truncated 91 paragraphs where the OCR ran into the next
+  poem; the geometric cut leaves 28.
+- So the print has **412 fāls for a 495-ghazal divan**: which ghazal each one belongs to is
+  *not* established (see below).
 
 The rest of the survey — 30 archive.org divans checked, five noorlib lithographs, one Qom
 manuscript lead — is in [SOURCES.md](SOURCES.md).
@@ -146,10 +148,21 @@ copyright, and the recovered layer may ship once reviewed. See [SOURCES.md §6](
 An older print is still wanted, but as scholarship that would date the tradition, not as
 permission.
 
+**The join is open.** Every fal was, until now, numbered by its position in the sequence and
+assumed to be `ghazal n`. That only holds for the first few dozen: the print skips the فال on
+~83 ghazal pages, so entry *k* is some ghazal *g(k) > k*, and by the end the gap is real —
+the last fal page (leaf 544) reads «بخت و اقبال به تو روی آورده … زیبایی جمال فانی …» while
+the compilation's ghazal 495 says «همه چیز در کنار شماست … خوش‌اخلاقی»: the same subject, so
+it is ghazal 495, but its sequence number is 393. Reading the poem printed above each fal
+would settle it, and the OCR cannot do that — the poems are garbage at 96 ppi. Options, in
+order of cost: a vision model, the uploader's master scan, or reading 412 matla lines by eye.
+
 Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 
 - 393 «تعبیر غزل» headers; 374 pages carry «صاحب فال»
-- segments 200–734 chars, median 352; noise 0.10–0.19 on every segment
+- text-stream segments 200–734 chars, median 352; noise 0.10–0.19 on every segment
+- geometry-cut blocks: median 263 chars, noise 0.068 (the anchors are exact, so no poem
+  lines leak into the paragraph)
 - poem text in the same OCR is garbage (Arabic-script OCR on a small, nastaliq-printed
   reprint); the **prose** is readable but noisy: `»` for `،`, `ہ` for `ه`, `ے` for `ی`,
   `عرم` for `عزم`.
@@ -184,9 +197,11 @@ the OCR is clean, correct it, fill the rest in the same voice, and mark each ent
 | format | `text_vocalized` (as Ganjoor prints it) + `text_plain` (diacritics stripped, Persian letter forms) |
 | rebuild | `make data` — reproducible, pinned, network only |
 
-**393 فال drafts exist** (`data/faal-draft.json`), one per «تعبیر غزل» header in the scan's
-OCR. They are LLM-repaired and **not reviewed**. Median ~260 chars, most open with «ای صاحب
-فال», and the OCR damage shows as `[نامعلوم]`.
+**412 فال drafts exist** (`data/faal-draft.json`), one per geometric block, each carrying the
+printed `page`. They are LLM-repaired and **not reviewed**. Median 268 chars, most open with
+«ای صاحب فال»; 58 carry `[نامعلوم]` where the OCR was unreadable (the old text-stream cut
+left 114). The older 393-entry set is kept as `data/import/faal-draft-stream.json` for
+comparison.
 
 `scripts/faal-edit.py` turns the draft into the publishable set, `data/faal.json`
 (median 259 chars). It is the only file that carries hand edits, so the draft can always be

@@ -22,11 +22,11 @@ Counts (see [DATA.md §3](DATA.md) for the measurements):
 
 | measure | value |
 | --- | --- |
-| `تعبیر غزل` headings the OCR sees | 393 |
-| pages with a فال by heading or «صاحب فال» anchor (`make fal-pages`) | 407 |
+| `تعبیر غزل` headings the OCR sees | 391 (the other 21 blocks open at «ای صاحب فال») |
+| pages with a فال, cut by geometry (`make fal-layout`) | **412** |
 | pages in the divan (pp. 51–560) | 495 |
 | pages with no فال (16 of them blank in the scan) | 86 |
-| drafts extracted (all headers) | 393 — every «تعبیر غزل», unreviewed |
+| drafts extracted | 412 — every geometric block, unreviewed |
 
 A duplicate upload of the same file set exists: `archive.org/details/divan-e-hafiz_20251116`
 (same `DHKSMHS_01_*` filenames; Shamela-derived PDF).  Same witness, no second typing.
