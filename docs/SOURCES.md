@@ -62,9 +62,10 @@ What it is, and is not:
    selection begins there; ۸۶ → ۲۳۳ and ۲۱۶ → ۴۹۵ both ascend, so فال number follows a
    divan-order **selection** (216 of 495), not a shifted numbering. One per page, so the
    selection is probably the ghazals that fit a 12 cm page.
-3. **It drops the takhallos couplet.** Ghazal 3 has nine couplets in Ganjoor; the page
-   prints eight and omits «غزل گفتی و در سفتَی…». Standard for فال books — the poem must read
-   as a prophecy, not as a signed poem.
+3. **It fits each poem on one page, dropping what does not fit.** Ghazal 3 has nine couplets
+   in Ganjoor, the page prints eight and omits «غزل گفتی و در سفتَی…»; ghazal 233 (six) and
+   495 (eight) are printed whole, takhallos included. So it is space, not a rule against the
+   signature.
 4. **It cannot serve as the historical layer.** It is ۴۰–۵۰ years younger than the tradition
    it condenses, has no independent textual value, and covers 216 of 495 ghazals.
 
