@@ -75,7 +75,35 @@ Lithographs worth opening by hand (viewer only, no OCR, login required):
 | [163889](https://noorlib.ir/book/info/163889) | ایران، حدود ۱۳۰۰ق | 232 | same |
 | [163811](https://noorlib.ir/book/info/163811) | شیراز، «فال حافظ» | 49 | a short فالنامه, not per-ghazal — rejected |
 
-## 4. Blocked to scripts
+## 4. Image sources, market photos, social
+
+Every picture found is a **different book**, and only one contains the appendix.
+
+| source | what it shows | old print? | appendix? |
+| --- | --- | --- | --- |
+| [naskban PDF](https://i.naskban.ir/pdf/00004601/دیوان_حافظ_(چاپ_سنگی).pdf) (20 MB, 468 pp) | 1885 Lucknow lithograph; tail pages rendered | lithograph | **no** — ghazals then فهرست/کشف‌الابیات |
+| [Wikimedia Commons: Nasseri-era spread](https://commons.wikimedia.org/wiki/File:دیوانی_حافظ_شیرازی_چاپ_سنگی_متعلق_به_دوران_ناصری_2014-07-09_10-26.jpg) | two-column ghazal, margin prose | lithograph | no |
+| [esam.ir/item/36844536](https://esam.ir/item/36844536) (5 photos) | «چاپ سنگی بمبئی ۱۲۲۹ ه.ش» cover, spine, two spreads | lithograph | no |
+| [Smithsonian CDN](https://tf-cmsv2-smithsonianmag-media.s3.amazonaws.com/filer_public/1d/15/1d15fee6-c78d-4723-b63b-ffc6cce58ce7/divanofhafez3.jpg) | illuminated opening, first ghazal | manuscript-style | no |
+| [Pinterest](https://i.pinimg.com/originals/c2/5d/3b/c25d3bf67e32314badb0deacf41a5da6.jpg) | screenshot of a فال website/app | modern digital | wrong text family |
+| [ganjoor thumb, 1941 page](https://i.ganjoor.net/images/hafez-ghazvinighani/thumb/0243.jpg) | 1320/1941 letterpress page, thumbnail only | 1941 | too small to read |
+| Docibox catalogue (`gateway.docibox.ir/v1/search/items?q=تعبیر غزل`) | record: «دیوان حافظ … همراه با معنی و شرح لغات دشوار»، نشتا, ISBN 9786005122381, subject «فال‌گیری -- شعر» | modern print | lead, no images |
+
+Conclusion from the images: the lithographed divans carry **no** فال appendix — they end with
+كشف‌الابیات. The per-ghazal تعبیر box looks like a **20th-century addition** to the popular
+print, not part of the classical divan.
+
+## 5. Rights — read before publishing the scanned layer
+
+The ۱۳۷۹ فرهنگ قلم text is a **living edition**: the Hafez verse is public domain, the تعبیر
+prose as printed is the publisher's compilation and is in Iranian copyright. Long verbatim
+extracts need the publisher's permission. That makes an older print (pre-1929, or anonymous
+and 30+ years old) not just scholarly nice-to-have but the *legal* route to a publishable
+«روایت کهن» layer. Do not ship the 393 texts as-is until this is settled.
+
+
+
+## 6. Blocked to scripts
 
 | source | answer |
 | --- | --- |
@@ -89,7 +117,7 @@ Lithographs worth opening by hand (viewer only, no OCR, login required):
 | Open Library, Wikimedia Commons | 200, nothing relevant |
 | Harvard LibraryCloud | 200 only via proxy; `falnama hafiz` → 0 |
 
-## 5. What only a person can do
+## 7. What only a person can do
 
 1. **Qom, مسجد اعظم, ms 1710 (2358)** — the فالنامه with the Hafez-style incipit.  Read the
    full entry in vol. 23 of الفهرست الموحد (IA item `1_20191212_20191212_2142`,
@@ -100,8 +128,16 @@ Lithographs worth opening by hand (viewer only, no OCR, login required):
 5. **HathiTrust / Gallica / LoC / QDL / Cambridge** — one manual phrase search each.
 6. **Image-only IA divans** — flip to the last 30 pages of `20211104_20211104_0627`,
    `20260925_20260925_0208`, `hafez-odrvxoxmkt`.
+7. **Ask the uploader for the master scan.** `dhksmhs-01` was uploaded by
+   `hadialamli19663@gmail.com`; the public PDF is a 96 dpi derivative and he may hold the
+   original.
+8. **Buy or borrow a 1330s–1340s فال divan** and shoot it flat at 300–400 dpi.  Search
+   `divar.ir` / `esam.ir` for «دیوان حافظ با فال», not «چاپ سنگی».  NLAI and آستان قدس
+   catalogue the genre (Docibox record above).
+9. **Ask فرهنگ قلم** for permission to reproduce the ۱۳۷۹ تعبیر text — the only alternative
+   if no older print turns up.
 
-## 6. Method notes
+## 8. Method notes
 
 - IA full text: `GET https://archive.org/services/search/beta/page_production/?user_query=<phrase>&hits_per_page=100&page=1&service_backend=fts`.
   `sin=TXT` → 400.  `archive.org/search?query=…&sin=TXT` is JS-only.

@@ -76,7 +76,7 @@ families exist; they do not agree with each other, and none declares a source.
 
 | Where | Coverage | Length | Register | License |
 | --- | --- | --- | --- | --- |
-| **فال حافظ, فرهنگ قلم ۱۳۷۹** (archive.org `dhksmhs-01`) | ~410 entries in the print; 241 recovered so far | median 352 chars | **«ای صاحب فال…»** — the historical one | public domain text; the print is a 1999/2001 Tehran edition (see §3) |
+| **فال حافظ, فرهنگ قلم ۱۳۷۹** (archive.org `dhksmhs-01`) | ~410 entries in the print; 241 recovered so far | median 352 chars | **«ای صاحب فال…»** — the historical one | text in copyright: 1999/2001 Tehran edition, see [SOURCES.md §5](SOURCES.md) |
 | `kavehbc/hafez` (PyPI `hafez`) | 495 main + 483 alt | median 257 (139–400) | short, colloquial, "مشکلات تان بزودی حل خواهد شد" | MIT code, **data provenance unknown** |
 | `hafez.taktemp.com/fal-N.html` | 268 (ids 1–280; missing 111,112,116,122,141,142,241–245,252) | 177–516 | 3 registers mixed: «ای عزیز»، «خواننده مهربان»، «این فال بیانگر…» | none |
 | `fardayetaze.ir/api/hafez-api.php` | 495 (`{"rand","desc","shahed","secondary"}`) | ~300 | "برای رسیدن به نیتی که در سر داری…" | none |
@@ -137,6 +137,11 @@ Structure, measured on `DHKSMHS_01_djvu.xml` (572 leaves, 602×960 px, 96 ppi):
 
 The rest of the survey — 30 archive.org divans checked, five noorlib lithographs, one Qom
 manuscript lead — is in [SOURCES.md](SOURCES.md).
+
+**Rights block.** The ۱۳۷۹ edition is a living publication: the تعبیر prose as printed belongs
+to the publisher, not to the public domain. Publishing the recovered texts verbatim needs
+either an older printing (pre-1929, or a text anonymous for more than 30 years) or فرهنگ
+قلم's permission. Until one of those exists, the scan is a **research layer only**.
 
 Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 
