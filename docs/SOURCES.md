@@ -54,14 +54,13 @@ The important negative: **the Qazvini–Ghani edition itself has no فال appen
 confirms the appendix in our witness is the publisher's addition.  Whatever its text is, it
 came from somewhere else — that somewhere is what this survey is looking for.
 
-## 3. Persian digital libraries — noorlib leads, all login-gated
+## 3. Persian digital libraries — noorlib leads, left behind
 
-[Noorlib](https://noorlib.ir) holds the same ۱۳۷۹ edition as a *digital text*
-(`book/info/17282`, «همراه با تعبیر غزلیات»).  Its page API
-(`POST /api/book/getBookPageContent`) answers without login for the current page and returns
-the text, but the `html` field is obfuscated; the decoder lives in the site's JS bundle, and
-one page request per call is rate-limited.  A clean second typing for the 393 entries is
-therefore one decoder away, but not free.
+**Status: dead end (2026-12-18).** Noorlib holds the same ۱۳۷۹ edition as a digital text
+(`book/info/17282`, «همراه با تعبیر غزلیات»). Its page API answers without a login but hands
+back the page ciphered in a field whose decoder sits in the site's JS bundle; the viewer
+wants a free account and one request per page, rate-limited. Recorded for the record only —
+not pursued. The catalogue ids below remain useful as a list of old prints to open with eyes.
 
 Lithographs worth opening by hand (viewer only, no OCR, login required):
 
