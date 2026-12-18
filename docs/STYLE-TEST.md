@@ -88,7 +88,7 @@ Three scanned texts, target = compilation register.
    human should answer. That keeps every published character traceable to a source.
 
 Which leaves the design in `docs/DECISION.md`: one real corpus published (the compilation,
-495/495), the scan kept verbatim as a second layer where it exists (241), and no invented
+495/495), the scan kept verbatim as a second layer where it exists (393), and no invented
 text anywhere. If the site is ever to speak in the scan's voice for all 495, that is a
 decision to write 495 texts, not to fill 254 — and it should be labelled as such on the page,
 not just in the JSON.

@@ -90,6 +90,9 @@ Details and the source survey: [docs/DATA.md](docs/DATA.md). Order of work:
 
 - Deploy only with `make deploy` / `scripts/deploy.sh` (rsync to `nl`). No manual file
   copying, no editing files directly on the server.
+- `deploy.sh` rsyncs the repo root, so anything not excluded becomes public at the site root.
+  `data/`, `.env*`, `docs/`, `scripts/` and `deploy/` are excluded — keep it that way, and
+  check any new directory against this rule before adding it.
 - Vhost changes: edit `deploy/nginx/faal.navidam.ir.conf`, then `make nginx`
   (`nginx -t` runs before reload). Never restart nginx blindly.
 - **Never commit secrets.** The sudo password, tokens and Search Console values (once

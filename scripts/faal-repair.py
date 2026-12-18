@@ -18,9 +18,10 @@ Usage:
   python3 scripts/faal-repair.py --ocr /tmp/qazvini.txt --from 1 --to 30 --out data/faal-draft.json
   FAAL_LLM_URL=http://127.0.0.1:30000/v1 python3 scripts/faal-repair.py ...
 
-Environment:
+Environment (a git-ignored `.env` in the repo root is read first, real env wins):
   FAAL_LLM_URL   OpenAI-compatible base URL (default http://127.0.0.1:30000/v1)
   FAAL_LLM_MODEL model name (default /models/deep)
+  FAAL_LLM_KEY   bearer token, sent as `Authorization: Bearer …` when set
 """
 
 from __future__ import annotations
@@ -36,8 +37,24 @@ import time
 import urllib.error
 import urllib.request
 
+
+def load_env(path: pathlib.Path) -> None:
+    """Read KEY=VALUE lines from a .env file; anything already in the environment wins."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip("'\""))
+
+
+load_env(pathlib.Path(__file__).resolve().parent.parent / ".env")
+
 LLM_URL = os.environ.get("FAAL_LLM_URL", "http://127.0.0.1:30000/v1").rstrip("/")
 LLM_MODEL = os.environ.get("FAAL_LLM_MODEL", "/models/deep")
+LLM_KEY = os.environ.get("FAAL_LLM_KEY", "")
 
 HEADER = re.compile(r"تعبی[ور]\s*غزل")
 LATIN = re.compile(r"[A-Za-z]{2,}")
@@ -126,7 +143,10 @@ def chat(prompt: str, tries: int = 3) -> str:
             req = urllib.request.Request(
                 f"{LLM_URL}/chat/completions",
                 data=data,
-                headers={"Content-Type": "application/json"},
+                headers={
+                    "Content-Type": "application/json",
+                    **({"Authorization": f"Bearer {LLM_KEY}"} if LLM_KEY else {}),
+                },
             )
             with urllib.request.urlopen(req, timeout=240) as r:
                 payload = json.load(r)

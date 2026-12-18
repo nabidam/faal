@@ -31,6 +31,9 @@ rsync -az --delete --delete-excluded --chmod=D755,F644 \
   --exclude='Makefile' \
   --exclude='*.log' \
   --exclude='.DS_Store' \
+  --exclude='.env' \
+  --exclude='.env.*' \
+  --exclude='data/' \
   "$REPO_ROOT/" "$HOST:$DEST/"
 
 # The nginx worker (www-data) must be able to traverse the home directory path.

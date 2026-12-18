@@ -84,7 +84,7 @@ is the only copy of it that has a reading for ghazals 452 and 460.
 | --- | --- | --- | --- |
 | com.ghazalvonlimburg.hafez | `Poetry.interpretation` joined to `Misra` | 494 | 1 ¶, 155 chars, second person singular |
 | com.farnood.hafezfall_47 | `qazals.tafaaol` | 495 | 6 ¶, keyed by intent |
-| recovered scan | archive.org OCR | 241 | 1 ¶, «ای صاحب فال» (393 in the print) |
+| recovered scan | archive.org OCR | 393 | 1 ¶, «ای صاحب فال» |
 
 **No corpus, and why** — each one is a result, not a gap:
 

@@ -55,7 +55,8 @@ Goal: 495 entries in one consistent historical voice.
 
 - [x] Extract 241 «تعبیر غزل» blocks from the scan's OCR; repair them
       (`data/faal-draft.json`, `source: recovered`, `reviewed: null`)
-- [ ] Extract the remaining 152 (the print carries 393; the extractor stopped at 241)
+- [x] Extract the remaining 152 — all 393 headers are now drafted (`faal-repair.py`,
+      `FAAL_LLM_KEY` from `.env`)
 - [x] Human review of drafts 1–30: order holds (no «جابه‌جا»); 8 entries were broken and
       have been rewritten (`data/faal.json`, `scripts/faal-edit.py`)
 - [ ] Second pass on those 8 (`data/review-second-pass.md`)

@@ -14,6 +14,7 @@ __pycache__/
 
 # Extracted app dumps — never commit (see docs/IMPORT.md)
 data/import/
+data/yusef_sobhravan/
 *.apk
 *.ab
 assets/*.zip

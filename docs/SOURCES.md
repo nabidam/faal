@@ -26,12 +26,54 @@ Counts (see [DATA.md §3](DATA.md) for the measurements):
 | pages with a فال by heading or «صاحب فال» anchor (`make fal-pages`) | 407 |
 | pages in the divan (pp. 51–560) | 495 |
 | pages with no فال (16 of them blank in the scan) | 86 |
-| drafts extracted so far | 241 (first 249 فال pages, in order) |
+| drafts extracted (all headers) | 393 — every «تعبیر غزل», unreviewed |
 
 A duplicate upload of the same file set exists: `archive.org/details/divan-e-hafiz_20251116`
 (same `DHKSMHS_01_*` filenames; Shamela-derived PDF).  Same witness, no second typing.
 
-## 2. Internet Archive — 30 divans checked, one positive
+## 2. The فال‌نامه in hand — یوسف صبح‌روان، گوهرکمال، ۱۳۸۴
+
+Five phone photos in [`data/yusef_sobhravan/`](../data/yusef_sobhravan/). Read off the
+شناسنامه (2nd photo):
+
+- «فال‌نامه حافظ، به‌ضمیمه جدول فال‌نامه حافظ» — **به کوشش و تعبیر: یوسف صبح‌روان**،
+  خط: **رضا ولی‌زاده**، انتشارات **گوهرکمال**، تهران، **چاپ اول ۱۳۸۴** (فیپا ۱۳۸۲)
+- ۲۱۶ ص، ۸/۵×۱۲ س‌م، ۱۰ ۰۰۰ جلد، ISBN 964-94766-8-7، ۶۰۰ تومان؛ کتابخانه ملی ۲۶۴۱۲-۸۲م،
+  رده PIR/5425
+- One فال per page: number, the whole ghazal in nastaliq, then a **2–4 line** تعبیر
+
+Three readable pages, and what they map to in Ganjoor numbering:
+
+| فال no. | poem | ghazal | its تعبیر |
+| --- | --- | --- | --- |
+| ۱ | اگر آن ترک شیرازی | ۳ | «برای انجام امری مهم عهد یا نذری به گردن داری که قطعاً خواسته‌ات برآورده می‌شود. به راهنمایی پیران جهان‌دیده نیازمندی، از آنها پند و راهنمایی بگیر.» |
+| ۸۶ | دست از طلب ندارم | ۲۳۳ | «آدم ثابت‌قدمی هستی و برای رسیدن به مقصود تا پای جان ایستاده‌ای، قطعاً به هدف می‌رسی، و خداوند تو را ناامید نخواهد کرد.» |
+| ۲۱۶ | می‌خواه و گل‌افشان کن | ۴۹۵ | «ای عزیز، قدری آرام بگیر، زیاد فکر نکن، سیر آفاق و انفس کن و از امکانات موجود استفاده کن که دوران زیبایی و جوانی کوتاه است.» |
+
+What it is, and is not:
+
+1. **Not a new witness.** No «ای صاحب فال» address, no long paragraph: a condensed
+   re-telling in the second person, 2–4 lines. Word overlap with every corpus we hold is
+   ~0 (Jaccard ≤ 0.07), but the *reading* of each ghazal is the same as the compilation's —
+   3: vow + the elder's advice (the poem's own couplet «پند پیر دانا»), 233: steadfastness
+   → success, 495: seize what is already at hand. So: a **derivative condensation of the
+   popular tradition**, authored by an astrology writer, not a copy of any text we have.
+2. **The famous first poem is not an offset.** Its «فال شماره ۱» is ghazal 3 because the
+   selection begins there; ۸۶ → ۲۳۳ and ۲۱۶ → ۴۹۵ both ascend, so فال number follows a
+   divan-order **selection** (216 of 495), not a shifted numbering. One per page, so the
+   selection is probably the ghazals that fit a 12 cm page.
+3. **It drops the takhallos couplet.** Ghazal 3 has nine couplets in Ganjoor; the page
+   prints eight and omits «غزل گفتی و در سفتَی…». Standard for فال books — the poem must read
+   as a prophecy, not as a signed poem.
+4. **It cannot serve as the historical layer.** It is ۴۰–۵۰ years younger than the tradition
+   it condenses, has no independent textual value, and covers 216 of 495 ghazals.
+
+What it *is* worth: (a) a human-written, human-edited modern reading — a check on the tone
+of our own modern layer; (b) its **جدول فال** and its 216-entry selection list say which
+ghazals the popular print tradition actually uses; (c) four more photos get us both without
+scanning 216 pages.
+
+## 3. Internet Archive — 30 divans checked, one positive
 
 Full-text searched with `archive.org/services/search/beta/page_production/`
 (`user_query` phrase queries; the `sin=TXT` parameter the web UI shows is rejected by the
@@ -54,7 +96,7 @@ The important negative: **the Qazvini–Ghani edition itself has no فال appen
 confirms the appendix in our witness is the publisher's addition.  Whatever its text is, it
 came from somewhere else — that somewhere is what this survey is looking for.
 
-## 3. Persian digital libraries — noorlib leads, left behind
+## 4. Persian digital libraries — noorlib leads, left behind
 
 **Status: dead end (2026-12-18).** Noorlib holds the same ۱۳۷۹ edition as a digital text
 (`book/info/17282`, «همراه با تعبیر غزلیات»). Its page API answers without a login but hands
@@ -74,7 +116,7 @@ Lithographs worth opening by hand (viewer only, no OCR, login required):
 | [163889](https://noorlib.ir/book/info/163889) | ایران، حدود ۱۳۰۰ق | 232 | same |
 | [163811](https://noorlib.ir/book/info/163811) | شیراز، «فال حافظ» | 49 | a short فالنامه, not per-ghazal — rejected |
 
-## 4. Image sources, market photos, social
+## 5. Image sources, market photos, social
 
 Every picture found is a **different book**, and only one contains the appendix.
 
@@ -92,17 +134,19 @@ Conclusion from the images: the lithographed divans carry **no** فال appendix
 كشف‌الابیات. The per-ghazal تعبیر box looks like a **20th-century addition** to the popular
 print, not part of the classical divan.
 
-## 5. Rights — read before publishing the scanned layer
+## 6. Rights — the owner's ruling
 
-The ۱۳۷۹ فرهنگ قلم text is a **living edition**: the Hafez verse is public domain, the تعبیر
-prose as printed is the publisher's compilation and is in Iranian copyright. Long verbatim
-extracts need the publisher's permission. That makes an older print (pre-1929, or anonymous
-and 30+ years old) not just scholarly nice-to-have but the *legal* route to a publishable
-«روایت کهن» layer. Do not ship the 393 texts as-is until this is settled.
+The ۱۳۷۹ فرهنگ قلم text is a living edition: the Hafez verse is public domain, the تعبیر
+prose as printed is the publisher's compilation. **The owner has ruled (2026-12-18) that this
+project takes no license or copyright gate: the risk is accepted, and no work is blocked on
+rights.** Recorded here so nobody re-opens it as a blocker. What it means in practice:
 
+- the recovered texts may ship as the «روایت کهن» layer when they are reviewed;
+- an older print is still *scholarly* nice-to-have (it would date the tradition), no longer
+  a legal prerequisite;
+- attribution stays honest: the source column says which print a text came from.
 
-
-## 6. Blocked to scripts
+## 7. Blocked to scripts
 
 | source | answer |
 | --- | --- |
@@ -116,7 +160,7 @@ and 30+ years old) not just scholarly nice-to-have but the *legal* route to a pu
 | Open Library, Wikimedia Commons | 200, nothing relevant |
 | Harvard LibraryCloud | 200 only via proxy; `falnama hafiz` → 0 |
 
-## 7. What only a person can do
+## 8. What only a person can do
 
 1. **Qom, مسجد اعظم, ms 1710 (2358)** — the فالنامه with the Hafez-style incipit.  Read the
    full entry in vol. 23 of الفهرست الموحد (IA item `1_20191212_20191212_2142`,
@@ -136,7 +180,7 @@ and 30+ years old) not just scholarly nice-to-have but the *legal* route to a pu
 9. **Ask فرهنگ قلم** for permission to reproduce the ۱۳۷۹ تعبیر text — the only alternative
    if no older print turns up.
 
-## 8. Method notes
+## 9. Method notes
 
 - IA full text: `GET https://archive.org/services/search/beta/page_production/?user_query=<phrase>&hits_per_page=100&page=1&service_backend=fts`.
   `sin=TXT` → 400.  `archive.org/search?query=…&sin=TXT` is JS-only.

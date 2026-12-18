@@ -76,7 +76,8 @@ families exist; they do not agree with each other, and none declares a source.
 
 | Where | Coverage | Length | Register | License |
 | --- | --- | --- | --- | --- |
-| **فال حافظ, فرهنگ قلم ۱۳۷۹** (archive.org `dhksmhs-01`) | ~410 entries in the print; 241 recovered so far | median 352 chars | **«ای صاحب فال…»** — the historical one | text in copyright: 1999/2001 Tehran edition, see [SOURCES.md §5](SOURCES.md) |
+| **فال حافظ, فرهنگ قلم ۱۳۷۹** (archive.org `dhksmhs-01`) | 393 «تعبیر غزل» headers; all drafted | median 352 chars | **«ای صاحب فال…»** — the historical one | 1999/2001 Tehran edition; rights risk accepted by the owner, see [SOURCES.md §6](SOURCES.md) |
+| **فال‌نامه حافظ, گوهرکمال ۱۳۸۴** (`data/yusef_sobhravan/`) | 216 in the print, 3 read | 2–4 lines | condensed second-person reading, no «ای صاحب فال» | modern authored; see [SOURCES.md §2](SOURCES.md) |
 | `kavehbc/hafez` (PyPI `hafez`) | 495 main + 483 alt | median 257 (139–400) | short, colloquial, "مشکلات تان بزودی حل خواهد شد" | MIT code, **data provenance unknown** |
 | `hafez.taktemp.com/fal-N.html` | 268 (ids 1–280; missing 111,112,116,122,141,142,241–245,252) | 177–516 | 3 registers mixed: «ای عزیز»، «خواننده مهربان»، «این فال بیانگر…» | none |
 | `fardayetaze.ir/api/hafez-api.php` | 495 (`{"rand","desc","shahed","secondary"}`) | ~300 | "برای رسیدن به نیتی که در سر داری…" | none |
@@ -133,15 +134,17 @@ Structure, measured on `DHKSMHS_01_djvu.xml` (572 leaves, 602×960 px, 96 ppi):
   consecutive leaves (156–171) are blank in the scan. So the print carries roughly **410–425**
   entries, not 495 — most of the remaining divan pages are second pages of long ghazals. The
   old "241 of 495" figure was a cap in our own extraction run (`--to 241`), not the book
-  running out. Drafts 1–241 sit on the first 249 فال pages, in order.
+  running out. Drafts now cover all 393 headers, in order; 1–241 come from the first 249
+  فال pages.
 
 The rest of the survey — 30 archive.org divans checked, five noorlib lithographs, one Qom
 manuscript lead — is in [SOURCES.md](SOURCES.md).
 
-**Rights block.** The ۱۳۷۹ edition is a living publication: the تعبیر prose as printed belongs
-to the publisher, not to the public domain. Publishing the recovered texts verbatim needs
-either an older printing (pre-1929, or a text anonymous for more than 30 years) or فرهنگ
-قلم's permission. Until one of those exists, the scan is a **research layer only**.
+**Rights: no gate.** The ۱۳۷۹ edition is a living publication and its تعبیر prose belongs to
+the publisher. The owner has accepted that risk (2026-12-18): nothing here is blocked on
+copyright, and the recovered layer may ship once reviewed. See [SOURCES.md §6](SOURCES.md).
+An older print is still wanted, but as scholarship that would date the tradition, not as
+permission.
 
 Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 
@@ -181,10 +184,9 @@ the OCR is clean, correct it, fill the rest in the same voice, and mark each ent
 | format | `text_vocalized` (as Ganjoor prints it) + `text_plain` (diacritics stripped, Persian letter forms) |
 | rebuild | `make data` — reproducible, pinned, network only |
 
-**241 فال drafts exist** (`data/faal-draft.json`), one per extracted «تعبیر غزل» header —
-the scan carries 393, the remaining 152 were simply never extracted. They are LLM-repaired
-and **not reviewed**. Median 261 chars, 225 of them open with «ای صاحب فال», 66 contain
-`[نامعلوم]` where the OCR was unreadable.
+**393 فال drafts exist** (`data/faal-draft.json`), one per «تعبیر غزل» header in the scan's
+OCR. They are LLM-repaired and **not reviewed**. Median ~260 chars, most open with «ای صاحب
+فال», and the OCR damage shows as `[نامعلوم]`.
 
 `scripts/faal-edit.py` turns the draft into the publishable set, `data/faal.json`
 (median 259 chars). It is the only file that carries hand edits, so the draft can always be
