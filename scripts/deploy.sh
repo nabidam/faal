@@ -101,16 +101,28 @@ fi
 #    review sheets stay in the repo). The previous tree is copied aside first,
 #    so a candidate that cannot boot is rolled back, not left half-deployed.
 echo "==> keeping the previous api in $HOST:$PREV"
+HAD_PREV=0
+if ssh "$HOST" "test -d '$DEST/server'"; then
+  HAD_PREV=1
+fi
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "==> would: copy $DEST/server, pyproject.toml and uv.lock -> $PREV on $HOST"
 else
   # The whole release the rollback has to put back, not just the package: the
-  # loopback poll below reads a service built from all three.
-  ssh "$HOST" "rm -rf '$PREV'; mkdir -p '$PREV'; \
+  # loopback poll below reads a service built from all three. A copy that fails
+  # is fatal — a rollback copy that is silently absent is worse than no deploy.
+  if ! ssh "$HOST" "rm -rf '$PREV'; mkdir -p '$PREV'; \
     if [ -d '$DEST/server' ]; then cp -a '$DEST/server' '$PREV/server'; fi; \
     for f in pyproject.toml uv.lock; do \
       if [ -f '$DEST'/\$f ]; then cp -a '$DEST'/\$f '$PREV'/\$f; fi; \
-    done" || true
+    done"; then
+    echo "deploy: could not copy the previous release to $PREV; nothing was synced" >&2
+    exit 1
+  fi
+  if [[ "$HAD_PREV" == "1" ]] && ! ssh "$HOST" "test -d '$PREV/server'"; then
+    echo "deploy: the previous copy at $PREV is incomplete; nothing was synced" >&2
+    exit 1
+  fi
 fi
 echo "==> syncing the api -> $HOST:$DEST"
 "${RSYNC[@]}" --delete --delete-excluded \
@@ -121,16 +133,23 @@ echo "==> syncing the api -> $HOST:$DEST"
 
 restore_api() {
   # Put the previous release back — package, project file and lockfile, then the
-  # venv those name — restart it, and say out loud whether the draw answers
-  # again. Best effort: a rollback that itself fails must not look like a pass.
-  ssh "$HOST" "export XDG_RUNTIME_DIR=\"/run/user/\$(id -u)\"; \
+  # venv those name — restart it, and say out loud what actually happened. Best
+  # effort: a rollback that itself fails must not look like a pass, and a first
+  # deploy has nothing to restore at all.
+  local outcome
+  outcome="$(ssh "$HOST" "export XDG_RUNTIME_DIR=\"/run/user/\$(id -u)\"; \
     export PATH=\"\$HOME/.local/bin:\$PATH\"; \
-    if [ -d '$PREV/server' ]; then rm -rf '$DEST/server'; mv '$PREV/server' '$DEST/server'; \
-      for f in pyproject.toml uv.lock; do \
-        if [ -f '$PREV'/\$f ]; then mv '$PREV'/\$f '$DEST'/\$f; fi; \
-      done; \
-      cd '$DEST' && uv sync --frozen >/dev/null 2>&1; \
-      systemctl --user restart faal-api || true; fi" || true
+    if [ ! -d '$PREV/server' ]; then echo none; exit 0; fi; \
+    rm -rf '$DEST/server'; mv '$PREV/server' '$DEST/server'; \
+    for f in pyproject.toml uv.lock; do \
+      if [ -f '$PREV'/\$f ]; then mv '$PREV'/\$f '$DEST'/\$f; fi; \
+    done; \
+    cd '$DEST' && uv sync --frozen >/dev/null 2>&1; \
+    systemctl --user restart faal-api >/dev/null 2>&1; echo restored")" || true
+  if [[ "$outcome" != "restored" ]]; then
+    echo "deploy: there was no previous release to restore; the api needs a manual start" >&2
+    return 0
+  fi
   if ssh "$HOST" "for _ in \$(seq 1 $HEALTH_TRIES); do
       if curl -fsS --max-time 0.5 --connect-timeout 0.2 '$API_HEALTH' >/dev/null 2>&1; then
         exit 0
@@ -165,7 +184,7 @@ else
   # refuses or a module that raises fails here, with the old service untouched.
   echo "==> proving the candidate imports on $HOST"
   if ! ssh "$HOST" "export PATH=\"\$HOME/.local/bin:\$PATH\"; cd '$DEST' && uv run --frozen python -c 'import server.app'"; then
-    echo "deploy: the new server tree cannot import; the running service was not restarted" >&2
+    echo "deploy: the new server tree cannot import; restoring the previous one" >&2
     restore_api
     exit 1
   fi
@@ -205,7 +224,12 @@ else
   # the root page's own HTML 404/200 here, and that must not pass. Captured to a
   # variable so `pipefail` does not read grep's early exit as curl's failure.
   door_body="$(curl -fsS --max-time 3 "$PUBLIC_HEALTH" 2>/dev/null || true)"
-  if ! printf '%s' "$door_body" | grep -q '"schema"'; then
+  if ! printf '%s' "$door_body" | python3 -c 'import json, sys
+try:
+    health = json.load(sys.stdin)
+except ValueError:
+    sys.exit(1)
+sys.exit(0 if isinstance(health, dict) and health.get("status") == "ok" and health.get("schema") == 1 else 1)'; then
     echo "deploy: $PUBLIC_HEALTH did not answer the health JSON; the vhost does not proxy /api/ yet" >&2
     echo "deploy: run 'make nginx' on $HOST, then deploy again" >&2
     exit 1
@@ -267,7 +291,7 @@ fi
 
 # The new api is healthy and the app/root syncs succeeded: the rollback copy is
 # no longer needed.
-ssh "$HOST" "rm -rf '$PREV'"
+ssh "$HOST" "rm -rf '$PREV'" || echo "deploy: could not remove $PREV; it is outside the web root" >&2
 
 # The nginx worker (www-data) must be able to traverse the home directory path.
 ssh "$HOST" "chmod o+x /home/navid 2>/dev/null || true"

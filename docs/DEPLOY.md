@@ -47,7 +47,8 @@ What happens, in order (R11: availability before freshness):
    `systemctl --user restart faal-api`. No sudo. The deploy refuses up front if the unit is
    not installed (the one-time `make api-install`).
 2. **The health polls.** 10 × 200 ms against `http://127.0.0.1:8091/api/v1/health`, then one
-   request to the public door (`https://faal.navidam.ir/api/v1/health`). A service that did
+   request to the public door (`https://faal.navidam.ir/api/v1/health`) whose body must parse
+   as the health JSON (`status: ok`, `schema: 1`). A service that did
    not come back, or a vhost that does not proxy `/api/` yet (run `make nginx`), aborts the
    run here, before any new app or root file is published. A failed `uv sync`, import proof,
    restart or poll restores the previous release from `$DEST-prev` (package, project file,
@@ -74,8 +75,11 @@ The vhost is not served from the repo: after changing `deploy/nginx/` run `make 
 denies `/server/`, `/.venv/`, `/pyproject.toml` and `/uv.lock` (they sit at the web root but
 are never public), answers unknown `/api/` paths with the contract's JSON 404, and keeps
 `access_log off` on `/api/v1/` — and again on the two `error_page` locations, because that
-redirect inherits the server-level log — so no client address or `exclude` query is stored,
-not even on a `429`.
+redirect inherits the server-level log. nginx also writes the request line and address to
+the *error* log on a passed limit or a dead upstream, so that location sends its own
+`error_log /var/log/nginx/faal-api.error.log crit` with `limit_req_log_level warn` /
+`limit_conn_log_level warn`: the per-request lines are dropped, a real emergency is still
+recorded. No client address or `exclude` query is stored, on a `429` or a `503` either.
 
 Rollback: keep the previous release in git and re-run `make deploy` from that commit — a
 revert commit is the honest form, not a detached checkout. Rebuild first

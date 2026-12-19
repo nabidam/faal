@@ -205,6 +205,14 @@ class ApiLocationTest(unittest.TestCase):
         self.assertNotIn("proxy_set_header X-Real-IP", self.api)
         self.assertNotIn("proxy_set_header X-Forwarded-For $remote_addr", self.config)
 
+    def test_the_draw_leaves_no_error_log_line_with_the_query(self) -> None:
+        # A passed limit or a dead upstream writes "limiting requests ...
+        # client: ..., request: GET /api/v1/draw?exclude=N" to the error log.
+        # A location-level log at `crit` drops those and keeps a real emergency.
+        self.assertIn("error_log /var/log/nginx/faal-api.error.log crit;", self.api)
+        self.assertIn("limit_req_log_level warn;", self.api)
+        self.assertIn("limit_conn_log_level warn;", self.api)
+
     def test_the_draw_is_not_access_logged(self) -> None:
         # R12: no stored client address and no `exclude` query. `error_page =
         # @name` starts a new location that inherits the server-level log, so
@@ -250,6 +258,14 @@ class ErrorBodyTest(unittest.TestCase):
         self.assertIn('add_header Cache-Control "no-store" always;', body)
         self.assertIn("include snippets/faal.navidam.ir.headers.conf;", body)
         self.assertIn("default_type application/json;", body)
+
+    def test_bare_api_is_the_same_json_404(self) -> None:
+        # `^~ /api/` does not match `/api`: without this it is the root page's
+        # HTML 404, logged with whatever query it carried.
+        bare = block(self.config, "location = /api")
+        self.assertEqual(quoted_body(bare)["error"]["code"], "unavailable")
+        self.assertIn("access_log off;", bare)
+        self.assertIn('add_header Cache-Control "no-store" always;', bare)
 
     def test_unknown_api_paths_are_a_json_404(self) -> None:
         # PLAN §5: outside /api/v1/ but under /api/ is JSON, never HTML.

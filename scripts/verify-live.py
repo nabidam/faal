@@ -381,7 +381,7 @@ def main(argv: list[str]) -> int:
     # and every path under /api/ that the contract does not define answers the
     # contract's JSON 404, not the root page's HTML.
     wall = []
-    for path in ("server/corpus.json", "uv.lock", "pyproject.toml"):
+    for path in ("server/corpus.json", ".venv/pyvenv.cfg", "uv.lock", "pyproject.toml"):
         status, _, _, _ = fetch(urljoin(site, path.lstrip("/")))
         if status != 403:
             wall.append(f"/{path} answered {status}, expected 403")
