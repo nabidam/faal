@@ -131,7 +131,7 @@ TypeScript 5, plain CSS. Read [CONVENTIONS.md](CONVENTIONS.md) and
   `--delete-excluded`, so `/app/` also carries a `protect` rule: the protect rule, not the
   exclusion, is what stops it from deleting the app it just published.
 - Anything not excluded becomes public at the site root. `data/`, `docs/`, `specs/`,
-  `scripts/`, `deploy/`, `.git/`, `.githooks/`, `.brana/`, `*.md` and `.env*` are excluded
+  `scripts/`, `review/`, `deploy/`, `.git/`, `.githooks/`, `.brana/`, `*.md` and `.env*` are excluded
   — keep it that way, and check any new directory against this rule before adding it.
 - Vhost changes: edit `deploy/nginx/faal.navidam.ir.conf` (and
   `deploy/nginx/snippets/faal.navidam.ir.headers.conf` for the header set), then

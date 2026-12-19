@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -15,6 +15,7 @@ help:
 	@echo "make data    - rebuild data/hafez.json from the pinned Ganjoor snapshot"
 	@echo "make fal     - data/faal-draft.json + hand edits -> data/faal.json"
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
+	@echo "make fal-review-app - review in the console (localhost:8765), then make fal"
 	@echo "make fal-status - what the data layer has, and what it still lacks"
 	@echo "make fal-import  - download the Meikade pack -> data/import/"
 	@echo "make fal-apks    - survey the APKs in ~/meykade/incoming -> data/import/"
@@ -88,6 +89,11 @@ fal-review-import:
 fal-review:
 	python3 scripts/faal-review.py --from $(or $(FROM),1) --to $(or $(TO),30) \
 		--out data/review-$(or $(FROM),1)-$(or $(TO),30).md
+
+# The console writes data/review-decisions.json only; `make fal` folds those decisions
+# into data/faal.json. Serving only from review/, so nothing here is ever deployed.
+fal-review-app:
+	python3 scripts/faal-review-server.py --open
 
 serve:
 	python3 -m http.server 8080

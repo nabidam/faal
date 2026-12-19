@@ -66,6 +66,7 @@ echo "==> syncing $REPO_ROOT -> $HOST:$DEST"
   --filter='protect /app/***' \
   --exclude='/app/' \
   --exclude='/client/' \
+  --exclude='/review/' \
   --exclude='.git/' \
   --exclude='.gitignore' \
   --exclude='.editorconfig' \

@@ -244,6 +244,20 @@ What the editorial pass may and may not do — this is the rule for every later 
 Current state of `data/faal.json`: **439 entries**, median 260 chars, 30 reviewed, none
 edited by hand any more.
 
+### Reviewing in the console
+
+`make fal-review-app` serves a local console (`review/`, `127.0.0.1:8765`) — one ghazal and
+its full فال, the transcription flags, and the printed page at 2×, with `approve`, `edit`
+(correct the text in place) and `skip`. Every action goes to
+`data/review-decisions.json`, and that file is the record of the human pass. `make fal` folds it in: `approve` dates the
+record, `edit` replaces the text and dates it, `skip` clears the date. The console itself
+never writes `data/faal.json`; it is served from `review/`, which `scripts/deploy.sh`
+excludes along with `scripts/`.
+
+The 30 dates above were given to the older OCR text, not to the vision transcripts now in
+the draft, so they are provisional until the console records a decision on the same entry —
+the console shows those records as «تاریخ بازبینی کهنه».
+
 Known limits of that draft:
 
 - **The binding is positional, not thematic.** A model asked to match فال↔غزل by theme was

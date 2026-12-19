@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fa-IR" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>بازبینی فال‌ها</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<a class="skip" href="#fal">رفتن به متن فال</a>
+
+<header class="bar">
+  <div class="bar__id">
+    <h1>بازبینی فال‌ها</h1>
+    <p class="bar__sub">
+      <span id="counter">—</span>
+      <span class="verdict" id="verdict"></span>
+    </p>
+  </div>
+  <div class="bar__meter">
+    <div class="filters" role="group" aria-label="صافیِ مدخل‌ها">
+      <button type="button" class="chip" data-filter="pending" aria-pressed="true">باقی‌مانده</button>
+      <button type="button" class="chip" data-filter="flagged" aria-pressed="false">علامت‌دار</button>
+      <button type="button" class="chip" data-filter="all" aria-pressed="false">همه</button>
+    </div>
+    <div class="meter" role="progressbar" aria-label="پیشرفت بازبینی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter">
+      <span class="meter__fill" id="meterFill"></span>
+    </div>
+    <p class="tally" id="tally">—</p>
+    <form class="jump" id="jumpForm">
+      <label for="jump">رفتن به</label>
+      <input id="jump" type="text" inputmode="numeric" autocomplete="off" size="4">
+      <button type="submit" class="chip">برو</button>
+    </form>
+  </div>
+</header>
+
+<main class="sheet" id="sheet">
+  <article class="card card--poem">
+    <header class="card__head">
+      <h2>غزل <span id="ghazalNo">—</span></h2>
+      <p class="card__meta" id="ghazalMeta"></p>
+    </header>
+    <div class="poem" id="poem"></div>
+  </article>
+
+  <article class="card card--fal" id="fal">
+    <header class="card__head">
+      <h2>تعبیر</h2>
+      <p class="card__meta" id="falMeta"></p>
+    </header>
+    <div class="flags" id="flags"></div>
+    <p class="fal" id="falText"></p>
+
+    <figure class="scan" id="scan" hidden>
+      <img id="scanImg" alt="" loading="lazy">
+      <figcaption>صفحهٔ چاپی <span id="scanPage"></span> — برای واژهٔ ناخوانا</figcaption>
+    </figure>
+  </article>
+</main>
+
+<footer class="actions">
+  <div class="actions__row">
+    <button type="button" class="btn btn--yes" id="approve">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+      درست است
+      <kbd>Enter</kbd>
+    </button>
+    <button type="button" class="btn" id="edit">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4z"/></svg>
+      اصلاح متن
+      <kbd>E</kbd>
+    </button>
+    <button type="button" class="btn btn--ghost" id="skip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 7-14 7z"/></svg>
+      بعداً
+      <kbd>S</kbd>
+    </button>
+    <button type="button" class="btn btn--ghost" id="image" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>
+      تصویر صفحه
+      <kbd>I</kbd>
+    </button>
+    <button type="button" class="btn btn--ghost" id="undo" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h10a5 5 0 010 10H8"/><path d="M8 5L4 9l4 4"/></svg>
+      برگرداندن
+      <kbd>U</kbd>
+    </button>
+  </div>
+  <div class="actions__nav">
+    <button type="button" class="btn btn--icon" id="prev" aria-label="مدخل قبلی">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button type="button" class="btn btn--icon" id="next" aria-label="مدخل بعدی">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+  </div>
+</footer>
+
+<dialog class="editor" id="editor" aria-labelledby="editorTitle">
+  <form id="editorForm">
+    <h2 id="editorTitle">اصلاح متن فال — غزل <span id="editorNo"></span></h2>
+    <p class="editor__hint">فقط آنچه در چاپ آمده. واژه‌ای که در تصویر نیست اضافه نکنید.</p>
+    <figure class="scan scan--editor" id="editorScan" hidden>
+      <img id="editorScanImg" alt="">
+    </figure>
+    <textarea id="editorText" rows="10" spellcheck="false" dir="rtl"></textarea>
+    <div class="editor__row">
+      <button type="button" class="btn btn--ghost" id="editorImage">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>
+        تصویر صفحه
+      </button>
+      <button type="button" class="btn btn--ghost" id="cancel">بی‌خیال</button>
+      <button type="submit" class="btn btn--yes" id="save">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        ذخیره و بعدی
+        <kbd>Ctrl+Enter</kbd>
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

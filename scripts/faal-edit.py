@@ -37,6 +37,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DRAFT = ROOT / "data" / "faal-draft.json"
 OUT = ROOT / "data" / "faal.json"
+DECISIONS = ROOT / "data" / "review-decisions.json"
 
 MARK = "[نامعلوم]"
 REVIEWED = "2026-12-17"
@@ -54,7 +55,19 @@ EDITS: dict[int, dict[str, str]] = {}
 # Entries the owner read and left as they were: the first 30 فال pages, minus the two
 # ghazals this print carries no فال for (5, 12) and the one the geometric cut recovered and
 # nobody has read yet (31, leaf 80).
+#
+# These dates were given to the older OCR text. They stay as a provisional set only until
+# the review console (`scripts/faal-review-server.py`) puts a decision on the record; a
+# `skip` there clears the date, and an `approve` replaces it with the day of the decision.
 APPROVED = [g for g in range(1, 34) if g not in (5, 12, 31)]
+
+
+def decisions() -> dict[int, dict]:
+    """The review console's log: order -> {verdict, text, at}."""
+    if not DECISIONS.is_file():
+        return {}
+    raw = json.loads(DECISIONS.read_text(encoding="utf-8"))
+    return {int(k): v for k, v in raw.items()}
 
 
 def tidy(text: str) -> str:
@@ -89,8 +102,12 @@ def main() -> int:
     args = ap.parse_args()
 
     drafts = json.loads(DRAFT.read_text(encoding="utf-8"))
+    decided = decisions()
     out = []
     stripped = 0
+    approved = 0
+    reworked = 0
+    skipped = 0
     for e in drafts:
         n = e["order"]
         text = tidy(e["text"])
@@ -111,6 +128,26 @@ def main() -> int:
             rec["note"] = EDITS[n]["note"]
             rec["reviewed"] = REVIEWED
             rec["edited"] = REVIEWED
+
+        # The console is newer than either list: it is the only human input made against
+        # the vision transcripts, so a decision overrides APPROVED and EDITS above.
+        d = decided.get(n)
+        if d:
+            day = (d.get("at") or "")[:10]
+            if d.get("verdict") == "edit" and d.get("text"):
+                rec["text"] = tidy(d["text"])
+                rec["reviewed"] = day
+                rec["edited"] = day
+                rec["note"] = f"اصلاح دستی در بازبینی {day}"
+                reworked += 1
+            elif d.get("verdict") == "approve":
+                rec["reviewed"] = day
+                rec.pop("edited", None)
+                approved += 1
+            elif d.get("verdict") == "skip":
+                rec["reviewed"] = None
+                rec.pop("edited", None)
+                skipped += 1
         # an entry that stops mid-sentence lost its tail to the page break, not to us
         rec["complete"] = bool(re.search(r"[.؟!»]$", rec["text"])) and len(rec["text"]) >= 120
         out.append(rec)
@@ -122,6 +159,10 @@ def main() -> int:
         "trailing_marker_removed": stripped,
         "edited": sorted(EDITS),
         "reviewed": sum(1 for r in out if r["reviewed"]),
+        "decisions": len(decided),
+        "decided_approve": approved,
+        "decided_edit": reworked,
+        "decided_skip": skipped,
         "unfinished": len(cut),
         "unfinished_ghazals": cut,
         "still_has_gap": len(left),
@@ -131,9 +172,9 @@ def main() -> int:
     print(json.dumps(report, ensure_ascii=False))
 
     if not args.check:
-        OUT.write_text(
-            json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-        )
+        tmp = OUT.with_suffix(".tmp")
+        tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        tmp.replace(OUT)
         print(f"wrote {OUT.relative_to(ROOT)}", file=sys.stderr)
     return 0
 
