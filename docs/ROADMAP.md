@@ -102,8 +102,9 @@ this cycle comes first, and the data work continues beside it.
       suite against both; the divan is never shipped as client-side JSON
 - [ ] `/app/` serves `noindex, nofollow` while any published ghazal lacks a reviewed فال
 - [ ] No cookies, no storage, no accounts, no analytics, no نیّت input
-- [ ] Deploy: `client/dist/` → `$DEST/app/` before the root sync, with `/client/` and `/app/`
-      excluded from that sync
+- [x] Deploy: `client/dist/` → `$DEST/app/` first, then the root sync, which excludes
+      `/client/` and `/app/` and protects the published `/app/` from `--delete-excluded`
+      (`001-client/U10`)
 
 Deliberately **not** in this phase: per-ghazal routes, crawlable ghazal pages, a growing
 sitemap, per-ghazal OG images. Recorded here so the decision is not reopened by accident:

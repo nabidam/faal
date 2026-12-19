@@ -11,7 +11,7 @@ help:
 	@echo "make verify-app - app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
 	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
-	@echo "make verify  - curl the live site and key SEO files"
+	@echo "make verify  - check the live site: root page + head, SEO files, the app's perimeter"
 	@echo "make data    - rebuild data/hafez.json from the pinned Ganjoor snapshot"
 	@echo "make fal     - data/faal-draft.json + hand edits -> data/faal.json"
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
@@ -90,11 +90,12 @@ deploy:
 nginx:
 	./scripts/install-nginx.sh
 
+# The live site, not a local build: the root page and its head checksum, the SEO
+# files, and the app's perimeter (/app/ 200 noindex, /app 301, the CSS/JS and
+# templates under the same CSP, a real 404 for a missing hashed asset). It fails
+# loudly, and it fails until the app is deployed — run it after `make deploy`.
 verify:
-	@curl -fsS -o /dev/null -w 'page     %{http_code}  %{time_total}s\n' https://faal.navidam.ir/
-	@curl -fsS -o /dev/null -w 'robots   %{http_code}\n' https://faal.navidam.ir/robots.txt
-	@curl -fsS -o /dev/null -w 'sitemap  %{http_code}\n' https://faal.navidam.ir/sitemap.xml
-	@curl -fsS -o /dev/null -w 'og image %{http_code}\n' https://faal.navidam.ir/assets/img/og.png
+	python3 scripts/verify-live.py
 
 # --- app (client/) ----------------------------------------------------------
 # Everything the app needs lives under client/. The root page stays plain HTML

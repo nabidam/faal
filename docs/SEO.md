@@ -42,7 +42,9 @@ Do not add unrelated keywords; relevance is the whole point.
   for Iranian users.
 - **Payload** ≈ 40 KB HTML+CSS and ≈ 130 KB of fonts (subset by `unicode-range`); only
   the weights actually used are declared.
-- **HTML is `no-cache`**; assets are cached 7–30 days. Deploys are visible on next request.
+- **HTML is `no-cache`**; root assets are cached 7–30 days, and the app's hashed build
+  assets (`/app/_astro/*`) a year with `immutable` — a deploy changes their names.
+  The app's template manifests stay `no-cache` so a new template appears without a rebuild.
 - **gzip** on HTML/CSS/SVG/JSON; **HSTS**, **CSP**, `nosniff`, `frame-ancestors 'none'`.
 - **No CLS on fonts**: `font-display: swap` + system fallbacks with similar metrics.
 - **`theme-color`** ink `#07060b` so mobile browser chrome matches.
@@ -108,8 +110,11 @@ What that means on launch day:
   the app's own head carries `noindex, nofollow`.
 - The root `<head>` — title, description, canonical, `og:url`, `og:image`, JSON-LD `@graph`,
   `meta robots: index, follow` — is untouched. Do not add `noindex` to `/` "temporarily".
-- `make verify` gains the app's perimeter: `/app/` 200, `/app → /app/` 301, the `noindex`
-  meta in the built HTML, and the root head unchanged.
+- `make verify` checks the app's perimeter on the live site: `/app/` 200 with the
+  `noindex` meta in the served HTML, `/app → /app/` 301, the app's CSS/JS and share
+  templates served under the same CSP, a missing `/app/_astro/…` as a real 404, and the
+  root `<head>` byte-identical to `index.html` (printed as a checksum). It fails loudly,
+  and it fails until the app is deployed.
 - Nothing about the app is submitted to Search Console or a card debugger as a page.
 
 If ghazals are ever to be indexed, that is a new cycle with a data gate (every published فال

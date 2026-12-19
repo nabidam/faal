@@ -14,6 +14,7 @@ __pycache__/
 
 # App (client/) — build output, generated types, test artifacts
 client/dist/
+client/dist-http/
 client/.astro/
 client/media-src/
 client/test-results/

@@ -20,7 +20,8 @@ The rules are split accordingly. **Root page** — do not break these without as
 - **No third-party requests** (no CDNs, no Google Fonts links, no analytics, no tracking).
 - **Persian only, `lang="fa-IR"`, `dir="rtl"`.** Latin is only for the domain text.
 - **No forms, no cookies, no backend.** Nothing that collects data.
-- Static hosting: nginx serves files from `/home/navid/projects/faal` on host `nl`.
+- Static hosting: nginx serves files from `/home/navid/projects/faal` on host `nl`
+  (the built app is a subdirectory of that root, `/app/`).
 
 ## Copy rules
 
@@ -118,19 +119,33 @@ TypeScript 5, plain CSS. Read [CONVENTIONS.md](CONVENTIONS.md) and
 ## Deploy rules
 
 - Deploy only with `make deploy` / `scripts/deploy.sh` (rsync to `nl`). No manual file
-  copying, no editing files directly on the server.
-- `deploy.sh` rsyncs the repo root, so anything not excluded becomes public at the site root.
-  `data/`, `.env*`, `docs/`, `scripts/` and `deploy/` are excluded — keep it that way, and
-  check any new directory against this rule before adding it.
-- **The app publishes separately**: `client/dist/` → `$DEST/app/`, before the root sync, and
-  that sync excludes `/client/` and `/app/`. That mapping is U10 of `001-client`; until
-  `scripts/deploy.sh` carries both exclusions, **do not run `make deploy` from a tree that
-  contains `client/`**, or the app's sources, tests and fixtures land at the site root.
-- Vhost changes: edit `deploy/nginx/faal.navidam.ir.conf`, then `make nginx`
-  (`nginx -t` runs before reload). Never restart nginx blindly.
+  copying, no editing files directly on the server. `--dry-run` prints what both syncs
+  would change and writes nothing; `--no-verify` syncs without the live check.
+- **The order is fixed, and it is the script's job:** `client/dist/` → `$DEST/app/` first
+  (with `--delete`, so the previous build's hashed assets go), then the repo root →
+  `$DEST/`. `set -euo pipefail` plus a guard on `client/dist/index.html` mean a failed app
+  sync aborts before the root sync — the site is never left with a new root page and no
+  app. Do not reorder the two by hand.
+- The root sync excludes `/client/` (tests, fixtures, masters and a duplicate `dist` must
+  never appear at the site root) and `/app/` (published by the first sync). That sync runs
+  `--delete-excluded`, so `/app/` also carries a `protect` rule: the protect rule, not the
+  exclusion, is what stops it from deleting the app it just published.
+- Anything not excluded becomes public at the site root. `data/`, `docs/`, `specs/`,
+  `scripts/`, `deploy/`, `.git/`, `.githooks/`, `.brana/`, `*.md` and `.env*` are excluded
+  — keep it that way, and check any new directory against this rule before adding it.
+- Vhost changes: edit `deploy/nginx/faal.navidam.ir.conf` (and
+  `deploy/nginx/snippets/faal.navidam.ir.headers.conf` for the header set), then
+  `make nginx` — it installs both files and runs `nginx -t` before the reload. Never
+  restart nginx blindly. A location-level `add_header` cancels the server-level headers,
+  so a location that adds one includes the snippet again.
 - **Never commit secrets.** The sudo password, tokens and Search Console values (once
   pasted) stay out of git. Do not print them into files, docs or shell history.
-- Verify after deploy: `make verify` and a real browser check of the page.
+- Verify after deploy: `make verify` and a real browser check of the page. `make verify`
+  is production-facing: the root page and its `<head>` checksum, `robots.txt`,
+  `sitemap.xml`, `og.png`, then the app's perimeter — `/app/` 200 with
+  `noindex, nofollow`, `/app` 301 to `/app/`, the CSS/JS and share templates under the
+  app's CSP, and a missing `/app/_astro/…` as a real 404. It fails loudly, and it fails
+  until the app is deployed.
 - The site must never be left in a half-deployed state; `rsync` runs atomically enough for
   static files, but always confirm the HTTPS status code afterwards.
 
@@ -153,7 +168,13 @@ For the app (`/app/`), the checks live in the repo:
 ```bash
 make verify-app   # npm ci, astro check, build, fixtures --check, size, unit, contract, e2e, axe
 make preview      # repo at / and client/dist at /app/ on :8080, gzip + the production CSP
+make verify       # the deployed site: /app/ 200 noindex, /app 301, root head checksum
 ```
+
+- `make verify` is the only check that reads the deployed site. It covers the app's
+  perimeter (`/app/` 200 with `noindex, nofollow`, the 301, the app's CSS/JS and templates
+  under the same CSP, a real 404 for a missing hashed asset) and proves the root `<head>`
+  is byte-identical to `index.html`. It fails loudly until the app is deployed.
 
 - `make preview` is the only honest local surface for the app: it serves the built files with
   the real `Content-Security-Policy`, so a CSP violation shows up here first.

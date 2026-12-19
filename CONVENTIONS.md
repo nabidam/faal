@@ -90,7 +90,7 @@ One unit per commit; the ledger holds status, never SHAs.
 ```
 make app-fixtures   # regenerate client fixtures from data/ (fails on unreviewed fal)
 make verify-app     # app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe
-make verify         # live site: status codes and SEO files
+make verify         # live site: root page + head checksum, SEO files, the app's perimeter
 make preview        # repo at /  and client/dist at /app/ on :8080
 ```
 
