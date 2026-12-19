@@ -72,21 +72,25 @@ Derivatives are committed artifacts under `client/public/assets/media/`, built o
 the gitignored masters in `client/media-src/` (never deployed), never in the build:
 
 ```bash
-# clips: H.264, 720×1280, CRF 26, +faststart, audio stripped.
-# The two 5 s masters play at 1.25× (4 s); the supplied 3 s zoom plays at 1.5×
-# (2 s). Keep the 0.4/0.4/0.2 weights in doorway.tsx in step with these.
-ffmpeg -y -i client/media-src/first.mp4 -an \
-  -vf "setpts=PTS/1.25,fps=24,scale=720:1280" -c:v libx264 \
-  -preset slow -crf 26 -pix_fmt yuv420p -profile:v high -level 4.0 \
-  -movflags +faststart client/public/assets/media/first.mp4
-ffmpeg -y -i client/media-src/second.mp4 -an \
-  -vf "setpts=PTS/1.25,fps=24,scale=720:1280" -c:v libx264 \
-  -preset slow -crf 26 -pix_fmt yuv420p -profile:v high -level 4.0 \
-  -movflags +faststart client/public/assets/media/second.mp4
-ffmpeg -y -i client/media-src/third.mp4 -an \
-  -vf "setpts=PTS/1.5,fps=24,scale=720:1280" -c:v libx264 \
-  -preset slow -crf 26 -pix_fmt yuv420p -profile:v high -level 4.0 \
-  -movflags +faststart client/public/assets/media/third.mp4
+# the doorway clip: one asset, H.264, 720×1280, CRF 30, 30 fps, +faststart, audio
+# stripped. The three supplied shots are joined here, with their dead holds
+# trimmed and each shot played at its own rate (5 s masters at 1.5×, the 3 s zoom
+# at 1.75×):
+#   shot one   frames 2–118 of first.mp4   (0.1 s closed-book beat)
+#   shot two   frames 0–69  of second.mp4  (its last 2.1 s is a hold on the page)
+#   shot three frames 0–46  of third.mp4   (its last 1.1 s is a hold on the page)
+# The cuts land where the shots already match frame for frame, so the joins are
+# invisible; the result is 6.33 s in one request instead of 10 s in three.
+# 30 fps because 24 fps would drop every third frame of the 1.5× master; the
+# extra frames cost ~1 % of the file at this CRF.
+ffmpeg -y -i client/media-src/first.mp4 -i client/media-src/second.mp4 \
+  -i client/media-src/third.mp4 -filter_complex "\
+[0:v]trim=start_frame=2:end_frame=119,setpts=(PTS-STARTPTS)/1.5,fps=30[a];\
+[1:v]trim=start_frame=0:end_frame=70,setpts=(PTS-STARTPTS)/1.5,fps=30[b];\
+[2:v]trim=start_frame=0:end_frame=47,setpts=(PTS-STARTPTS)/1.75,fps=30[c];\
+[a][b][c]concat=n=3:v=1:a=0,scale=720:1280[out]" -map "[out]" \
+  -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -profile:v high -level 4.0 \
+  -movflags +faststart -an client/public/assets/media/doorway.mp4
 # the still: the zoomed 1530×2720 last frame -> 1280×2276 (ratio 0.5625), q74
 node -e "require('./client/node_modules/sharp')('client/media-src/end_zoomed.jpg') \
   .resize({width:1280}).jpeg({quality:74,mozjpeg:true}) \

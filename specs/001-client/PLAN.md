@@ -15,8 +15,8 @@ manuscript page: ghazal and its own فال page), share card (a chosen 9:16 temp
 
 - **KJ1** Opens `/app/`: closed book, «نیّتت را در دل بگیر، سپس کتاب را بگشا», one tappable
   target. No video requested; nothing moves.
-- **KJ2** Taps. The cover opens, the camera dives in and zooms: three chained clips (4 s, 4 s,
-  2 s), muted, «رد کردن» visible from the first frame.
+- **KJ2** Taps. The cover opens, the camera dives in and zooms: one 6.3 s clip (the three
+  supplied shots joined), muted, «رد کردن» visible from the first frame.
 - **KJ3** Last frame freezes, the page takes over, the number appears, couplets reveal inside the
   field as bayts — first hemistich right, second left; the page's controls sit on the fixed foot
   below the band, with no caption.
@@ -57,7 +57,7 @@ offline, browse by radif.
 | --- | --- |
 | R1 | **First paint is the book.** Lighthouse mobile, 390×844, compressed preview: LCP ≤ 2.5 s, CLS < 0.1, first-paint transfer ≤ 400 KB excluding video (§7 defines the sum). `npm run measure`. |
 | R2 | **No video before intent.** On load the network log has zero `.mp4` requests; e2e route listener. |
-| R3 | **Tap opens the book.** Tap starts `first.mp4` inline and muted; its end starts `second.mp4`, whose end starts `third.mp4`; the third's end enters the reading state. Each next clip is buffered while the previous one plays. «رد کردن» is visible within 200 ms and reaches the reading state in ≤ 400 ms. |
+| R3 | **Tap opens the book.** Tap starts the one doorway clip (`doorway.mp4`) inline and muted; its end enters the reading state. It is one asset and one request, not a chain: the three supplied shots are joined in the derivative, and the dead holds at the end of the second and third shots are trimmed (CONVENTIONS.md § Media). «رد کردن» is visible within 200 ms and reaches the reading state in ≤ 400 ms. |
 | R4 | **Reduced motion is a path.** Under `prefers-reduced-motion: reduce` no `.mp4` is requested, the tap goes straight to the reading state, poetry in final state with no transition. |
 | R5 | **The ritual runs once per page life.** After KJ3 a second draw skips both clips and sends the current `number` as `exclude`; a reload does not persist the flag. |
 | R6 | **Only reviewed فال publishes.** `make app-fixtures` fails on a pair without a `reviewed` date; the renderer treats missing or non-ISO `faal.reviewed` as a contract violation (test injects one on both adapters); twenty draws each return a date. |
@@ -87,14 +87,14 @@ is passed to the gate with this plan.
 ### Screen A — Doorway (`/app/`)
 
 Poster, نیّت line, tap target, footer. States: **idle**, **armed** (border warms, scale 1.012),
-**loading** (clip one silent for 400 ms: «کتاب گشوده می‌شود…»), **error** (message + retry, book
+**loading** (the clip silent for 400 ms: «کتاب گشوده می‌شود…»), **error** (message + retry, book
 shut), **reduced motion** (poster only). Target: `<button>`, ≥ 64 px, «گشودن دیوان».
 
 ### Screen B — Cinematic (transient)
 
-Video, skip (inline, 44×44), 2 px gold progress hairline. States: **clip 1**, **clip 2**
-(preloaded during clip 1), **clip 3** (preloaded during clip 2), **skipped**, **autoplay refused**
-(→ reading), **reduced motion** (never shown). No audio, controls or PiP.
+Video, skip (inline, 44×44), 2 px gold progress hairline. States: **clip** (one asset, one
+request), **skipped**, **autoplay refused** (→ reading), **reduced motion** (never shown). No
+audio, controls or PiP.
 
 ### Screen C — The manuscript page
 
@@ -215,12 +215,12 @@ composer; the page and its reveal are markup plus CSS.
 
 **Assets.** `end_zoomed.jpg` (the last frame of the third clip) is the page, recompressed to
 1280×2276 q74 (~264 KB, ratio 0.5625 preserved) and used whole — no crops, no derivatives, no
-redraw. It is fetched when the cinematic starts, not at load, so the 10 s of clips hide its
+redraw. It is fetched when the cinematic starts, not at load, so the 6.3 s clip hides its
 transfer and R18's decode gate costs the reader nothing. Because the sheet is zoomed to the
 corner sprays, the field is 91 % × 53 % of the page: a 390 px phone gets a 355 × 368 px column,
 one hemistich per line (or two when paired). Masters move to `client/media-src/` (never deployed);
-ship `assets/media/{first,second,third}.mp4` (H.264, 720×1280, CRF 26, `faststart`, audio
-stripped; 4 s, 4 s, 2 s), `book-poster.jpg` and `page-still.jpg`, ≤ 1.2 MB per clip.
+ship `assets/media/doorway.mp4` (H.264, 720×1280, CRF 30, 30 fps, `faststart`, audio stripped; 6.3 s, the
+three supplied shots joined), `book-poster.jpg` and `page-still.jpg`, ≤ 1 MB for the clip.
 
 **Share templates** are runtime files under `client/public/templates/` (Astro copies `public/` to
 the app root, so they land at `/app/templates/`), not build inputs.

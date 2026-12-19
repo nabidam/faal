@@ -174,7 +174,7 @@ state('cinematic (skip visible)', async (page, check) => {
   // `.app` is a bare wrapper whose only child is the fixed cinematic layer, so
   // it has no box of its own: the phase is asserted attached, and the clip that
   // is on screen is what has to be visible.
-  await page.waitForSelector('[data-phase="clip1"]', { state: 'attached', timeout: 20_000 });
+  await page.waitForSelector('[data-phase="clip"]', { state: 'attached', timeout: 20_000 });
   await page.waitForSelector('.cinematic__video[data-active="true"]', { timeout: 20_000 });
   await check();
 });

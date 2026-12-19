@@ -1,13 +1,13 @@
 // The doorway island — KJ1 to KJ3, with U4's doorway motion and cinematic.
 //
-//   idle ──tap──▶ loading (400 ms) ──▶ clip1 ──end──▶ clip2 ──end──▶ clip3 ──end──▶ reading
-//                    └────────── skip / refused / reduced motion ──────────────────▶ reading
+//   idle ──tap──▶ loading (400 ms) ──▶ clip ──end──▶ reading
+//                    └────────── skip / refused / reduced motion ──▶ reading
 //
 // What this unit owes the kernel journey, and what the e2e asserts:
 // nothing is fetched at load (R2) — the poster is a plain <img>, no <video>
-// exists and no .mp4 is requested until the tap; the tap starts the first clip
-// muted and inline, each clip's end starts the next, and the third's end enters
-// the reading state; «رد کردن» is a real 44×44 button, first in DOM order, on screen from
+// exists and no .mp4 is requested until the tap; the tap starts the one clip
+// muted and inline, and its end enters the reading state; «رد کردن» is a real
+// 44×44 button, first in DOM order, on screen from
 // the first frame of the ritual. The still is requested at the tap, not at load
 // (R18's fetch half). A refusal from `play()` and `prefers-reduced-motion:
 // reduce` both go straight to the page, and the reduced-motion path never
@@ -22,13 +22,15 @@
 //   label «کتاب گشوده می‌شود…» appears, the target is disabled, nothing is
 //   playing and «رد کردن» is already on screen (R3's 200 ms guarantee). Clip
 //   one is buffering behind that state instead of after it.
-// - **cinematic** — three chained clips: the cover, the dive toward the page,
-//   then the zoom that lands on the still. Each next clip is mounted (so its
-//   `src` is set and it buffers) the moment the previous one starts, never at
-//   load; a 2 px gold hairline whose length follows actual playback; no audio,
-//   no controls, no PiP; every element leaves the DOM on entry, so a skip is
-//   clean. The supplied five-second clips play at 1.25× and the three-second
-//   zoom at 1.5×, so the ritual is ten seconds in total.
+// - **cinematic** — one clip: the cover opens, the camera dives toward
+//   the page, and the zoom lands on the still. The master's three shots were
+//   joined into one asset because three chained `<video>` elements cost three
+//   requests, three decodes and three `ended`→`play()` handoffs before the page
+//   could arrive; a 2 px gold hairline whose length follows actual playback; no
+//   audio, no controls, no PiP; the element leaves the DOM on entry, so a skip
+//   is clean. The dead holds at the end of the second and third shots are
+//   trimmed in the derivative (CONVENTIONS.md § Media), and the encode plays
+//   at 1.5×/1.5×/1.75× shot by shot, so the ritual is 6.3 s in one request.
 //
 // Nothing on the night ground animates on its own: no infinite keyframes, no
 // gradient, no drifting glow. The only motion before the cinematic is the
@@ -85,7 +87,7 @@ import {
 import { assertDrawResponse } from '../corpus/validate';
 import ShareSheet from './share-sheet.tsx';
 
-type Phase = 'idle' | 'loading' | 'clip1' | 'clip2' | 'clip3' | 'reading';
+type Phase = 'idle' | 'loading' | 'clip' | 'reading';
 
 /**
  * Screen A's `loading` state is 400 ms on the shut book (PLAN § 4). It is long
@@ -118,9 +120,7 @@ function prefersReducedMotion(): boolean {
 
 interface Media {
   poster: string;
-  first: string;
-  second: string;
-  third: string;
+  clip: string;
   still: string;
 }
 
@@ -372,9 +372,7 @@ async function requestDraw(
 export default function Doorway({ base }: { base: string }) {
   const media: Media = {
     poster: `${base}assets/media/book-poster.jpg`,
-    first: `${base}assets/media/first.mp4`,
-    second: `${base}assets/media/second.mp4`,
-    third: `${base}assets/media/third.mp4`,
+    clip: `${base}assets/media/doorway.mp4`,
     still: `${base}assets/media/page-still.jpg`,
   };
 
@@ -389,9 +387,7 @@ export default function Doorway({ base }: { base: string }) {
   const [retries, setRetries] = useState(0);
   const [retryWait, setRetryWait] = useState(0);
 
-  const firstRef = useRef<HTMLVideoElement | null>(null);
-  const secondRef = useRef<HTMLVideoElement | null>(null);
-  const thirdRef = useRef<HTMLVideoElement | null>(null);
+  const clipRef = useRef<HTMLVideoElement | null>(null);
   const barRef = useRef<HTMLSpanElement | null>(null);
   const startedRef = useRef(false);
   // «رد کردن» during the loading state arrives before the draw has resolved;
@@ -445,7 +441,7 @@ export default function Doorway({ base }: { base: string }) {
 
     const reduced = prefersReducedMotion();
 
-    // Screen A `loading`: the book stays shut for 400 ms while clip one buffers
+    // Screen A `loading`: the book stays shut for 400 ms while the clip buffers
     // behind it, «رد کردن» is already up, and the target is disabled. Under
     // reduced motion there is no such state and no clip at all (R4).
     if (!reduced) setPhase('loading');
@@ -494,7 +490,7 @@ export default function Doorway({ base }: { base: string }) {
       await new Promise((resolve) => window.setTimeout(resolve, remaining));
     }
     if (skippedRef.current) return;
-    setPhase('clip1');
+    setPhase('clip');
   }, [media.still, noteRetry, enterReadingState]);
 
   /**
@@ -569,33 +565,20 @@ export default function Doorway({ base }: { base: string }) {
   // `play()` returns a promise; a refusal (a blocked autoplay, a decode error)
   // is not an error state — it is the reading state (Screen B).
   useEffect(() => {
-    if (phase === 'clip1') {
-      firstRef.current?.play().catch(enter);
-    } else if (phase === 'clip2') {
-      secondRef.current?.play().catch(enter);
-    } else if (phase === 'clip3') {
-      thirdRef.current?.play().catch(enter);
-    }
+    if (phase === 'clip') clipRef.current?.play().catch(enter);
   }, [phase, enter]);
 
   // The hairline follows actual playback, not a timer: `timeupdate` writes one
   // custom property through the CSSOM (a CSSOM write is not a markup `style`
   // attribute, so R13 holds) and the fill is composited by `transform`.
   //
-  // One monotonic line across the three clips, weighted by their encoded
-  // duration: clip one 0–40 %, clip two 40–80 %, the zoom 80–100 %. The rate is
-  // even across the bar even though the last clip is half as long.
+  // One monotonic line across the one clip: the shot boundaries are inside the
+  // asset, so the bar can follow the video's own clock throughout.
   const trackProgress = useCallback((event: SyntheticEvent<HTMLVideoElement>) => {
     const video = event.currentTarget;
     const bar = barRef.current;
     if (!bar || !Number.isFinite(video.duration) || video.duration <= 0) return;
-    const local = Math.min(1, Math.max(0, video.currentTime / video.duration));
-    const played =
-      video === thirdRef.current
-        ? 0.8 + local * 0.2
-        : video === secondRef.current
-          ? 0.4 + local * 0.4
-          : local * 0.4;
+    const played = Math.min(1, Math.max(0, video.currentTime / video.duration));
     bar.style.setProperty('--played', played.toFixed(4));
   }, []);
 
@@ -615,10 +598,10 @@ export default function Doorway({ base }: { base: string }) {
     );
   }
 
-  // While the book is still shut the doorway is the surface; from clip one on,
-  // the cinematic covers it. One tree for `loading`, `clip1` and `clip2`, so
-  // the first <video> is mounted once — buffered during the loading state and
-  // played without a second request.
+  // While the book is still shut the doorway is the surface; from the clip on,
+  // the cinematic covers it. One tree for `loading` and `clip`, so the <video>
+  // is mounted once — buffered during the loading state and played without a
+  // second request.
   const loading = phase === 'loading';
   // Screen A `busy`: under reduced motion there is no 400 ms cinematic at all
   // (R4), but a slow draw must still be a state the reader can see and not an
@@ -687,8 +670,7 @@ export default function Doorway({ base }: { base: string }) {
     </main>
   );
 
-  const cinematic =
-    phase === 'loading' || phase === 'clip1' || phase === 'clip2' || phase === 'clip3';
+  const cinematic = phase === 'loading' || phase === 'clip';
 
   return (
     <div className="app" data-phase={phase} data-retry={retries} data-retry-wait={retryWait}>
@@ -702,10 +684,10 @@ export default function Doorway({ base }: { base: string }) {
             <span ref={barRef} className="cinematic__progress-fill" />
           </div>
           <video
-            ref={firstRef}
+            ref={clipRef}
             className="cinematic__video"
-            data-active={phase === 'clip1' ? 'true' : 'false'}
-            src={media.first}
+            data-active={phase === 'clip' ? 'true' : 'false'}
+            src={media.clip}
             poster={media.poster}
             muted
             playsInline
@@ -714,48 +696,9 @@ export default function Doorway({ base }: { base: string }) {
             aria-hidden="true"
             tabIndex={-1}
             onTimeUpdate={trackProgress}
-            onEnded={() => setPhase('clip2')}
+            onEnded={enter}
             onError={enter}
           />
-          {/* Clip two is mounted — its `src` set, its bytes fetched — the
-              moment clip one starts, never at load (R2/R3). */}
-          {phase === 'clip1' || phase === 'clip2' || phase === 'clip3' ? (
-            <video
-              ref={secondRef}
-              className="cinematic__video"
-              data-active={phase === 'clip2' ? 'true' : 'false'}
-              src={media.second}
-              muted
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              aria-hidden="true"
-              tabIndex={-1}
-              onTimeUpdate={trackProgress}
-              onEnded={() => setPhase('clip3')}
-              onError={enter}
-            />
-          ) : null}
-          {/* Clip three is mounted while clip two plays, so the zoom is
-              buffered before the cut. It is the last clip and lands on the
-              still. */}
-          {phase === 'clip2' || phase === 'clip3' ? (
-            <video
-              ref={thirdRef}
-              className="cinematic__video"
-              data-active={phase === 'clip3' ? 'true' : 'false'}
-              src={media.third}
-              muted
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              aria-hidden="true"
-              tabIndex={-1}
-              onTimeUpdate={trackProgress}
-              onEnded={enter}
-              onError={enter}
-            />
-          ) : null}
         </section>
       ) : null}
     </div>

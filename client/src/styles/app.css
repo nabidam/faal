@@ -304,7 +304,7 @@
   background: var(--ink);
 }
 
-/* Before clip one plays, the layer carries only «رد کردن» and the hairline: the
+/* Before the clip plays, the layer carries only «رد کردن» and the hairline: the
    book is still shut, so the ground stays the doorway's own poster instead of
    a second ink sheet (Screen A `loading`). */
 .cinematic[data-engaged='false'] {

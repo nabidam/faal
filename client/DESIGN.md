@@ -207,13 +207,14 @@ the rule and label warm to `--gold` over an `--ink-800` inset, and the target li
 the poster unchanged). Nothing on the night ground animates on its own — no looping glow, no
 drifting gradient.
 
-**Cinematic.** Three chained `<video>` elements (cover, dive, zoom), `playsinline muted`, no audio,
-no controls, no PiP; skip is the first focusable element in the layer, 44×44 px, always visible —
-including the loading state before clip one starts; a 2 px gold progress hairline at the top of
-the layer, its length following actual playback and running from the right; each next clip is
-mounted and its bytes requested while the previous one plays, never at load; `play()` rejection
-goes straight to the page. The supplied 5 s + 5 s clips are encoded at 1.25× and the 3 s zoom at
-1.5×, so the ritual is 4 + 4 + 2 s: ten seconds, the length it had before the third clip.
+**Cinematic.** One `<video>` element for the whole ritual (the cover, the dive and the zoom are
+joined into a single asset), `playsinline muted`, no audio, no controls, no PiP; skip is the first
+focusable element in the layer, 44×44 px, always visible — including the loading state before the
+clip starts; a 2 px gold progress hairline at the top of the layer, its length following actual
+playback and running from the right; the clip is mounted and its bytes requested at the tap, never
+at load; `play()` rejection goes straight to the page. The supplied shots are trimmed of their
+dead holds and encoded at 1.5×/1.5×/1.75× shot by shot, so the ritual is 6.3 s in one request
+instead of 10 s in three.
 
 **Running head.** Number on its own line in Lalezar, title below it in one line, no rule under
 either (the owner removed the underline). It sits in the top gap between the two corner sprays,

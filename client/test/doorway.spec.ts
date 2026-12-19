@@ -4,12 +4,11 @@
 // The kernel journey in kernel.spec.ts is the visitor's promise; this file is
 // the unit's own obligations, the ones that are cheap to break and expensive to
 // notice: the target arms on press, the 400 ms loading state holds the shut
-// book with the target disabled and nothing playing, each next clip is fetched
-// while the previous one still runs (never at load), the hairline exists and
-// follows real playback, a refused `play()` is the reading state rather than an
-// error, the
-// night ground is still before the tap, and reduced motion never asks for a
-// clip. Everything runs at 390×844, the kernel journey's phone.
+// book with the target disabled and nothing playing, the one clip is fetched at
+// the tap and never at load, the hairline exists and follows real playback, a
+// refused `play()` is the reading state rather than an error, the night ground
+// is still before the tap, and reduced motion never asks for a clip. Everything
+// runs at 390×844, the kernel journey's phone.
 
 import { expect, test, type Page } from 'playwright/test';
 
@@ -104,15 +103,15 @@ test('the target arms on press, then 400 ms on the shut book', async ({ page }) 
     'no clip is playing during the loading state',
   ).toBe(true);
 
-  // …and it is gone in favour of clip one, not long after the 400 ms.
-  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip1', {
+  // …and it is gone in favour of the clip, not long after the 400 ms.
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip', {
     timeout: 1_500,
   });
 
   await expectQuiet(page, wire);
 });
 
-test('clip two is fetched during clip one, never at load, and the hairline follows playback', async ({
+test('the clip is fetched at the tap, never at load, and the hairline follows playback', async ({
   page,
 }) => {
   const wire = await watch(page);
@@ -124,20 +123,22 @@ test('clip two is fetched during clip one, never at load, and the hairline follo
   await page.getByRole('button', { name: OPEN }).click();
   await expect(page.locator('[data-phase="loading"]')).toBeVisible({ timeout: 500 });
 
-  // R2 still holds through the loading state: only clip one is asked for.
-  expect(clipNamed(wire, 'second.mp4'), 'clip two waits for clip one').toEqual([]);
-  expect(clipNamed(wire, 'first.mp4').length, 'clip one buffers at the tap').toBeGreaterThan(0);
+  // R2 still holds through the loading state — the one asset is asked for at
+  // the tap, never at load, and it is the only one.
+  await expect
+    .poll(() => clipNamed(wire, 'doorway.mp4').length, { timeout: 1_500 })
+    .toBeGreaterThan(0);
+  expect(
+    wire.clips.filter((url) => !url.endsWith('doorway.mp4')),
+    'one clip, not a chain',
+  ).toEqual([]);
 
-  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip1', {
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip', {
     timeout: 1_500,
   });
 
-  // R3's preload half: clip two's `src` exists — and its bytes are on their way
-  // — while clip one is still playing. A second <video> with no src at load is
-  // exactly what this asserts against.
-  await expect
-    .poll(() => clipNamed(wire, 'second.mp4').length, { timeout: 4_000 })
-    .toBeGreaterThan(0);
+  // R3's one-request half: the whole ritual is one asset. A second <video> (or
+  // a second .mp4) is exactly what this asserts against.
   const playing = await page.evaluate(() => {
     const videos = [...document.querySelectorAll('video')];
     return {
@@ -149,9 +150,9 @@ test('clip two is fetched during clip one, never at load, and the hairline follo
       pictureInPicture: videos.every((video) => video.disablePictureInPicture),
     };
   });
-  expect(playing.phase, 'clip two is fetched during clip one').toBe('clip1');
-  expect(playing.count).toBe(2);
-  expect(playing.ended, 'clip one had not finished when clip two was fetched').toBe(false);
+  expect(playing.phase, 'the clip is playing').toBe('clip');
+  expect(playing.count, 'one clip, one <video>').toBe(1);
+  expect(playing.ended, 'the clip was still playing when it was read').toBe(false);
   expect(playing.muted, 'no audio').toBe(true);
   expect(playing.controls, 'no controls').toBe(false);
   expect(playing.pictureInPicture, 'no PiP').toBe(true);
@@ -195,39 +196,29 @@ test('clip two is fetched during clip one, never at load, and the hairline follo
   await expectQuiet(page, wire);
 });
 
-test('clip three is fetched during clip two and the chain ends on the page', async ({ page }) => {
+test('the clip runs to its end and leaves the page in place of the book', async ({ page }) => {
   const wire = await watch(page);
 
   await page.goto('/app/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
 
-  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip1', {
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip', {
     timeout: 1_500,
   });
-  expect(clipNamed(wire, 'third.mp4'), 'clip three waits for clip two').toEqual([]);
+  const started = Date.now();
 
-  // Clip two starts when clip one ends; clip three must already be on its way.
-  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip2', {
-    timeout: 6_000,
-  });
-  await expect
-    .poll(() => clipNamed(wire, 'third.mp4').length, { timeout: 2_000 })
-    .toBeGreaterThan(0);
-  expect(
-    await page.evaluate(
-      () => document.querySelector('[data-phase]')?.getAttribute('data-phase') ?? '',
-    ),
-    'clip three is fetched during clip two',
-  ).toBe('clip2');
-
-  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip3', {
-    timeout: 6_000,
-  });
-  // The ritual ends on its own, with no skip: ten seconds of encoded clips
-  // (4 s, 4 s, 2 s) plus the 400 ms loading state.
+  // The ritual ends on its own, with no skip: the asset's 6.3 s plus the 400 ms
+  // loading state. The budget is the asset's own length (CONVENTIONS.md § Media)
+  // with headroom for a cold decode, not the old three-request chain.
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible({ timeout: 12_000 });
-  expect(await page.locator('video').count(), 'every clip left the DOM').toBe(0);
+  const elapsed = Date.now() - started;
+  expect(elapsed, 'the ritual is the asset’s length, not a chain of handoffs').toBeLessThan(8_500);
+  expect(await page.locator('video').count(), 'the clip left the DOM').toBe(0);
+  expect(
+    wire.clips.filter((url) => !url.endsWith('doorway.mp4')),
+    'no other .mp4 was ever asked for',
+  ).toEqual([]);
 
   await expectQuiet(page, wire);
 });
@@ -247,8 +238,8 @@ test('a refused play() is the reading state, not an error', async ({ page }) => 
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
 
-  // The refusal lands on the page directly — clip one's state is never shown
-  // with a picture that cannot start.
+  // The refusal lands on the page directly — the cinematic's state is never
+  // shown with a picture that cannot start.
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible({ timeout: 5_000 });
   expect(await page.locator('video').count()).toBe(0);
   await expect(page.locator('.doorway__error')).toHaveCount(0);

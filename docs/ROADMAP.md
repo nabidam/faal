@@ -96,7 +96,7 @@ this cycle comes first, and the data work continues beside it.
 
 - [x] Astro 5 static shell at `/app/`, app tokens, fixture corpus generated from the reviewed
       pairs, local preview under the production CSP, `make verify-app` (`001-client/U0`)
-- [x] Doorway: poster, tap, three chained clips (cover, dive, zoom), skip from frame one,
+- [x] Doorway: poster, tap, one joined clip (cover, dive, zoom), skip from frame one,
       reduced-motion path (`001-client/U4`)
 - [x] Draw: **dynamic and URL-less** — no `/ghazal/N`, no reload, no history, no storage;
       «فال دوباره» sends the current number as `exclude` (`001-client/U5`)

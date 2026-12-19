@@ -100,7 +100,7 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
   await expect.poll(() => watched.clips.length, { timeout: 5_000 }).toBeGreaterThan(0);
   expect(watched.stills.length, 'the still is fetched with the cinematic').toBeGreaterThan(0);
 
-  // KJ3 — the clips end on their own and the page takes over.
+  // KJ3 — the clip ends on its own and the page takes over.
   const field = page.getByRole('region', { name: 'غزل' });
   await expect(field).toBeVisible({ timeout: 30_000 });
   expect(await page.locator('video').count(), 'the cinematic is gone').toBe(0);
