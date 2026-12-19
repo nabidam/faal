@@ -111,7 +111,7 @@ else
   # The whole release the rollback has to put back, not just the package: the
   # loopback poll below reads a service built from all three. A copy that fails
   # is fatal — a rollback copy that is silently absent is worse than no deploy.
-  if ! ssh "$HOST" "rm -rf '$PREV'; mkdir -p '$PREV'; \
+  if ! ssh "$HOST" "set -e; rm -rf '$PREV'; mkdir -p '$PREV'; \
     if [ -d '$DEST/server' ]; then cp -a '$DEST/server' '$PREV/server'; fi; \
     for f in pyproject.toml uv.lock; do \
       if [ -f '$DEST'/\$f ]; then cp -a '$DEST'/\$f '$PREV'/\$f; fi; \
@@ -136,8 +136,8 @@ restore_api() {
   # venv those name — restart it, and say out loud what actually happened. Best
   # effort: a rollback that itself fails must not look like a pass, and a first
   # deploy has nothing to restore at all.
-  local outcome
-  outcome="$(ssh "$HOST" "export XDG_RUNTIME_DIR=\"/run/user/\$(id -u)\"; \
+  local outcome rc=0
+  outcome="$(ssh "$HOST" "set -e; export XDG_RUNTIME_DIR=\"/run/user/\$(id -u)\"; \
     export PATH=\"\$HOME/.local/bin:\$PATH\"; \
     if [ ! -d '$PREV/server' ]; then echo none; exit 0; fi; \
     rm -rf '$DEST/server'; mv '$PREV/server' '$DEST/server'; \
@@ -145,10 +145,14 @@ restore_api() {
       if [ -f '$PREV'/\$f ]; then mv '$PREV'/\$f '$DEST'/\$f; fi; \
     done; \
     cd '$DEST' && uv sync --frozen >/dev/null 2>&1; \
-    systemctl --user restart faal-api >/dev/null 2>&1; echo restored")" || true
-  if [[ "$outcome" != "restored" ]]; then
+    systemctl --user restart faal-api >/dev/null 2>&1 || true; echo restored")" || rc=$?
+  if [[ "$outcome" == "none" && "$rc" -eq 0 ]]; then
     echo "deploy: there was no previous release to restore; the api needs a manual start" >&2
     return 0
+  fi
+  if [[ "$rc" -ne 0 || "$outcome" != "restored" ]]; then
+    echo "deploy: the rollback itself failed (ssh exit $rc); the api is down, see 'make api-run'" >&2
+    return 1
   fi
   if ssh "$HOST" "for _ in \$(seq 1 $HEALTH_TRIES); do
       if curl -fsS --max-time 0.5 --connect-timeout 0.2 '$API_HEALTH' >/dev/null 2>&1; then
@@ -224,6 +228,10 @@ else
   # the root page's own HTML 404/200 here, and that must not pass. Captured to a
   # variable so `pipefail` does not read grep's early exit as curl's failure.
   door_body="$(curl -fsS --max-time 3 "$PUBLIC_HEALTH" 2>/dev/null || true)"
+  if [[ -z "$door_body" ]]; then
+    echo "deploy: $PUBLIC_HEALTH answered nothing (TLS or network failure, not a vhost problem)" >&2
+    exit 1
+  fi
   if ! printf '%s' "$door_body" | python3 -c 'import json, sys
 try:
     health = json.load(sys.stdin)

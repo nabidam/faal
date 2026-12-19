@@ -170,7 +170,8 @@ from the committed `uv.lock`. Read [CONVENTIONS.md](CONVENTIONS.md) and
   those also carries a `protect` rule: the protect rule, not the exclusion, is what stops it
   from deleting the tree the earlier steps just published. The vhost denies `/server/`,
   `/.venv/`, `/pyproject.toml` and `/uv.lock` — they are at the web root but never public —
-  and `/api/v1/` keeps `access_log off`.
+  and `/api/v1/` logs the status only (no address, no request line) with its own
+  `error_log … crit` (a passed limit otherwise logs the request line and address).
 - Anything not excluded becomes public at the site root. `data/`, `docs/`, `specs/`,
   `scripts/`, `review/`, `deploy/`, `.git/`, `.githooks/`, `.brana/`, `*.md` and `.env*` are excluded
   — keep it that way, and check any new directory against this rule before adding it.

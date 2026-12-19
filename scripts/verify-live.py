@@ -387,18 +387,19 @@ def main(argv: list[str]) -> int:
             wall.append(f"/{path} answered {status}, expected 403")
         else:
             report.ok(f"api wall /{path}", "403")
-    status, wall_headers, wall_body, _ = fetch(urljoin(site, "api/v9/draw"))
-    if status != 404:
-        wall.append(f"/api/v9/draw answered {status}, expected 404")
-    else:
+    for path in ("api", "api/v9/draw"):
+        status, wall_headers, wall_body, _ = fetch(urljoin(site, path))
+        if status != 404:
+            wall.append(f"/{path} answered {status}, expected 404")
+            continue
         payload, why = json_payload(wall_body)
         code = payload.get("error", {}).get("code") if isinstance(payload, dict) else None
         if why or code != "unavailable":
-            wall.append(f"/api/v9/draw body is {why or code!r}, expected unavailable")
+            wall.append(f"/{path} body is {why or code!r}, expected unavailable")
         elif "no-store" not in header(wall_headers, "Cache-Control").lower():
-            wall.append("/api/v9/draw is not no-store")
+            wall.append(f"/{path} is not no-store")
         else:
-            report.ok("api wall /api/v9/…", "404 unavailable  no-store")
+            report.ok(f"api wall /{path}", "404 unavailable  no-store")
     if wall:
         report.fail("api wall", "; ".join(wall))
         return finish(report)

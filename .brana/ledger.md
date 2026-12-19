@@ -58,24 +58,26 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | F2 | deployment review: unit env, api tree denies, public-door gate, rollback | done | 2026-12-20 |
 | F3 | re-review: 429/503 access log, guarded restart, restoring rollback, api wall in verify | done | 2026-12-20 |
 | F4 | privacy re-check: the error log, the backup copy, the door body, bare /api | done | 2026-12-20 |
+| F5 | status-only api log, silent :80, strict backups, honest rollback outcome | done | 2026-12-20 |
 
 ## Cycle footer
 
 - Plan: `specs/002-server/PLAN.md`, 2,285 words at close (`wc -w`); CONVENTIONS 971;
   DEPLOY 1,790.
-- Units: 6 (U0–U6), fix units: 4 (F1 — R12's boot line; F2 — the deployment review: literal
+- Units: 6 (U0–U6), fix units: 5 (F1 — R12's boot line; F2 — the deployment review: literal
   `%h` in `Environment=`, `/server/` served publicly, draw access log, missing rollback; F3 —
   the re-review: the `429`/`503` path still logged the address and `exclude`, the restart and
   `uv sync` were unguarded, the rollback restored only `server/`; F4 — the error log still
   carried the address and `exclude`, the backup copy swallowed its own failure, the door gate
-  matched any body). One
+  matched any body; F5 — `crit` left a refusal with no trace at all, the `:80` redirect was
+  still logged, and a rollback that failed read as "nothing to restore"). One
   drive-by fix on the branch: `test: measure the page after its reveal settles` — a
   pre-existing flake, not a 002 unit.
-- Commits on `cycle/002-server`: 16 (7 unit commits for U0–U5 — U0 landed with its own fix —
-  4 fixes, 1 drive-by, 4 docs). The ledger holds status, never SHAs.
+- Commits on `cycle/002-server`: 17 (7 unit commits for U0–U5 — U0 landed with its own fix —
+  5 fixes, 1 drive-by, 4 docs). The ledger holds status, never SHAs.
 - Plan patches mid-cycle: 2 — the published pool 170 → 168, and the corpus size estimate
   255 → 405 KB (`server/corpus.json` is 404 KB).
-- Verified at close: `make verify-server` green — 74 server tests, 25 contract tests against
+- Verified at close: `make verify-server` green — 75 server tests, 25 contract tests against
   the real service, and the api e2e; `make verify-app` green — unit 26, contract 21, e2e 49,
   axe 31 runs / 0 violations, Lighthouse LCP 1.80 s / CLS 0.000.
 - Not done here: the owner's walkthrough (PLAN §8) and the live deploy + `make verify`. The

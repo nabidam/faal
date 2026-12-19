@@ -74,12 +74,15 @@ The vhost is not served from the repo: after changing `deploy/nginx/` run `make 
 (sudo) **before** `make deploy`, or the public-door poll stops the deploy. The vhost itself
 denies `/server/`, `/.venv/`, `/pyproject.toml` and `/uv.lock` (they sit at the web root but
 are never public), answers unknown `/api/` paths with the contract's JSON 404, and keeps
-`access_log off` on `/api/v1/` — and again on the two `error_page` locations, because that
-redirect inherits the server-level log. nginx also writes the request line and address to
-the *error* log on a passed limit or a dead upstream, so that location sends its own
+`/api/v1/` logs the **status only** (`log_format status_only '"$status"'` →
+`/var/log/nginx/faal-api.access.log`, and again on the two `error_page` locations, because
+that redirect inherits the server-level log). nginx also writes the request line and address
+to the *error* log on a passed limit or a dead upstream, so that location sends its own
 `error_log /var/log/nginx/faal-api.error.log crit` with `limit_req_log_level warn` /
 `limit_conn_log_level warn`: the per-request lines are dropped, a real emergency is still
-recorded. No client address or `exclude` query is stored, on a `429` or a `503` either.
+recorded. The plain-HTTP server logs nothing. No client address or `exclude` query is stored,
+on a `200`, a `429` or a `503`. Those two files are nginx's, not the repo's: rotate them
+with the rest of `/var/log/nginx`.
 
 Rollback: keep the previous release in git and re-run `make deploy` from that commit — a
 revert commit is the honest form, not a detached checkout. Rebuild first

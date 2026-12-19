@@ -213,15 +213,26 @@ class ApiLocationTest(unittest.TestCase):
         self.assertIn("limit_req_log_level warn;", self.api)
         self.assertIn("limit_conn_log_level warn;", self.api)
 
-    def test_the_draw_is_not_access_logged(self) -> None:
-        # R12: no stored client address and no `exclude` query. `error_page =
-        # @name` starts a new location that inherits the server-level log, so
-        # the refusals need their own `access_log off` or the 429/503 line
-        # carries the address and the query anyway.
-        self.assertIn("access_log off;", self.api)
+    def test_the_draw_is_logged_by_status_only(self) -> None:
+        # R12: no stored client address and no `exclude` query, but an operator
+        # must still be able to see refusals. The format is the status alone.
+        self.assertIn("access_log /var/log/nginx/faal-api.access.log status_only;", self.api)
+        self.assertIn("log_format status_only '\"$status\"';", http_level(self.config))
+        self.assertNotIn("$remote_addr", http_level(self.config).split("log_format")[-1])
+        # `error_page = @name` starts a new location that inherits the server
+        # log, so the refusals need their own line too.
         for selector in (RATE_LIMITED, UNAVAILABLE):
-            self.assertIn("access_log off;", block(self.config, selector), selector)
-        self.assertIn("access_log off;", block(self.config, "location ^~ /api/"))
+            self.assertIn(
+                "access_log /var/log/nginx/faal-api.access.log status_only;",
+                block(self.config, selector),
+                selector,
+            )
+
+    def test_plain_http_is_not_logged(self) -> None:
+        # The :80 server only redirects, but its access line would carry the
+        # address and any `exclude` query.
+        start = self.config.index("server {\n    listen 80;")
+        self.assertIn("access_log off;", block(self.config[start:], "server {"))
 
 
 class ErrorBodyTest(unittest.TestCase):
