@@ -59,9 +59,13 @@ Goal: 495 entries in one consistent historical voice.
       (`data/faal-draft.json`, `source: recovered`, `reviewed: null`)
 - [x] Extract the remaining 152 — all 393 headers are now drafted (`faal-repair.py`,
       `FAAL_LLM_KEY` from `.env`)
-- [x] Re-cut the appendix by page geometry (`scripts/faal-layout.py`): **412** fal texts,
-      58 with `[نامعلوم]` instead of 114, 28 truncated instead of 91
-- [ ] Resolve fal → ghazal (the sequence is not the ghazal number after ~the first few dozen)
+- [x] Re-cut the appendix by page geometry (`scripts/faal-layout.py`): **414** fal texts
+- [x] Read them off the page image instead of the OCR (`scripts/faal-vision.py`): 16 with
+      `[نامعلوم]` instead of 58, 5 without a final stop instead of 28
+- [x] Read the 25 leaves whose heading the OCR destroyed at a fixed crop
+      (`scripts/faal-recover.py`): **439** فال texts, 89 % of the divan
+- [x] Resolve fal → ghazal: `ghazal = leaf − 49` (`scripts/faal-join.py`), 439 bound, 56
+      ghazals with no تعبیر in this print (16 of those blank in the scan)
 - [x] Human review of drafts 1–30: order holds (no «جابه‌جا»); 8 entries were broken and
       have been rewritten (`data/faal.json`, `scripts/faal-edit.py`)
 - [ ] Second pass on those 8 (`data/review-second-pass.md`)

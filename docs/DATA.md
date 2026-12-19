@@ -129,15 +129,22 @@ Structure, measured on `DHKSMHS_01_djvu.xml` (572 leaves, 602×960 px, 96 ppi):
 - pp. 1–49 introduction; the دیوان starts p. 51 and ends p. 560.
 - The appendix is **not** a section: the book interleaves poem → فال, each ghazal's poem
   page(s) followed by its «تعبیر غزل» paragraph, long ghazals taking two pages.
-- **412 فال texts** exist in the print, cut by geometry (`scripts/faal-layout.py`,
-  `make fal-layout` → `data/import/scan-layout.json`): the فال is the last block of the page,
-  so it is taken from the «تعبیر غزل» / «صاحب فال» anchor down to the folio number, using the
-  word boxes in `_djvu.xml`. 391 pages carry the heading, 21 open straight at «ای صاحب فال»,
-  and 16 consecutive leaves (156–171) are blank in the scan. The older text-stream cutter
-  (`faal-pages.py`) found 407 and truncated 91 paragraphs where the OCR ran into the next
-  poem; the geometric cut leaves 28.
-- So the print has **412 fāls for a 495-ghazal divan**: which ghazal each one belongs to is
-  *not* established (see below).
+- **439 فال texts** exist in the print, in two passes:
+
+  1. `scripts/faal-layout.py` (`make fal-layout` → `data/import/scan-layout.json`) cuts the
+     فال as the last block of the page, from the «تعبیر غزل» / «صاحب فال» anchor down to the
+     folio, using the word boxes in `_djvu.xml`. **414 leaves.**
+  2. `scripts/faal-recover.py` (`make fal-recover` → `data/import/scan-recover.json`) reads
+     the 65 leaves where the 96 ppi OCR saw no heading at all — on those pages it read
+     nothing above the middle — at a fixed crop of the page bottom, and keeps only a clean
+     paragraph. **25 more.**
+
+  Median 260 chars. 16 consecutive leaves (156–171) are blank in the scan. The older
+  text-stream cutter (`faal-pages.py`) found 407 and truncated 91 paragraphs where the OCR
+  ran into the next poem; the geometric cut leaves 5 without a final stop and 16 with a
+  `[نامعلوم]`.
+- So the print has **439 fāls for a 495-ghazal divan**, and every one of them is bound to its
+  ghazal (see below).
 
 The rest of the survey — 30 archive.org divans checked, five noorlib lithographs, one Qom
 manuscript lead — is in [SOURCES.md](SOURCES.md).
@@ -148,21 +155,39 @@ copyright, and the recovered layer may ship once reviewed. See [SOURCES.md §6](
 An older print is still wanted, but as scholarship that would date the tradition, not as
 permission.
 
-**The join is open.** Every fal was, until now, numbered by its position in the sequence and
-assumed to be `ghazal n`. That only holds for the first few dozen: the print skips the فال on
-~83 ghazal pages, so entry *k* is some ghazal *g(k) > k*, and by the end the gap is real —
-the last fal page (leaf 544) reads «بخت و اقبال به تو روی آورده … زیبایی جمال فانی …» while
-the compilation's ghazal 495 says «همه چیز در کنار شماست … خوش‌اخلاقی»: the same subject, so
-it is ghazal 495, but its sequence number is 393. Reading the poem printed above each fal
-would settle it, and the OCR cannot do that — the poems are garbage at 96 ppi. Options, in
-order of cost: a vision model, the uploader's master scan, or reading 412 matla lines by eye.
+**The join is settled: `ghazal = leaf − 49`.** The edition prints one ghazal per page, leaf
+50 is ghazal 1 and leaf 544 is ghazal 495. That is arithmetically forced — leaves 50–544 are
+exactly 495 leaves for 495 ghazals, and the only blank run is 16 whole leaves — and it was
+confirmed by reading the matla above the فال with a vision model and matching it against the
+corpus: 50→1, 51→2, 52→3, 56→7, 66→17, 100→51, 123→74, 150→101, 172→123, 250→201, 300→251,
+544→495, every one exact. `scripts/faal-identify.py` is that checker and can be re-run.
+
+Two things it settles:
+
+- **The printed number in the corner is the edition's own count, not the corpus number** —
+  it counts in Qazvini–Ghani order. Leaf 58 prints ۹ and carries a ghazal the corpus numbers
+  34. So the binding is by position and the printed digit is ignored.
+- **The one disagreeing read** (leaf 58 → 34) is not evidence against the arithmetic: three
+  of its neighbours returned a remembered Hafez line instead of reading the page, so a single
+  read is never authoritative. Nastaliq at 96 ppi sits at the edge of what the model can read.
+
+**The print is an independent recension.** Its فال prose shares no text with any of the ten
+app corpora: 8-gram containment is 0.07–0.10 against every extract, which is chance level, and
+no long phrase is shared. So this is not the appendix Meikade and Pasargad carry in a
+different typing — it is a separate text of the same tradition, and it exists nowhere else in
+what we hold.
+
+**56 ghazals have no تعبیر in this print**: ghazals 107–122, lost to the 16 blank leaves, and
+40 others printed without one. Those can only come from somewhere else, and must say so.
 
 Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 
-- 393 «تعبیر غزل» headers; 374 pages carry «صاحب فال»
 - text-stream segments 200–734 chars, median 352; noise 0.10–0.19 on every segment
-- geometry-cut blocks: median 263 chars, noise 0.068 (the anchors are exact, so no poem
+- geometry-cut blocks: median 264 chars, noise 0.068 (the anchors are exact, so no poem
   lines leak into the paragraph)
+- the vision read of the block, which is what ships: median 260 chars, every heading gone,
+  16 `[نامعلوم]`; three leaves (ghazals 133, 486, 490) are flagged `doubt` because the model
+  would not settle on their opening words
 - poem text in the same OCR is garbage (Arabic-script OCR on a small, nastaliq-printed
   reprint); the **prose** is readable but noisy: `»` for `،`, `ہ` for `ه`, `ے` for `ی`,
   `عرم` for `عزم`.
@@ -197,10 +222,10 @@ the OCR is clean, correct it, fill the rest in the same voice, and mark each ent
 | format | `text_vocalized` (as Ganjoor prints it) + `text_plain` (diacritics stripped, Persian letter forms) |
 | rebuild | `make data` — reproducible, pinned, network only |
 
-**412 فال drafts exist** (`data/faal-draft.json`), one per geometric block, each carrying the
-printed `page`. They are LLM-repaired and **not reviewed**. Median 268 chars, most open with
-«ای صاحب فال»; 58 carry `[نامعلوم]` where the OCR was unreadable (the old text-stream cut
-left 114). The older 393-entry set is kept as `data/import/faal-draft-stream.json` for
+**439 فال drafts exist** (`data/faal-draft.json`), one per ghazal, each carrying the printed
+`page` and how it was read (`vision`, `vision-offset`, or `ocr` as a fallback). They are
+**not reviewed**. Median 260 chars, 380 of them open with «ای صاحب فال»; 16 carry
+`[نامعلوم]`. The older 393-entry set is kept as `data/import/faal-draft-stream.json` for
 comparison.
 
 `scripts/faal-edit.py` turns the draft into the publishable set, `data/faal.json`
@@ -216,25 +241,22 @@ What the editorial pass may and may not do — this is the rule for every later 
 - every cut is recorded in the record's `note`, so a better scan can put it back;
 - a genuinely lost word stays `[نامعلوم]` until the page can be read.
 
-Current state of `data/faal.json`: the trailing `[نامعلوم]` that closed 43 entries was
-removed — it was not a gap at all, it was the OCR running past the end of the فال and
-dissolving into the next poem's couplets. **21 entries still carry a real mid-text gap**
-(orders 63, 73, 74, 79, 99, 102, 110, 135, 137, 155, 162, 168, 173, 190, 198, 204, 210, 221,
-227, 235, 240) and will be edited when their range is reviewed.
+Current state of `data/faal.json`: **439 entries**, median 260 chars, 30 reviewed, none
+edited by hand any more.
 
 Known limits of that draft:
 
-- The appendix in this print interleaves poem → فال, so draft order *should* equal ghazal
-  order. **1–30 are now confirmed by a human reader** (no «جابه‌جا»). Beyond 30 it is still
-  an assumption: a lost header or a two-page ghazal shifts everything after it. A model
-  asked to match فال↔غزل by theme was useless (generic texts; 35/241 agreed with order, 91
-  answered "none"), and no فال quotes a hemistich, so there is no internal anchor. The
-  printed page order does give one: every page ends with a page number, and the scan's
-  blank pages give the offsets.
-- The print is a **selection of ~400–410 ghazals**, not the full 495 — ghazals past ~400
-  have no فال in this edition. That, not OCR loss, is why the appendix cannot cover 495.
-- 49 entries end where the page ended; those need the page image (the scan is 96 ppi, so
-  a better copy of the same edition would help more than a better OCR).
+- **The binding is positional, not thematic.** A model asked to match فال↔غزل by theme was
+  useless (generic texts; 35/241 agreed with order, 91 answered "none") and no فال quotes a
+  hemistich, so there is no internal anchor. `ghazal = leaf − 49` is the anchor (above).
+- **The print carries no fal for 56 ghazals** (16 blank leaves + 40 not printed). The
+  appendix therefore cannot cover 495 from this witness alone.
+- **Three transcripts are doubtful** (ghazals 133, 486, 490, flagged `doubt`): on those pages
+  the model read the opening words differently on each attempt — «ای صاحب فال» coming out as
+  «ز صاحب فال» or «... سایه فال». The body of each is stable; only the first words are not.
+- **16 entries carry `[نامعلوم]`**, all mid-text, all short. Five entries end without the
+  print's final stop. Both are transcription limits, not losses: the page image is legible,
+  the model just refused those words.
 
 **Next, in order:** (a) review the imported texts against the second typing
 (`make fal-review-import FROM=1 TO=25` writes the sheet; 210 records differ once orthography

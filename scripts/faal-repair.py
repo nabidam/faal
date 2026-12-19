@@ -117,6 +117,14 @@ def trim(body: str) -> str:
     return text.rstrip(" ،؛»»")
 
 
+HEADING = re.compile(r"^\s*(?:تعبیر\s*غزل|تعبی[ور]\s*غزل|تعبیرغزل)\s*[:؛،.]?\s*")
+
+
+def strip_heading(text: str) -> str:
+    """The geometric block starts at the «تعبیر غزل» heading; that is furniture, not text."""
+    return HEADING.sub("", text, count=1)
+
+
 def noise(text: str) -> float:
     words = text.split()
     if not words:
@@ -195,7 +203,7 @@ def main() -> int:
         n, raw = item
         page = pages_by_seq.get(n, {}).get("page")
         try:
-            fixed = chat(raw)
+            fixed = strip_heading(chat(raw))
         except Exception as exc:  # pragma: no cover
             return {"order": n, "page": page, "status": "failed", "error": str(exc), "ocr": raw}
         return {

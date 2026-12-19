@@ -10,7 +10,7 @@ Input: the item's `_djvu.xml` (default: fetched from archive.org), or a local co
 Output: `data/import/scan-pages.json`, one record per leaf.
 
 Usage:
-  python3 scripts/faal-pages.py --xml /tmp/qaz.xml
+  python3 scripts/faal-pages.py --xml /tmp/opencode/qaz.xml
   make fal-pages
 """
 

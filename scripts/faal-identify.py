@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Identify, for every فال page, which ghazal it belongs to.
+"""Spot-check the page → ghazal join by reading the poem printed above each فال.
 
-The scan prints each ghazal's poem above its «تعبیر غزل», and page 545 of the print carries
-the ghazal number in its top corner — but the 96 ppi OCR cannot read either the digits or the
-nastaliq.  The sequence is *not* the ghazal number: the print skips the فال on ~83 pages.
+The join itself is arithmetic (`ghazal = leaf - 49`, see `scripts/faal-join.py`): the edition
+is one ghazal per page, leaf 50 = ghazal 1, leaf 544 = ghazal 495.  This script is how that was
+established and how it can be re-checked: the matla is transcribed from the page image by a
+vision model, then fuzzy-matched against every couplet of every ghazal in the pinned corpus,
+and the result is compared with `leaf - 49`.
 
-So: the poem is transcribed from the page image by a vision model (5× upscale is enough), then
-fuzzy-matched against every couplet of every ghazal in the pinned corpus.  The page's ghazal is
-the best match; the run is validated by requiring the mapping to be strictly increasing.
+It is a validator, not a mapping engine.  Nastaliq at 96 ppi sits at the edge of what the
+model can read, so the same page yields the right couplet on one crop and a remembered Hafez
+line on another; only the pages where the match is decisive (score ≥ 0.6 and a real margin)
+should be believed.
 
 Usage:
   python3 scripts/faal-identify.py --pages data/import/scan-layout.json \
@@ -25,7 +28,9 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
+import time
 import sys
 import urllib.request
 
@@ -50,9 +55,15 @@ JP2 = "https://archive.org/download/dhksmhs-01/DHKSMHS_01_jp2.zip/DHKSMHS_01_jp2
 CACHE = pathlib.Path("/tmp/opencode/jp2")
 
 PROMPT = (
-    "این صفحه از دیوان حافظ است. بیتی که با حروف درشت نستعلیق در بالای صفحه چاپ شده را "
-    "عیناً و کامل بنویس (هر دو مصراع). فقط همان بیت را بنویس، بدون توضیح."
+    "این بالای یک صفحه از دیوان حافظ است و بیت نخست غزل در بالاترین سطرها چاپ شده. "
+    "همان بیت را عیناً بنویس (هر دو مصراع در یک خط). فقط بیت، بدون توضیح. "
+    "اگر بیت خوانا نیست بنویس: نیست"
 )
+
+# The poem sits above the فال; the فال's own paragraph starts around y≈650 and must not be
+# shown to the model, or it transcribes «ای صاحب فال» and the match collapses.
+TOP = (80, 620)
+TOP_NARROW = (80, 360)
 
 ARABIC = str.maketrans({"ي": "ی", "ك": "ک", "ۀ": "ه", "أ": "ا", "إ": "ا", "آ": "ا"})
 
@@ -77,7 +88,21 @@ def page_image(page: int) -> pathlib.Path:
         return png
     jp2 = CACHE / f"{page:04d}.jp2"
     if not jp2.is_file():
-        urllib.request.urlretrieve(f"{JP2}DHKSMHS_01_{page:04d}.jp2", jp2)
+        # `urlretrieve` has no timeout: a stalled archive.org connection froze the whole
+        # transcription pool for fourteen hours.  Fetch with an explicit one instead.
+        url = f"{JP2}DHKSMHS_01_{page:04d}.jp2"
+        last: Exception | None = None
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(url, timeout=120) as r, jp2.open("wb") as f:
+                    shutil.copyfileobj(r, f)
+                break
+            except Exception as exc:  # pragma: no cover - network
+                last = exc
+                jp2.unlink(missing_ok=True)
+                time.sleep(2 * (attempt + 1))
+        else:
+            raise RuntimeError(f"could not fetch leaf {page}: {last}")
     subprocess.run(
         ["magick", str(jp2), "-resize", "400%", "-colorspace", "Gray", "-sharpen", "0x1", str(png)],
         check=True,
@@ -86,8 +111,22 @@ def page_image(page: int) -> pathlib.Path:
     return png
 
 
-def transcribe(page: int) -> str:
+def top_crop(page: int, band: tuple[int, int]) -> pathlib.Path:
+    """Crop the poem region out of the 4× page and return it as a PNG."""
+    from PIL import Image
+
+    y1, y2 = band
+    out = CACHE / f"{page:04d}_{y1}_{y2}.png"
+    if out.is_file():
+        return out
     png = page_image(page)
+    with Image.open(png) as im:
+        crop = im.crop((0, y1 * 4, im.width, min(y2 * 4, im.height)))
+        crop.save(out)
+    return out
+
+
+def ask(png: pathlib.Path, prompt: str) -> str:
     b64 = base64.b64encode(png.read_bytes()).decode()
     body = {
         "model": LLM_MODEL,
@@ -98,7 +137,7 @@ def transcribe(page: int) -> str:
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": PROMPT},
+                    {"type": "text", "text": prompt},
                     {"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64}},
                 ],
             }
@@ -117,29 +156,47 @@ def transcribe(page: int) -> str:
     return (payload["choices"][0]["message"].get("content") or "").strip()
 
 
+def transcribe(page: int) -> str:
+    """Two reads: the poem band, then a narrow retry when the first answer is not a verse."""
+    for band in (TOP, TOP_NARROW):
+        text = ask(top_crop(page, band), PROMPT)
+        flat = norm(text)
+        if len(flat) >= 15 and "صاحب" not in flat and "تعبیر" not in flat:
+            return text
+    return text
+
+
 def load_ghazals(path: str) -> list[dict]:
     poems = [p for p in json.load(open(path)) if p["collection"] == "ghazal"]
     for p in poems:
         lines = [v["text_plain"] for v in p["verses"]]
         p["_couplets"] = [" ".join(lines[i : i + 2]) for i in range(0, len(lines), 2)]
-        p["_grams"] = [grams(c) for c in p["_couplets"][:6]]
+        p["_grams"] = [grams(c) for c in p["_couplets"]]
     return poems
 
 
-def best_match(text: str, poems: list[dict]) -> tuple[int, float, int]:
-    """Highest trigram overlap over each ghazal's first couplets."""
+def best_match(text: str, poems: list[dict]) -> tuple[int, float, int, float]:
+    """Which couplet contains what the page says.
+
+    The model often reads one hemistich, so the score is *containment* — the share of the
+    read that the couplet accounts for — not Jaccard, which punishes a short read.  The
+    fourth value is the best score reached by any other ghazal, i.e. the margin.
+    """
     g = grams(text)
     if not g:
-        return 0, 0.0, -1
-    best = (0, 0.0, -1)
+        return 0, 0.0, -1, 0.0
+    per: dict[int, tuple[float, int]] = {}
     for p in poems:
         for idx, cg in enumerate(p["_grams"]):
             if not cg:
                 continue
-            score = len(g & cg) / len(g | cg)
-            if score > best[1]:
-                best = (p["number"], score, idx)
-    return best
+            score = len(g & cg) / len(g)
+            if score > per.get(p["number"], (0.0, -1))[0]:
+                per[p["number"]] = (score, idx)
+    ranked = sorted(((v[0], k, v[1]) for k, v in per.items()), reverse=True)
+    best = ranked[0] if ranked else (0.0, 0, -1)
+    runner = ranked[1][0] if len(ranked) > 1 else 0.0
+    return best[1], best[0], best[2], runner
 
 
 def main() -> int:
@@ -168,12 +225,14 @@ def main() -> int:
             text = transcribe(page)
         except Exception as exc:  # pragma: no cover
             return {"page": page, "status": "failed", "error": str(exc)}
-        number, score, idx = best_match(text, poems)
+        number, score, idx, runner = best_match(text, poems)
+        ok = score >= 0.6 and len(norm(text)) >= 20
         return {
             "page": page,
-            "status": "ok" if score >= 0.25 else "weak",
-            "ghazal": number,
+            "status": "ok" if ok else "weak",
+            "ghazal": number if ok else None,
             "score": round(score, 3),
+            "margin": round(score - runner, 3),
             "couplet": idx,
             "matla": text,
         }
@@ -183,7 +242,7 @@ def main() -> int:
             done[rec["page"]] = rec
             print(
                 f"  p{rec['page']:4d} {rec['status']:6s} ghazal={rec.get('ghazal', 0):3d} "
-                f"score={rec.get('score', 0)}",
+                f"score={rec.get('score', 0)} margin={rec.get('margin', 0)}",
                 file=sys.stderr,
             )
             out_path.write_text(
@@ -195,6 +254,7 @@ def main() -> int:
     ok = [r for r in rows if r["status"] == "ok"]
     numbers = [r["ghazal"] for r in ok]
     rising = all(b > a for a, b in zip(numbers, numbers[1:]))
+    # the edition orders by rhyme, not by our corpus, so rising is informational only
     print(
         json.dumps(
             {

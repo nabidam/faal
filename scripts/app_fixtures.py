@@ -13,7 +13,7 @@ time, and the divan itself is never shipped.
 Input:  data/hafez.json   (pinned Ganjoor snapshot, `make data`)
         data/faal.json    (`make fal`, reviewed fal texts only)
         data/meta.json    (optional; its built_at date names the snapshot)
-Output: client/src/fixtures/corpus.json   30 records, fal orders 1-30
+Output: client/src/fixtures/corpus.json   30 records, every reviewed fal text
         client/test/fixtures/stress.json  test-only, one 25-couplet ghazal
 
 Owner decision (2026-12-19), recorded here because the generator depends on it:
@@ -50,8 +50,10 @@ STRESS_OUT = ROOT / "client" / "test" / "fixtures" / "stress.json"
 SCHEMA = 1
 EDITION = "ganjoor-495"
 GANJOOR_ORIGIN = "https://ganjoor.net"
-FIRST_ORDER = 1
-LAST_ORDER = 30
+# The fixtures are the reviewed batch: the 30 fal texts that carry a `reviewed` date.  They
+# are no longer a contiguous 1..30 — the print has no تعبیر for ghazals 5 and 12 — so the set
+# is read off `data/faal.json` instead of being counted.
+FIXTURE_ORDER = 30
 STRESS_COUPLETS = 25
 
 # Test-only فال for the stress fixture. Never published, never imported by app
@@ -165,11 +167,15 @@ def build_corpus() -> dict[str, Any]:
     ghazals = {record["number"]: record for record in hafez if record.get("collection") == "ghazal"}
     fals = {record["order"]: record for record in faal}
 
+    orders = sorted(o for o, r in fals.items() if r.get("reviewed"))[:FIXTURE_ORDER]
+    if len(orders) < FIXTURE_ORDER:
+        raise FixtureError(
+            f"only {len(orders)} reviewed fal texts; the fixtures need {FIXTURE_ORDER}"
+        )
+
     records: list[dict[str, Any]] = []
-    for order in range(FIRST_ORDER, LAST_ORDER + 1):
-        fal = fals.get(order)
-        if fal is None:
-            raise FixtureError(f"data/faal.json has no record for order {order}")
+    for order in orders:
+        fal = fals[order]
         ghazal = ghazals.get(order)
         if ghazal is None:
             raise FixtureError(f"data/hafez.json has no ghazal {order} to pair with fal order {order}")

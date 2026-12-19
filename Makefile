@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -23,6 +23,8 @@ help:
 	@echo "make fal-pages   - split the scan leaf by leaf -> data/import/scan-pages.json"
 	@echo "make fal-layout  - cut the scan by page geometry -> data/import/scan-layout.json"
 	@echo "make fal-vision   - read every فال off the page image (needs FAAL_LLM_KEY)"
+	@echo "make fal-retry    - re-read the فال pages that came out cut off or mid-sentence"
+	@echo "make fal-recover  - read the leaves whose heading the OCR destroyed"
 	@echo "make fal-join     - bind every فال to its ghazal, report the gaps"
 	@echo "make fal-style-test - can a model hold a corpus voice? (needs FAAL_LLM_KEY)"
 	@echo "make fal-review-import FROM=1 TO=25 - review sheet with the second copy beside each"
@@ -57,6 +59,12 @@ fal-layout:
 
 fal-vision:
 	python3 scripts/faal-vision.py
+
+fal-retry:
+	python3 scripts/faal-vision.py --retry
+
+fal-recover:
+	python3 scripts/faal-recover.py
 
 fal-drafts:
 	python3 scripts/faal-repair.py --layout data/import/scan-layout.json

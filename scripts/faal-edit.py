@@ -16,6 +16,9 @@ Two things happen here:
      imagery, interpretation or advice that the source does not have. Whatever was cut is
      recorded in `note`, so a better scan can put it back.
 
+Keys are **ghazal numbers**, not positions: `scripts/faal-join.py` binds every فال to its
+ghazal (`ghazal = leaf - 49`, one ghazal per page), and that binding survives a re-cut.
+
 The result is `data/faal.json` — the set the app publishes, with `reviewed` dates.
 
 Usage:
@@ -39,87 +42,19 @@ MARK = "[نامعلوم]"
 REVIEWED = "2026-12-17"
 
 # Entries read and corrected by the owner. `note` says what the scan lost.
-EDITS: dict[int, dict[str, str]] = {
-    6: {
-        "text": (
-            "ای صاحب فال، آدم خوش‌قلبی هستی؛ اما کمی بندپروازی می‌کنی و پا را از گلیم خود "
-            "فراتر می‌گذاری؛ غالباً کارهایت با خطر و ریسک توأم است؛ تا حالا زیاد هم بد "
-            "نیاوردی؛ اما بدان که (یک بار جستی ملخک، دوبار…)؛ لذا اگر می‌خواهی طعم شکست را "
-            "نچشی، احتیاط کن. توکل بر خدا را فراموش نکن."
-        ),
-        "note": (
-            "ادامهٔ ضرب‌المثل «یک بار جستی ملخک، دوبار…» و دنبالهٔ صفحه ناخوانا بود. "
-            "«بندپروازی» را بازبین مشکوک علامت زده؛ اصل واژه در اسکن خوانا نیست."
-        ),
-    },
-    13: {
-        "text": (
-            "ای صاحب فال، آنچه مورد محبت و علاقهٔ تو است در دست دیگری قرار دارد؛ تصور مکن "
-            "ناخودآگاه که نیک‌آگاه هم می‌باشد. بسیاری از آدم‌ها مدت‌ها بسیار از عمر خود را در "
-            "این حالت تلف کردند؛ لکن تو هشیار باش و با چشم بصیرت به اوضاع حاکم توجه کن و "
-            "عاقلانه تصمیم بگیر؛ به هر جهت بهتر است که فکرش را از سر بدر کنی."
-        ),
-        "note": "«بد رکنی» در OCR؛ «از سر بدر کردن» خوانده شد. دنبالهٔ صفحه حذف شد.",
-    },
-    14: {
-        "text": (
-            "ای صاحب فال، بازیچهٔ نگاه‌ها شده‌ای و خواستار کسی هستی؛ در راه وصال او حاضری "
-            "به هر سختی تن دهی. اما بدان که از او جز حسرت و آه چیزی نصیب نداری؛ تا دیر "
-            "نشده است تکلیف خود را معین کن."
-        ),
-        "note": (
-            "عبارت «و چرب‌دل بلکه صددل انبوهی» در OCR آشفته بود و حذف شد. بازبین «نه یک» را "
-            "برداشت؛ فال او را خواستار یک کس می‌داند."
-        ),
-    },
-    21: {
-        "text": (
-            "ای صاحب فال، به کاری دلبسته‌ای و شخصی را می‌خواهی و به مسائل حاشیهٔ این "
-            "خواسته‌هایت توجه نداری. اگر خوب فکر کنی متوجه می‌شوی که خواسته‌هایت عقلانی "
-            "نیست. بدان که هر کس طالب چیزی است؛ تو هم سعی و تلاش صادقانه داشته باش، "
-            "انشاءالله موفق می‌شوی. آسایش و رفاه را هم باید با تلاش به دست آورد."
-        ),
-        "note": "دو جای متن در OCR ناخوانا بود («طالب …»، «و … صادقانه»)؛ جمله با همان معنا بازسازی شد.",
-    },
-    24: {
-        "text": (
-            "ای صاحب طالع، سخت شیفتهٔ دنیا و زرق و برق‌های آن هستی. البته مشابه تو بسیار "
-            "است. اما شیفتگی تو شبیه گول خوردن است و می‌توان گفت مظاهر دنیا تو را فریب داده "
-            "است؛ پس نصیحتی به تو دارم و آن اینکه دنیا و متعلقات آن اصلاً ارزش آن را ندارد "
-            "که به کسی، ولو دشمن خودت، بدی کنی. خدا را فراموش مکن."
-        ),
-        "note": "«تا فریب داده‌ه» در OCR ناخوانا؛ «تو را فریب داده است» خوانده شد.",
-    },
-    25: {
-        "text": (
-            "ای صاحب فال، چیزی را از دست داده‌ای یا شخص باارزشی را از خود روگردان نموده‌ای؛ "
-            "بدان که رفتارت اشتباه بوده و باید درصدد تلافی برآیی. آنچه در سرنوشت تو پیدا "
-            "است، خطای خود جبران‌پذیر است؛ لذا در رفع اشتباه خود تأمل روا مدار. موفق باشی."
-        ),
-        "note": "«دعای …» در پایان ناخوانا بود و حذف شد.",
-    },
-    26: {
-        "text": (
-            "ای صاحب فال، غمی سنگین در دل و دلی شکسته در سینه داری؛ اما خوب جایی پناه بردی و "
-            "با خوب کسی راز و نیاز می‌کنی و از خوب کسی طلب یاری داری. آفرین بر تو که گناه "
-            "اطرافیان را بخشیدی و از خدا چاره‌جویی می‌کنی. همان‌طوری که در شاهد، تو را خدا "
-            "می‌دانی، حتماً موفق می‌شوی انشاءالله."
-        ),
-        "note": "جملهٔ پایانی «آمده است تو همه چیز …» ناخوانا بود و حذف شد.",
-    },
-    29: {
-        "text": (
-            "ای پویندهٔ طالع و ای صاحب فال، آشنایی داری که با هم خیلی نزدیک هستید و منافع شما "
-            "به یکدیگر مربوط است؛ تو به هرچه پیش آید راضی هستی اما آن دیگری به بیش از حق "
-            "خود طمع دارد، البته به تو نیز علاقه‌مند است. از راه رفاقت و با محبت مشکل "
-            "فیمابین را حل کنید؛ کارتان به سرانجام می‌رسد."
-        ),
-        "note": "دنبالهٔ صفحه («رھت ت۶ …») ناخوانا بود و حذف شد.",
-    },
-}
+# No overrides.  The eight that lived here repaired OCR damage on the stream-cut drafts; now
+# that `faal-vision.py` reads the block off the page image they are not just redundant but
+# wrong in two places.  Ghazal 16 had lost «و چرب‌زبانیهای کسی … نه یک دل بلکه صددل» and
+# ghazal 23 had a sentence rebuilt over an unreadable stretch, which dropped the print's
+# «(مزد آن گرفت جان برادر که کار کرد)».  The print is the text; keep this empty unless a
+# transcription error is found and confirmed against the page.
+EDITS: dict[int, dict[str, str]] = {}
 
-# Entries the owner read and left as they were.
-APPROVED = list(range(1, 31))
+
+# Entries the owner read and left as they were: the first 30 فال pages, minus the two
+# ghazals this print carries no فال for (5, 12) and the one the geometric cut recovered and
+# nobody has read yet (31, leaf 80).
+APPROVED = [g for g in range(1, 34) if g not in (5, 12, 31)]
 
 
 def tidy(text: str) -> str:
@@ -163,12 +98,14 @@ def main() -> int:
             stripped += 1
         rec = {
             "order": n,
+            "page": e["page"],
             "text": text,
             "source": "recovered",
+            "read": e.get("read", "vision"),
             "reviewed": REVIEWED if n in APPROVED else None,
-            "ocr": e["ocr"],
-            "noise": e["noise"],
         }
+        if e.get("doubt"):
+            rec["doubt"] = True
         if n in EDITS:
             rec["text"] = EDITS[n]["text"]
             rec["note"] = EDITS[n]["note"]
@@ -186,7 +123,7 @@ def main() -> int:
         "edited": sorted(EDITS),
         "reviewed": sum(1 for r in out if r["reviewed"]),
         "unfinished": len(cut),
-        "unfinished_orders": cut,
+        "unfinished_ghazals": cut,
         "still_has_gap": len(left),
         "still_has_gap_orders": left,
         "median_chars": sorted(len(r["text"]) for r in out)[len(out) // 2],

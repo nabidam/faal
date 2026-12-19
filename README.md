@@ -42,7 +42,7 @@ assets/img/og.svg          source card → rasterised to og.png (1200×630)
 assets/img/og.png          social preview image
 assets/img/icon-*.png      PWA icons
 data/hafez.json            pinned Hafez corpus (692 poems) — rebuilt by `make data`
-data/faal-draft.json       412 repaired فال drafts, cut by page geometry
+data/faal-draft.json       439 فال drafts, cut by page geometry and bound to their ghazal
 data/faal.json             the publishable set — drafts + the reviewed hand edits
 data/review-*.md           review sheets for the owner (ghazal + fal side by side)
 scripts/build-data.py      ganjoor-data snapshot → data/hafez.json
