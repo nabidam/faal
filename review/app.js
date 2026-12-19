@@ -1,8 +1,8 @@
-/* Review console: one ghazal + its فال, a verdict, and the next. Decisions go to
-   /api/decide, which appends to data/review-decisions.json — nothing here writes data/. */
+/* Review console: one editable فال beside its page image, a verdict, and the next.
+   Decisions go to /api/decide, which appends to data/review-decisions.json — nothing here
+   writes data/. */
 
 const $ = (id) => document.getElementById(id);
-const GAP = "[نامعلوم]";
 const FA = "۰۱۲۳۴۵۶۷۸۹";
 
 const state = {
@@ -10,7 +10,7 @@ const state = {
   order: null,
   filter: "pending",
   counts: {},
-  indexByFilter: {},
+  imageOrder: null,
 };
 
 const fa = (n) => String(n).replace(/[0-9]/g, (d) => FA[+d]);
@@ -76,23 +76,30 @@ function prevBefore(order) {
   return seq[(i - 1 + seq.length) % seq.length];
 }
 
-function renderPoem(r) {
-  const box = $("poem");
-  box.textContent = "";
-  if (!r.couplets || !r.couplets.length) {
-    box.textContent = "مطلع این غزل در داده نیست.";
+const textOf = (r) => (r.draft != null ? r.draft : r.text);
+
+const FIELD_SIZING = CSS.supports("field-sizing", "content");
+
+function autosize() {
+  if (FIELD_SIZING) return; // the browser sizes the box to its content
+  const box = $("falEdit");
+  box.style.height = "auto";
+  box.style.height = box.scrollHeight + "px";
+}
+
+function dirty() {
+  const r = current();
+  if (!r) return false;
+  return textOf(r).trim() !== r.text;
+}
+
+function renderDirty() {
+  const el = $("editState");
+  if (!current()) {
+    el.textContent = "";
     return;
   }
-  for (const [a, b] of r.couplets) {
-    const p = document.createElement("p");
-    p.className = "bayt";
-    const l = document.createElement("span");
-    l.textContent = a || "";
-    const m = document.createElement("span");
-    m.textContent = b || "";
-    p.append(l, m);
-    box.append(p);
-  }
+  el.textContent = dirty() ? "تغییرِ ذخیره‌نشده — «ثبت و بعدی» آن را می‌نویسد" : "";
 }
 
 function renderConflicts(r) {
@@ -102,7 +109,10 @@ function renderConflicts(r) {
   list.textContent = "";
   details.hidden = sites.length === 0;
   details.open = false;
-  if (!sites.length) return;
+  if (!sites.length) {
+    $("conflictsSummary").textContent = "";
+    return;
+  }
   $("conflictsSummary").textContent = `${fa(sites.length)} واژه با خواندن OCR اختلاف دارد`;
   for (const site of sites) {
     const li = document.createElement("li");
@@ -117,43 +127,6 @@ function renderConflicts(r) {
   }
 }
 
-function renderFal(r) {
-  const box = $("falText");
-  box.textContent = "";
-  const tokens = String(r.text).split(/\s+/).filter(Boolean);
-  const byWord = new Map((r.conflicts || []).map((c) => [c.word, c]));
-  tokens.forEach((tok, i) => {
-    if (i) box.append(document.createTextNode(" "));
-    if (tok === GAP) {
-      const mark = document.createElement("mark");
-      mark.textContent = "نامعلوم";
-      mark.title = "جای ناخوانا";
-      mark.setAttribute("aria-label", "جای ناخوانا");
-      box.append(mark);
-      return;
-    }
-    const site = byWord.get(i);
-    if (site) {
-      const edge = tok.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
-      const lead = edge ? edge[1] : "";
-      const core = edge ? edge[2] : tok;
-      const tail = edge ? edge[3] : "";
-      if (lead) box.append(document.createTextNode(lead));
-      const mark = document.createElement("mark");
-      mark.className = "conflict";
-      mark.textContent = core;
-      mark.title = site.ocr ? `OCR: ${site.ocr}` : "OCR واژه را ندارد";
-      box.append(mark);
-      if (tail) box.append(document.createTextNode(tail));
-      return;
-    }
-    box.append(document.createTextNode(tok));
-  });
-  renderConflicts(r);
-  $("scan").hidden = true;
-  $("image").setAttribute("aria-pressed", "false");
-}
-
 function renderFlags(r) {
   const box = $("flags");
   box.textContent = "";
@@ -163,6 +136,38 @@ function renderFlags(r) {
     s.textContent = label;
     box.append(s);
   }
+}
+
+function renderImage(r) {
+  const button = $("scanButton");
+  const img = $("scanImg");
+  if (!r.page) {
+    button.hidden = true;
+    $("scanEmpty").hidden = false;
+    $("scanMeta").textContent = "";
+    return;
+  }
+  button.hidden = false;
+  $("scanEmpty").hidden = true;
+  $("scanMeta").textContent = `صفحهٔ چاپی ${fa(r.editedPage)}`;
+  if (state.imageOrder !== r.order) {
+    state.imageOrder = r.order;
+    img.alt = `تصویر صفحهٔ چاپی ${fa(r.editedPage)}، بخش تعبیر`;
+    img.src = `/api/page/${r.order}`;
+  }
+}
+
+function openViewer() {
+  const r = current();
+  if (!r || !r.page) {
+    toast("برای این مدخل تصویر صفحه نداریم");
+    return;
+  }
+  const img = $("viewerImg");
+  $("viewerMeta").textContent = `صفحهٔ چاپی ${fa(r.editedPage)}`;
+  img.alt = `تصویر صفحهٔ چاپی ${fa(r.editedPage)}، بخش تعبیر`;
+  img.src = `/api/page/${r.order}`;
+  $("viewer").showModal();
 }
 
 function renderCounts() {
@@ -185,13 +190,12 @@ function render() {
   renderCounts();
   if (!r) {
     $("counter").textContent = "مدخلی در این صافی نیست";
-    $("ghazalNo").textContent = "—";
-    $("ghazalMeta").textContent = "";
-    $("falMeta").textContent = "";
-    $("poem").textContent = "—";
-    $("falText").textContent = "—";
-    $("flags").textContent = "";
     $("verdict").textContent = "";
+    $("falMeta").textContent = "";
+    $("falEdit").value = "";
+    $("falEdit").disabled = true;
+    $("flags").textContent = "";
+    $("editState").textContent = "";
     $("undo").hidden = true;
     return;
   }
@@ -202,31 +206,30 @@ function render() {
   $("verdict").textContent =
     r.verdict === "approve" ? "· تأییدشده" : r.verdict === "edit" ? "· اصلاح‌شده" : r.verdict === "skip" ? "· بعداً" : "";
 
-  $("ghazalNo").textContent = fa(r.order);
-  const bayts = (r.couplets || []).length;
-  $("ghazalMeta").innerHTML = [
-    bayts ? `<bdi>${fa(bayts)}</bdi> بیت` : "",
-    r.metre || "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  $("falMeta").innerHTML = `<bdi>${fa(String(r.text).length)}</bdi> نویسه`;
 
-  $("falMeta").innerHTML = [
-    r.page ? `صفحهٔ چاپی <bdi>${fa(r.editedPage)}</bdi>` : "بدون صفحه",
-    `<bdi>${fa(String(r.text).length)}</bdi> نویسه`,
-  ].join(" · ");
-
-  renderPoem(r);
-  renderFal(r);
   renderFlags(r);
+  renderConflicts(r);
+  renderImage(r);
+
+  $("falEdit").disabled = false;
+  $("falEdit").value = textOf(r);
+  autosize();
+  renderDirty();
 
   $("undo").hidden = !r.verdict;
   $("jump").value = fa(r.order);
-  $("scanPage").textContent = fa(r.editedPage || 0);
   $("sheet").scrollTop = 0;
+
   try {
     localStorage.setItem("faal.review.order", String(r.order));
   } catch (_) {}
+
+  const nxt = nextAfter(r.order);
+  if (nxt && nxt.page && nxt.order !== r.order) {
+    const preload = new Image();
+    preload.src = `/api/page/${nxt.order}`;
+  }
 }
 
 function go(order) {
@@ -255,14 +258,19 @@ async function decide(verdict, text) {
     return;
   }
   if (verdict === "clear") {
-    if (r.verdict === "edit" && r.originalText != null) r.text = r.originalText;
+    r.text = r.draftText ?? r.baseText;
     r.verdict = null;
     r.saved = null;
-  } else {
-    r.verdict = verdict;
-    r.saved = verdict === "edit" ? text : null;
-    if (verdict === "edit") r.text = text;
+    r.draft = null;
+    renderCounts();
+    render();
+    toast("تصمیم برداشته شد");
+    return;
   }
+  r.verdict = verdict;
+  r.saved = verdict === "edit" ? text : null;
+  if (verdict === "edit") r.text = text;
+  r.draft = null;
   renderCounts();
   const messages = {
     approve: "تأیید شد",
@@ -276,64 +284,19 @@ async function decide(verdict, text) {
   else render();
 }
 
-function toggleImage() {
-  const r = current();
-  if (!r || !r.page) {
-    toast("برای این مدخل تصویر صفحه نداریم");
-    return;
-  }
-  const fig = $("scan");
-  const img = $("scanImg");
-  const show = fig.hidden;
-  fig.hidden = !show;
-  $("image").setAttribute("aria-pressed", String(show));
-  if (show) {
-    img.alt = `تصویر صفحهٔ چاپی ${fa(r.editedPage)}، بخش تعبیر`;
-    img.src = `/api/page/${r.order}`;
-    fig.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    img.addEventListener(
-      "error",
-      () => toast("تصویر صفحه نیامد"),
-      { once: true },
-    );
-  } else {
-    img.removeAttribute("src");
-  }
-}
-
-function openEditor() {
+/* Saving is one action: if the text still says what the dataset says, it is an approval;
+   if it differs, it is an edit. An entry already carrying an edit keeps that edit even when
+   the text is untouched, because `approve` would republish the draft. */
+function save() {
   const r = current();
   if (!r) return;
-  $("editorNo").textContent = fa(r.order);
-  $("editorText").value = r.saved || r.text;
-  const fig = $("editorScan");
-  if (r.page) {
-    fig.hidden = false;
-    $("editorScanImg").alt = `تصویر صفحهٔ چاپی ${fa(r.editedPage)}، بخش تعبیر`;
-    $("editorScanImg").src = `/api/page/${r.order}`;
-  } else {
-    fig.hidden = true;
-  }
-  $("editorImage").hidden = !r.page;
-  $("editorImage").setAttribute("aria-pressed", String(!fig.hidden));
-  $("editor").showModal();
-  $("editorText").focus();
-  $("editorText").setSelectionRange(0, 0);
-}
-
-function saveEditor() {
-  const r = current();
-  if (!r) return;
-  const text = $("editorText").value.trim();
-  $("editor").close();
+  const text = $("falEdit").value.replace(/\s+/g, " ").trim();
   if (text.length < 20) {
     toast("متن کوتاه‌تر از آن است که فال باشد");
     return;
   }
-  if (text === r.text) {
-    decide("approve");
-    return;
-  }
+  if (text === r.text && r.verdict === "edit") return decide("edit", text);
+  if (text === r.text) return decide("approve");
   decide("edit", text);
 }
 
@@ -361,11 +324,15 @@ function jumpTo(raw) {
 }
 
 function bind() {
-  $("approve").addEventListener("click", () => decide("approve"));
+  $("save").addEventListener("click", save);
   $("skip").addEventListener("click", () => decide("skip"));
-  $("edit").addEventListener("click", openEditor);
-  $("image").addEventListener("click", toggleImage);
   $("undo").addEventListener("click", () => decide("clear"));
+  $("scanButton").addEventListener("click", openViewer);
+  $("falImage").addEventListener("click", openViewer);
+  $("viewerClose").addEventListener("click", () => $("viewer").close());
+  $("viewer").addEventListener("click", (e) => {
+    if (e.target === $("viewer")) $("viewer").close();
+  });
   $("prev").addEventListener("click", () => {
     const r = current();
     const p = r ? prevBefore(r.order) : sequence()[0];
@@ -384,40 +351,36 @@ function bind() {
     chip.addEventListener("click", () => setFilter(chip.dataset.filter));
   }
 
-  $("editorForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    saveEditor();
+  const box = $("falEdit");
+  const keep = () => {
+    const r = current();
+    if (!r) return;
+    r.draft = box.value;
+    renderDirty();
+  };
+  box.addEventListener("input", () => {
+    keep();
+    autosize();
   });
-  $("cancel").addEventListener("click", () => $("editor").close());
-  $("editorImage").addEventListener("click", () => {
-    const fig = $("editorScan");
-    fig.hidden = !fig.hidden;
-    $("editorImage").setAttribute("aria-pressed", String(!fig.hidden));
-  });
+  box.addEventListener("change", keep);
 
   document.addEventListener("keydown", (e) => {
-    const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName);
-    if ($("editor").open) {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        saveEditor();
-      }
+    const el = document.activeElement;
+    const tag = el ? el.tagName : "";
+    const typing = tag === "TEXTAREA" || tag === "INPUT";
+    if ($("viewer").open) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      save();
       return;
     }
-    if (typing) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (typing || tag === "BUTTON" || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Enter") {
       e.preventDefault();
-      decide("approve");
-    } else if (e.key === "e" || e.key === "E" || e.key === "ی") {
-      e.preventDefault();
-      openEditor();
+      save();
     } else if (e.key === "s" || e.key === "S" || e.key === "س") {
       e.preventDefault();
       decide("skip");
-    } else if (e.key === "i" || e.key === "I" || e.key === "ه") {
-      e.preventDefault();
-      toggleImage();
     } else if (e.key === "u" || e.key === "U" || e.key === "ع") {
       e.preventDefault();
       if (current()?.verdict) decide("clear");
@@ -429,6 +392,11 @@ function bind() {
       $("prev").click();
     }
   });
+
+  // a phone keyboard covers the lower half; keep the caret's line in view
+  box.addEventListener("focus", () => {
+    setTimeout(() => box.scrollIntoView({ block: "nearest" }), 250);
+  });
 }
 
 async function main() {
@@ -438,8 +406,9 @@ async function main() {
     const data = await res.json();
     state.records = data.records;
     for (const r of state.records) {
-      r.originalText = r.text;
+      r.baseText = r.text;
       if (r.verdict === "edit" && r.saved) r.text = r.saved;
+      r.draft = null;
     }
   } catch (err) {
     $("counter").textContent = "نشست نیامد: " + err.message;

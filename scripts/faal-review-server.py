@@ -38,7 +38,7 @@ REVIEW = ROOT / "review"
 FONTS = ROOT / "assets" / "fonts"
 QAZ = pathlib.Path("/tmp/opencode/qaz.xml")
 FAAL = ROOT / "data" / "faal.json"
-POEMS = ROOT / "data" / "hafez.json"
+DRAFT = ROOT / "data" / "faal-draft.json"
 DECISIONS = ROOT / "data" / "review-decisions.json"
 LAYOUT = ROOT / "data" / "import" / "scan-layout.json"
 
@@ -51,6 +51,10 @@ spec.loader.exec_module(fv)
 spec = importlib.util.spec_from_file_location("fc", ROOT / "scripts" / "faal-conflicts.py")
 fc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fc)
+
+spec = importlib.util.spec_from_file_location("fe", ROOT / "scripts" / "faal-edit.py")
+fe = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fe)
 
 OCR: dict[int, str] = {}
 OCR_STAMP = 0.0
@@ -108,20 +112,12 @@ def ocr_blocks() -> dict[int, str]:
 
 def session() -> dict:
     faal = load(FAAL, [])
-    poems = {
-        p["number"]: p
-        for p in load(POEMS, [])
-        if p.get("collection") == "ghazal"
-    }
     decisions = {int(k): v for k, v in load(DECISIONS, {}).items()}
+    drafts = {e["order"]: fe.tidy(e["text"]) for e in load(DRAFT, [])}
     ocr = ocr_blocks()
     records = []
     for e in faal:
         n = e["order"]
-        poem = poems.get(n, {})
-        verses = [v["text_plain"] for v in poem.get("verses", [])]
-        couplets = [[verses[i], verses[i + 1] if i + 1 < len(verses) else ""]
-                    for i in range(0, len(verses), 2)]
         d = decisions.get(n)
         sites = fc.conflicts(e["text"], ocr.get(e.get("page"), "")) if ocr.get(e.get("page")) else []
         records.append(
@@ -130,6 +126,7 @@ def session() -> dict:
                 "page": e.get("page"),
                 "editedPage": (e.get("page") or 0) + 1,
                 "text": e["text"],
+                "draftText": drafts.get(n, e["text"]),
                 "reviewed": e.get("reviewed"),
                 "legacyReviewed": bool(e.get("reviewed")),
                 "read": e.get("read"),
@@ -137,8 +134,6 @@ def session() -> dict:
                 "complete": bool(e.get("complete", True)),
                 "gap": "[نامعلوم]" in e["text"],
                 "conflicts": sites,
-                "couplets": couplets,
-                "metre": poem.get("metre") or "",
                 "verdict": d.get("verdict") if d else None,
                 "saved": d.get("text") if d else None,
                 "decidedAt": d.get("at") if d else None,
@@ -275,10 +270,58 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, counts)
 
 
+def lan_ips() -> list[str]:
+    """The addresses a phone on the same network can reach, without the docker bridges."""
+    import socket
+
+    ips: list[str] = []
+    try:
+        out = subprocess.run(
+            ["ip", "-4", "-o", "addr", "show", "scope", "global"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 4 or parts[2] != "inet":
+            continue
+        name = parts[1]
+        if name.startswith(("docker", "br-", "veth", "virbr", "lo")):
+            continue
+        ip = parts[3].split("/")[0]
+        if ip not in ips:
+            ips.append(ip)
+    if ips:
+        return ips
+
+    found: set[str] = set()
+    try:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        probe.connect(("192.168.0.1", 9))  # no packet sent: this only picks a route
+        found.add(probe.getsockname()[0])
+        probe.close()
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.add(info[4][0])
+    except OSError:
+        pass
+    return sorted(ip for ip in found if not ip.startswith("127."))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument(
+        "--lan",
+        action="store_true",
+        help="listen on every interface so a phone on the same network can review",
+    )
     ap.add_argument("--open", action="store_true")
     args = ap.parse_args()
 
@@ -288,10 +331,13 @@ def main() -> int:
     fv.objs = list(fv.ET.parse(QAZ).getroot().iter("OBJECT"))
     fv.WIDTH = int(fv.objs[0].get("width", 602))
 
-    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    url = f"http://{args.host}:{args.port}/"
+    host = "0.0.0.0" if args.lan else args.host
+    httpd = ThreadingHTTPServer((host, args.port), Handler)
     data = session()
-    print(f"review app on {url} — {data['counts']['planned']} to review", flush=True)
+    print(f"review app on http://127.0.0.1:{args.port}/ — {data['counts']['planned']} to review", flush=True)
+    if args.lan:
+        for ip in lan_ips():
+            print(f"  phone, same network: http://{ip}:{args.port}/", flush=True)
     if args.open:
         import webbrowser
 

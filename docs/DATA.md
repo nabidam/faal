@@ -246,9 +246,17 @@ edited by hand any more.
 
 ### Reviewing in the console
 
-`make fal-review-app` serves a local console (`review/`, `127.0.0.1:8765`) — one ghazal and
-its full فال, the transcription flags, and the printed page at 2×, with `approve`, `edit`
-(correct the text in place) and `skip`. Every action goes to
+`make fal-review-app` serves a local console (`review/`, `127.0.0.1:8765`) — the printed فال
+block at 2× beside the transcription, already in an editable field. One button, «ثبت و بعدی»,
+saves: if the text still says what the dataset says it is an `approve`, if it was changed it
+is an `edit`; `skip` and `برگرداندن` sit next to it. The poem itself is not shown — the
+review is of the فال, and the bayts only take the width the text needs.
+
+`make fal-review-lan` serves the same console on every interface and prints the URL, so a
+phone on the same network can do the review. The page image is a tap away at full size, and
+the verdict buttons are pinned to the bottom edge for one-handed use.
+
+Every action goes to
 `data/review-decisions.json`, and that file is the record of the human pass. `make fal` folds it in: `approve` dates the
 record, `edit` replaces the text and dates it, `skip` clears the date. The console itself
 never writes `data/faal.json`; it is served from `review/`, which `scripts/deploy.sh`
@@ -258,9 +266,9 @@ The 30 dates above were given to the older OCR text, not to the vision transcrip
 the draft, so they are provisional until the console records a decision on the same entry —
 the console shows those records as «تاریخ بازبینی کهنه».
 
-The console also marks **words where the vision read and the OCR disagree**
+The console also lists **words where the vision read and the OCR disagree**
 (`scripts/faal-conflicts.py`: both texts folded to one orthography, diffed, differences
-mapped back to words). A mark is a word to look at on the page, not a defect — either
+mapped back to words). An entry is a word to look at on the page, not a defect — either
 reading can be wrong. This exists because the first ten reviews showed the failure mode:
 the OCR had the right word and the vision pass replaced it (`پاکی → باکی`,
 `جستی → جنتی`, `برابرت → برابر`). Those are single-glyph misreads; a language model cannot
