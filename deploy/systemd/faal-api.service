@@ -1,0 +1,49 @@
+# faal-api.service — the فال حافظ draw endpoint, as a systemd *user* unit.
+#
+# Install: make api-install (scripts/install-api.sh), which copies this file to
+#   ~/.config/systemd/user/, reloads the user manager, enables lingering once
+#   (the only step that needs sudo), and starts the service. Never touches nginx.
+#
+# Operator surface:
+#   systemctl --user {status,restart,stop} faal-api
+#   journalctl --user -u faal-api -n 50
+#   curl -s http://127.0.0.1:8091/api/v1/health
+#
+# One entry point, shared with `make api-run` and every local gate:
+# `uv run uvicorn server.app:app` with the three FAAL_API_* values below. The
+# service binds loopback only; nginx is the public door.
+
+[Unit]
+Description=faal API — the فال حافظ draw endpoint
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/projects/faal
+
+# The corpus is generated and committed (make server-corpus); the other two name
+# the in-flight cap and the queue deadline, both bounded in the process.
+Environment=FAAL_API_CORPUS=%h/projects/faal/server/corpus.json
+Environment=FAAL_API_INFLIGHT=8
+Environment=FAAL_API_QUEUE_MS=250
+
+ExecStart=%h/.local/bin/uv run --frozen uvicorn server.app:app --host 127.0.0.1 --port 8091
+
+Restart=always
+RestartSec=2
+
+# Nothing personal is served, so the process needs no access of its own: the
+# whole filesystem is read-only except the venv uv may touch, home is read-only,
+# /tmp is private, and the unit cannot raise privileges.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/projects/faal/.venv
+
+MemoryMax=256M
+TasksMax=64
+
+[Install]
+WantedBy=default.target

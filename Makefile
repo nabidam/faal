@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app api-setup api-run api-test api-install server-corpus server-corpus-check verify-server
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -9,6 +9,12 @@ help:
 	@echo "make app-fixtures - generate client fixtures from data/ (app-fixtures-check verifies only)"
 	@echo "make preview - repo at http://localhost:8080/ and the built app at /app/ (gzip, real CSP)"
 	@echo "make verify-app - app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
+	@echo "make server-corpus - generate server/corpus.json from data/ (server-corpus-check verifies only)"
+	@echo "make api-setup   - install the service's dependencies from the lockfile (uv sync --frozen)"
+	@echo "make api-run     - the production entry point in the foreground (127.0.0.1:8091)"
+	@echo "make api-test    - the service's unittest suite (no socket, no framework)"
+	@echo "make api-install - install the systemd user unit and enable linger (sudo once)"
+	@echo "make verify-server - corpus --check, uv sync, server unittest, and the suites that exist"
 	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
 	@echo "make verify  - check the live site: root page + head, SEO files, the app's perimeter"
@@ -168,3 +174,66 @@ verify-app:
 			echo "skip: $$name (not yet)"; \
 		fi; \
 	done
+
+# --- server (server/) --------------------------------------------------------
+# One plain ASGI callable, uvicorn only, and one generated corpus. `uv` owns the
+# venv from the committed uv.lock; `make server-corpus` is the corpus file's
+# only writer. Production and every local gate start the same callable with the
+# same env — no gate-only assembly.
+
+API_PORT ?= 8091
+# The three values the unit also sets. They keep their env names so
+# `FAAL_API_QUEUE_MS=400 make api-run` is the same knob as the systemd unit's.
+FAAL_API_CORPUS ?= server/corpus.json
+FAAL_API_INFLIGHT ?= 8
+FAAL_API_QUEUE_MS ?= 250
+
+api-setup:
+	uv sync --frozen
+
+# The production entry point, in the foreground: `uv run uvicorn server.app:app`
+# with FAAL_API_CORPUS / FAAL_API_INFLIGHT / FAAL_API_QUEUE_MS (deploy/systemd/
+# faal-api.service runs exactly this, under systemd).
+api-run:
+	FAAL_API_CORPUS=$(FAAL_API_CORPUS) FAAL_API_INFLIGHT=$(FAAL_API_INFLIGHT) \
+	FAAL_API_QUEUE_MS=$(FAAL_API_QUEUE_MS) \
+	uv run uvicorn server.app:app --host 127.0.0.1 --port $(API_PORT)
+
+api-install:
+	./scripts/install-api.sh
+
+api-test:
+	uv run python -m unittest discover -s server/test -t . -v
+
+server-corpus:
+	python3 scripts/server_corpus.py
+
+server-corpus-check:
+	python3 scripts/server_corpus.py --check
+
+# The service's verification contract, honest about what exists: the corpus is
+# checked, the venv is frozen, and the server unittest suite runs. The two
+# suites that need a served draw (the client's contract run against the real
+# service, and the api e2e) are reported as skips until their files or npm
+# scripts land — never as a pass.
+verify-server:
+	python3 scripts/server_corpus.py --check
+	uv sync --frozen
+	@if ls server/test/test_*.py >/dev/null 2>&1; then \
+		echo "run:  server unittest"; \
+		uv run python -m unittest discover -s server/test -t .; \
+	else \
+		echo "skip: server unittest (server/test/test_*.py not written yet)"; \
+	fi
+	@if test -f $(APP)/test/api.spec.ts; then \
+		echo "run:  api e2e"; \
+		(cd $(APP) && npx playwright test test/api.spec.ts); \
+	else \
+		echo "skip: api e2e ($(APP)/test/api.spec.ts not written yet)"; \
+	fi
+	@if (cd $(APP) && node -e "process.exit((require('./package.json').scripts || {})['test:contract:service'] ? 0 : 1)"); then \
+		echo "run:  contract against the service"; \
+		(cd $(APP) && npm run test:contract:service); \
+	else \
+		echo "skip: contract against the service (no test:contract:service script yet)"; \
+	fi

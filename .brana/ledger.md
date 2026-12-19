@@ -47,3 +47,4 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 
 | Unit | Outcome | Status | Date |
 | --- | --- | --- | --- |
+| U0 | server scaffold, one builder, corpus gate, api targets | done | 2026-12-19 |
