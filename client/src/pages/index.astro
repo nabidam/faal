@@ -1,8 +1,20 @@
 ---
-// /app/ shell. U1 fills it; for now it is the frame and the document head only.
-// Persian only: lang="fa-IR", dir="rtl", one <h1>. The app is noindex until the
-// fal corpus is reviewed end to end (R14).
+// /app/ shell. The island owns both screens — the closed book and the
+// manuscript page — so exactly one <h1> exists in any state. It is rendered
+// here by @astrojs/react and hydrated by src/client/mount.ts, which is a
+// deliberate departure from `client:load`: Astro's island loader emits inline
+// script and style blocks, and the production CSP (`script-src 'self';
+// style-src 'self'`) blocks both (see astro.config.mjs).
+//
+// Persian only: lang="fa-IR", dir="rtl". The app is noindex until the فال
+// corpus is reviewed end to end (R14). The favicon is the root page's own
+// file, linked so no request on /app/ 404s.
 import '../styles/base.css';
+import '../styles/app.css';
+import Doorway from '../islands/doorway.tsx';
+
+// `base` is '/app' without a trailing slash; media URLs are joined to it.
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 ---
 
 <!doctype html>
@@ -11,9 +23,18 @@ import '../styles/base.css';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/assets/img/favicon.svg" />
+    <!-- The doorway poster is the first paint, so it is preloaded from the
+         head. The island's own <img> is marked lazy on purpose: React 19 emits
+         a duplicate <link rel="preload"> for an eager image during SSR, and
+         that extra node makes hydration fail. -->
+    <link rel="preload" as="image" href={`${base}assets/media/book-poster.jpg`} />
     <title>فال حافظ</title>
   </head>
   <body>
-    <h1>فال حافظ</h1>
+    <div id="app-root" data-base={base}><Doorway base={base} /></div>
+    <script>
+      import '../client/mount.ts';
+    </script>
   </body>
 </html>

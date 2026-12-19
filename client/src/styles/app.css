@@ -1,0 +1,250 @@
+/* App surfaces beyond the shell: the doorway (night), the cinematic layer,
+   and the manuscript page (paper). Every colour is a token from tokens.css;
+   no component declares a hex value, and no rule here is ever inlined — the
+   production CSP is `style-src 'self'`.
+   Geometry of the page and its field is client/DESIGN.md § The page surface. */
+
+/* --- doorway ------------------------------------------------------------ */
+
+.doorway {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  min-height: 100svh;
+  padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.doorway__title {
+  color: var(--text);
+}
+
+.doorway__poster {
+  display: block;
+  width: auto;
+  height: min(58svh, 420px);
+  max-width: 100%;
+}
+
+.doorway__intent {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--text-soft);
+  font-weight: 300;
+  font-size: clamp(1rem, 0.95rem + 0.5vw, 1.18rem);
+  line-height: 1.9;
+  text-wrap: balance;
+}
+
+.doorway__open {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0.85rem 1.7rem;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.doorway__open:hover {
+  background: var(--ink-800);
+}
+
+.doorway__open:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.doorway__error {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--text-soft);
+  font-weight: 300;
+}
+
+/* --- cinematic ---------------------------------------------------------- */
+
+.cinematic {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+}
+
+.cinematic__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--ink);
+  visibility: hidden;
+}
+
+.cinematic__video[data-active='true'] {
+  visibility: visible;
+}
+
+.cinematic__skip {
+  position: absolute;
+  inset-block-start: max(0.75rem, env(safe-area-inset-top));
+  inset-inline-start: 0.75rem;
+  z-index: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.cinematic__skip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* --- the manuscript page ------------------------------------------------ */
+
+.reading {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100svh;
+  background: var(--ink);
+}
+
+.page {
+  position: relative;
+  width: min(100vw, 640px);
+  background: var(--paper);
+}
+
+.page__still {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The measured ornament-free rectangle of the still, inset 0.3–0.5 points
+   inside it (DESIGN.md § The page surface). Physical left/right on purpose:
+   the rectangle is measured in image coordinates, which RTL does not mirror. */
+.page__field {
+  position: absolute;
+  top: 23%;
+  right: 22.5%;
+  bottom: 21.5%;
+  left: 25.5%;
+  padding: 4% 6%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink-brown);
+  font-size: 1rem;
+  line-height: 1.95;
+}
+
+.page__field:focus-visible {
+  outline: 2px solid var(--gold-paper);
+  outline-offset: -2px;
+}
+
+.page__head {
+  margin: 0;
+  font-weight: 300;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.page__number {
+  display: block;
+  color: var(--gold-paper);
+  font-family: 'Lalezar', 'Vazirmatn', sans-serif;
+  font-size: 1.45rem;
+  line-height: 1.4;
+}
+
+.page__title {
+  display: block;
+  margin-block-start: 0.25em;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  text-wrap: balance;
+}
+
+.page__couplets {
+  margin-block-start: 1.1em;
+}
+
+.couplet {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.couplet + .couplet {
+  margin-block-start: 0.85em;
+}
+
+.couplet__line {
+  display: block;
+}
+
+.page__faal {
+  margin-block-start: 1.6em;
+  padding-block-start: 1em;
+  border-block-start: 1px solid var(--rule-paper);
+}
+
+.page__faal-text {
+  margin: 0;
+  color: var(--ink-brown);
+  font-weight: 300;
+  font-size: 1rem;
+  line-height: 2;
+}
+
+.page__source {
+  margin: 0.75em 0 0;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 300;
+}
+
+.page__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+  margin-block-start: 1.4em;
+  padding-block-start: 0.9em;
+  border-block-start: 1px solid var(--rule-paper);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 300;
+}
+
+.page__attribution {
+  color: var(--gold-paper);
+  text-decoration: none;
+  border-block-end: 1px solid var(--rule-paper);
+}
+
+.page__attribution:focus-visible {
+  outline: 2px solid var(--gold-paper);
+  outline-offset: 2px;
+}
+
+.page__edition {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Under `prefers-reduced-motion: reduce` nothing on this surface moves: U1
+   defines no transition at all, and the units that add motion (U3, U4) must
+   keep that true. */

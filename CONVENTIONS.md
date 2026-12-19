@@ -50,6 +50,26 @@ the console is a failing test, not a warning.
 - Accessibility: `@axe-core/playwright`, zero violations per screen state.
 - Media and poster derivatives are committed artifacts, not generated in the build.
 
+## Media
+
+Derivatives are committed artifacts under `client/public/assets/media/`, built once from
+the gitignored masters in `client/media-src/` (never deployed), never in the build:
+
+```bash
+# clips: H.264, 720×1280, CRF 26, +faststart, audio stripped (run per file)
+ffmpeg -y -i client/media-src/first.mp4 -an -vf scale=720:1280 -c:v libx264 \
+  -preset slow -crf 26 -pix_fmt yuv420p -profile:v high -level 4.0 \
+  -movflags +faststart client/public/assets/media/first.mp4
+# the still: 1530×2720 -> 1280×2276 (ratio 0.5625), q74
+node -e "require('./client/node_modules/sharp')('client/media-src/end_frame.jpg') \
+  .resize({width:1280}).jpeg({quality:74,mozjpeg:true}) \
+  .toFile('client/public/assets/media/page-still.jpg')"
+# the poster: first frame at 720 wide, q74 (<= 120 KB)
+node -e "require('./client/node_modules/sharp')('client/media-src/first_frame.jpg') \
+  .resize({width:720}).jpeg({quality:74,mozjpeg:true}) \
+  .toFile('client/public/assets/media/book-poster.jpg')"
+```
+
 ## Commits
 
 Conventional, imperative, scoped, cycle-qualified unit id:

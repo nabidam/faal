@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "astro dev",
     "check": "astro check",
-    "build": "astro build"
+    "build": "astro build",
+    "size": "node scripts/size.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
