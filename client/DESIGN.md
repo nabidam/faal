@@ -171,11 +171,18 @@ state at first paint, no video is requested, and no transition is defined. Under
 ## Components
 
 **Doorway.** Poster of the closed book at 78vh on desktop, full-bleed on mobile; نیّت line; the
-book is a `<button>` labelled «گشودن دیوان» with a 64 px hit area; the image is `alt=""`.
+book is a `<button>` labelled «گشودن دیوان» with a 64 px hit area; the image is `alt=""`. It has
+three states: **idle** (a quiet `--text-muted` rule and `--text` label), **armed** (while pressed:
+the rule and label warm to `--gold` over an `--ink-800` inset, and the target lifts by 1.012 in
+180 ms), and **loading** (400 ms on the shut book with «کتاب گشوده می‌شود…», the target disabled,
+the poster unchanged). Nothing on the night ground animates on its own — no looping glow, no
+drifting gradient.
 
-**Cinematic.** Two chained `<video>` elements, `playsinline muted preload="none"`, no controls,
-no PiP; skip is the first focusable element in the layer, 44×44 px, always visible; a 2 px gold
-progress hairline sits at the top; `play()` rejection goes straight to the page.
+**Cinematic.** Two chained `<video>` elements, `playsinline muted`, no audio, no controls, no PiP;
+skip is the first focusable element in the layer, 44×44 px, always visible — including the
+loading state before clip one starts; a 2 px gold progress hairline at the top of the layer, its
+length following actual playback and running from the right; clip two is mounted and its bytes
+requested while clip one plays, never at load; `play()` rejection goes straight to the page.
 
 **Running head.** Number on its own line in Lalezar, title below it in one line, a 1 px rule
 under both. It is the first thing in the field's scroll flow, so it leaves with the poem when

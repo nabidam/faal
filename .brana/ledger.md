@@ -9,7 +9,7 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | U1 | walking skeleton KJ1–KJ3 | done | 2026-12-19 |
 | U2 | manuscript page | done | 2026-12-19 |
 | U3 | reveal | done | 2026-12-19 |
-| U4 | media and doorway motion | pending | — |
+| U4 | media and doorway motion | done | 2026-12-19 |
 | U5 | draw state machine | pending | — |
 | U6 | share composer | pending | — |
 | U7 | share sheet | pending | — |

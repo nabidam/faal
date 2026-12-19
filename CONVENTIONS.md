@@ -87,10 +87,15 @@ One unit per commit; the ledger holds status, never SHAs.
 
 ```
 make app-fixtures   # regenerate client fixtures from data/ (fails on unreviewed fal)
-make verify-app     # app: install, types, build, fixtures --check, size, unit, contract, e2e, axe
+make verify-app     # app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe
 make verify         # live site: status codes and SEO files
 make preview        # repo at /  and client/dist at /app/ on :8080
 ```
+
+`npm run measure` is R1's own number: Lighthouse mobile at 390×844 against the same
+compressed preview `npm run size` reads, failing above 2.5 s LCP or 0.1 CLS, and printing
+the same gzipped first-paint sum. It runs inside `make verify-app` and says `skip:` when
+the machine has no Chrome.
 
 Both must be green before a unit is called done. `make verify` is production-facing and only
 runs when the deploy changed.

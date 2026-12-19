@@ -1,23 +1,41 @@
-// The doorway island — KJ1 to KJ3, the walking skeleton.
+// The doorway island — KJ1 to KJ3, with U4's doorway motion and cinematic.
 //
-//   idle ──tap──▶ clip1 ──end──▶ clip2 ──end──▶ reading
-//                   └──────── skip / refused / reduced motion ─────▶ reading
+//   idle ──tap──▶ loading (400 ms) ──▶ clip1 ──end──▶ clip2 ──end──▶ reading
+//                    └────────── skip / refused / reduced motion ──────▶ reading
 //
-// What this unit owes the kernel journey, and what the kernel e2e asserts:
+// What this unit owes the kernel journey, and what the e2e asserts:
 // nothing is fetched at load (R2) — the poster is a plain <img>, no <video>
 // exists and no .mp4 is requested until the tap; the tap starts the first clip
 // muted and inline, its end starts the second, its end enters the reading
 // state; «رد کردن» is a real 44×44 button, first in DOM order, on screen from
-// the first frame of the cinematic. The still is requested at the tap, not at
-// load (R18's fetch half). A refusal from `play()` and `prefers-reduced-motion:
+// the first frame of the ritual. The still is requested at the tap, not at load
+// (R18's fetch half). A refusal from `play()` and `prefers-reduced-motion:
 // reduce` both go straight to the page, and the reduced-motion path never
 // requests an .mp4 at all (R4).
 //
+// U4 adds the three things between the tap and the page (PLAN § 4, Screen A and
+// Screen B):
+//
+// - **armed** — the target warms and lifts 1.012 while it is pressed, and it
+//   stays armed through the loading state so the press has one visual answer.
+// - **loading** — 400 ms on the shut book: the doorway's own poster stays, the
+//   label «کتاب گشوده می‌شود…» appears, the target is disabled, nothing is
+//   playing and «رد کردن» is already on screen (R3's 200 ms guarantee). Clip
+//   one is buffering behind that state instead of after it.
+// - **cinematic** — clip one, then clip two which is mounted (so its `src` is
+//   set and it buffers) the moment clip one starts, never at load; a 2 px gold
+//   hairline whose length follows actual playback; no audio, no controls, no
+//   PiP; both elements leave the DOM on entry, so a skip is clean.
+//
+// Nothing on the night ground animates on its own: no infinite keyframes, no
+// gradient, no drifting glow. The only motion before the cinematic is the
+// press's own 180 ms transform, and it is off under reduced motion.
+//
 // What it deliberately does not own yet: the draw state machine, `exclude`, the
-// ritual flag and retry (U5), doorway motion and the 400 ms loading state (U4).
-// Ugly is fine; fake is not — the reading state prints one real fixture ghazal
-// and its فال, and a draw that violates the contract shuts the book instead of
-// rendering half a page.
+// ritual flag and retry (U5), the share surface (U6/U7). Ugly is fine; fake is
+// not — the reading state prints one real fixture ghazal and its فال, and a
+// draw that violates the contract shuts the book instead of rendering half a
+// page.
 //
 // Media derivatives are committed artifacts, never built at runtime; the exact
 // encode commands are recorded in CONVENTIONS.md § Media.
@@ -26,11 +44,26 @@
 // markup `style` attribute is a violation, so every rule below lives in
 // styles/app.css and every dynamic value is a data attribute.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type SyntheticEvent,
+} from 'react';
 import { fixturesCorpus } from '../corpus/fixtures';
 import { CorpusError, type Couplet, type DrawResponse } from '../corpus/types';
 
-type Phase = 'idle' | 'clip1' | 'clip2' | 'reading';
+type Phase = 'idle' | 'loading' | 'clip1' | 'clip2' | 'reading';
+
+/**
+ * Screen A's `loading` state is 400 ms on the shut book (PLAN § 4). It is long
+ * enough for clip one to buffer behind it and short enough that «رد کردن»,
+ * which is already on screen, is the honest way out — and it is the number the
+ * e2e holds the state to.
+ */
+const LOADING_MS = 400;
 
 /**
  * Screen C's reveal states (PLAN § 4, DESIGN.md § Reveal): the page is painted
@@ -82,29 +115,42 @@ export default function Doorway({ base }: { base: string }) {
   };
 
   const [phase, setPhase] = useState<Phase>('idle');
+  const [armed, setArmed] = useState(false);
   const [draw, setDraw] = useState<DrawResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const firstRef = useRef<HTMLVideoElement | null>(null);
   const secondRef = useRef<HTMLVideoElement | null>(null);
+  const barRef = useRef<HTMLSpanElement | null>(null);
   const startedRef = useRef(false);
+  // «رد کردن» during the loading state arrives before the draw has resolved;
+  // the flag is what stops that draw from resurrecting the cinematic.
+  const skippedRef = useRef(false);
 
   const begin = useCallback(async () => {
     if (startedRef.current) return;
     startedRef.current = true;
+    skippedRef.current = false;
+    setArmed(false);
     setError(null);
+
+    // 400 ms is measured from the tap, whatever the draw costs.
+    const requestedAt = Date.now();
 
     // The page is requested when the reader commits, never on load (R2, R18).
     const still = new Image();
     still.src = media.still;
 
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
 
+    // Screen A `loading`: the book stays shut for 400 ms while clip one buffers
+    // behind it, «رد کردن» is already up, and the target is disabled. Under
+    // reduced motion there is no such state and no clip at all (R4).
+    if (!reduced) setPhase('loading');
+
+    let response: DrawResponse;
     try {
-      const response = await fixturesCorpus.draw();
-      setDraw(response);
+      response = await fixturesCorpus.draw();
     } catch (reason) {
       // A contract violation (or any other failure) leaves the book shut.
       // Codes are canonical; this sentence is the whole UI-facing message.
@@ -115,39 +161,132 @@ export default function Doorway({ base }: { base: string }) {
           : 'فال نیامد. دوباره بکوشید.',
       );
       startedRef.current = false;
+      skippedRef.current = false;
+      setPhase('idle');
       return;
     }
 
-    setPhase(reduced ? 'reading' : 'clip1');
+    // The draw lands at once; the page can be entered from here the moment the
+    // reader skips, and the loading state is only what is left of the 400 ms.
+    setDraw(response);
+    if (reduced || skippedRef.current) {
+      setPhase('reading');
+      return;
+    }
+
+    const remaining = LOADING_MS - (Date.now() - requestedAt);
+    if (remaining > 0) {
+      await new Promise((resolve) => window.setTimeout(resolve, remaining));
+    }
+    if (skippedRef.current) return;
+    setPhase('clip1');
   }, [media.still]);
 
-  const skip = useCallback(() => setPhase('reading'), []);
+  const enter = useCallback(() => setPhase('reading'), []);
 
-  // `play()` returns a promise; a refusal (no gesture, muted autoplay off, a
-  // decode error) is not an error state — it is the reading state.
+  const skip = useCallback(() => {
+    skippedRef.current = true;
+    // The draw is a microtask away and `begin` has already stored it, so a skip
+    // during the 400 ms is the page at once; if it ever arrives first, the
+    // island holds the night ground rather than flashing the shut book again.
+    setPhase('reading');
+  }, []);
+
+  // `play()` returns a promise; a refusal (a blocked autoplay, a decode error)
+  // is not an error state — it is the reading state (Screen B).
   useEffect(() => {
     if (phase === 'clip1') {
-      firstRef.current?.play().catch(() => setPhase('reading'));
+      firstRef.current?.play().catch(enter);
     } else if (phase === 'clip2') {
-      secondRef.current?.play().catch(() => setPhase('reading'));
+      secondRef.current?.play().catch(enter);
     }
-  }, [phase]);
+  }, [phase, enter]);
+
+  // The hairline follows actual playback, not a timer: `timeupdate` writes one
+  // custom property through the CSSOM (a CSSOM write is not a markup `style`
+  // attribute, so R13 holds) and the fill is composited by `transform`.
+  //
+  // The two clips are each half the ritual, so the bar is one monotonic line
+  // across them: clip one fills 0–50 %, clip two 50–100 %, both by their own
+  // `currentTime / duration`. Both shipped clips are 5 s, so the rate is even.
+  const trackProgress = useCallback((event: SyntheticEvent<HTMLVideoElement>) => {
+    const video = event.currentTarget;
+    const bar = barRef.current;
+    if (!bar || !Number.isFinite(video.duration) || video.duration <= 0) return;
+    const local = Math.min(1, Math.max(0, video.currentTime / video.duration));
+    const played = video === secondRef.current ? 0.5 + local * 0.5 : local * 0.5;
+    bar.style.setProperty('--played', played.toFixed(4));
+  }, []);
 
   if (phase === 'reading' && draw) {
     return <Page draw={draw} media={media} />;
   }
 
-  if (phase === 'clip1' || phase === 'clip2') {
-    return (
-      <div className="app" data-phase={phase}>
-        <section className="cinematic" aria-label="گشودن کتاب">
+  // While the book is still shut the doorway is the surface; from clip one on,
+  // the cinematic covers it. One tree for `loading`, `clip1` and `clip2`, so
+  // the first <video> is mounted once — buffered during the loading state and
+  // played without a second request.
+  const loading = phase === 'loading';
+  const doorway = (
+    <main className="doorway" aria-busy={loading ? 'true' : 'false'}>
+      <h1 className="doorway__title">فال حافظ</h1>
+      <img
+        className="doorway__poster"
+        src={media.poster}
+        alt=""
+        width={720}
+        height={1280}
+        loading="lazy"
+      />
+      <p className="doorway__intent">نیّتت را در دل بگیر، سپس کتاب را بگشا</p>
+      <button
+        type="button"
+        className="doorway__open"
+        data-armed={armed ? 'true' : 'false'}
+        disabled={loading}
+        onPointerDown={() => setArmed(true)}
+        onPointerUp={() => setArmed(false)}
+        onPointerLeave={() => setArmed(false)}
+        onPointerCancel={() => setArmed(false)}
+        onBlur={() => setArmed(false)}
+        onKeyDown={(event) => {
+          if (event.key === ' ' || event.key === 'Enter') setArmed(true);
+        }}
+        onKeyUp={() => setArmed(false)}
+        onClick={() => void begin()}
+      >
+        گشودن دیوان
+      </button>
+      {loading ? (
+        <p className="doorway__loading" role="status">
+          کتاب گشوده می‌شود…
+        </p>
+      ) : null}
+      {error ? (
+        <p className="doorway__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </main>
+  );
+
+  const cinematic = phase === 'loading' || phase === 'clip1' || phase === 'clip2';
+
+  return (
+    <div className="app" data-phase={phase}>
+      {phase === 'idle' || loading ? doorway : null}
+      {cinematic ? (
+        <section className="cinematic" data-engaged={loading ? 'false' : 'true'} aria-label="گشودن کتاب">
           <button type="button" className="cinematic__skip" onClick={skip}>
             رد کردن
           </button>
+          <div className="cinematic__progress" aria-hidden="true">
+            <span ref={barRef} className="cinematic__progress-fill" />
+          </div>
           <video
             ref={firstRef}
             className="cinematic__video"
-            data-active={phase === 'clip1'}
+            data-active={phase === 'clip1' ? 'true' : 'false'}
             src={media.first}
             poster={media.poster}
             muted
@@ -156,50 +295,31 @@ export default function Doorway({ base }: { base: string }) {
             disablePictureInPicture
             aria-hidden="true"
             tabIndex={-1}
+            onTimeUpdate={trackProgress}
             onEnded={() => setPhase('clip2')}
-            onError={() => setPhase('reading')}
+            onError={enter}
           />
-          <video
-            ref={secondRef}
-            className="cinematic__video"
-            data-active={phase === 'clip2'}
-            src={media.second}
-            muted
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-            aria-hidden="true"
-            tabIndex={-1}
-            onEnded={() => setPhase('reading')}
-            onError={() => setPhase('reading')}
-          />
+          {/* Clip two is mounted — its `src` set, its bytes fetched — the
+              moment clip one starts, never at load (R2/R3). */}
+          {phase === 'clip1' || phase === 'clip2' ? (
+            <video
+              ref={secondRef}
+              className="cinematic__video"
+              data-active={phase === 'clip2' ? 'true' : 'false'}
+              src={media.second}
+              muted
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              aria-hidden="true"
+              tabIndex={-1}
+              onTimeUpdate={trackProgress}
+              onEnded={enter}
+              onError={enter}
+            />
+          ) : null}
         </section>
-      </div>
-    );
-  }
-
-  return (
-    <div className="app" data-phase="idle">
-      <main className="doorway">
-        <h1 className="doorway__title">فال حافظ</h1>
-        <img
-          className="doorway__poster"
-          src={media.poster}
-          alt=""
-          width={720}
-          height={1280}
-          loading="lazy"
-        />
-        <p className="doorway__intent">نیّتت را در دل بگیر، سپس کتاب را بگشا</p>
-        <button type="button" className="doorway__open" onClick={begin}>
-          گشودن دیوان
-        </button>
-        {error ? (
-          <p className="doorway__error" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </main>
+      ) : null}
     </div>
   );
 }

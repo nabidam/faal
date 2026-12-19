@@ -8,7 +8,7 @@ help:
 	@echo "make app-build   - build the app into client/dist"
 	@echo "make app-fixtures - generate client fixtures from data/ (add --check to verify only)"
 	@echo "make preview - repo at http://localhost:8080/ and the built app at /app/ (gzip, real CSP)"
-	@echo "make verify-app - app: install, types, build, fixtures --check, size, unit, contract, e2e, axe"
+	@echo "make verify-app - app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
 	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
 	@echo "make verify  - curl the live site and key SEO files"
@@ -127,14 +127,16 @@ preview:
 	python3 scripts/preview.py --compress
 
 # The verification contract: install from the lockfile, type-check, build,
-# prove the fixtures are current, then run each suite that exists. A suite
-# that has not been written yet is reported as a skip, not as a pass.
+# prove the fixtures are current, then run each suite that exists (the size
+# budget, then R1's Lighthouse measurement against the same preview, then the
+# suites). A suite that has not been written yet is reported as a skip, not as
+# a pass; `measure` skips out loud when the machine has no Chrome.
 verify-app:
 	cd $(APP) && npm ci
 	cd $(APP) && npm run check
 	cd $(APP) && npm run build
 	python3 scripts/app_fixtures.py --check
-	@for name in size test:unit test:contract test:e2e a11y; do \
+	@for name in size measure test:unit test:contract test:e2e a11y; do \
 		if (cd $(APP) && node -e "process.exit((require('./package.json').scripts || {})['$$name'] ? 0 : 1)"); then \
 			echo "run:  $$name"; \
 			(cd $(APP) && npm run "$$name") || exit $$?; \
