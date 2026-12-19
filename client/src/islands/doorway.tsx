@@ -627,7 +627,6 @@ export default function Doorway({ base }: { base: string }) {
   const busy = loading || drawing;
   const doorway = (
     <main className="doorway" aria-busy={busy ? 'true' : 'false'}>
-      <h1 className="doorway__title">فال حافظ</h1>
       <img
         className="doorway__poster"
         src={media.poster}
@@ -636,10 +635,11 @@ export default function Doorway({ base }: { base: string }) {
         height={1280}
         loading="lazy"
       />
-      <p className="doorway__intent">نیّتت را در دل بگیر، سپس کتاب را بگشا</p>
+      <div className="doorway__vignette" aria-hidden="true" />
       <button
         type="button"
         className="doorway__open"
+        aria-label="گشودن دیوان"
         data-armed={armed ? 'true' : 'false'}
         disabled={busy}
         onPointerDown={() => setArmed(true)}
@@ -652,24 +652,38 @@ export default function Doorway({ base }: { base: string }) {
         }}
         onKeyUp={() => setArmed(false)}
         onClick={() => void begin()}
-      >
-        گشودن دیوان
-      </button>
-      {busy ? (
-        <p className="doorway__loading" role="status">
-          کتاب گشوده می‌شود…
-        </p>
-      ) : null}
-      {failure ? (
-        <div className="doorway__failure">
-          <p className="doorway__error" role="alert">
-            {FAILURE_TEXT[failure]}
-          </p>
-          <button type="button" className="doorway__retry" onClick={retryFromDoorway}>
-            تلاش دوباره
-          </button>
+      />
+      <div className="doorway__overlay">
+        <div className="doorway__top">
+          <div className="doorway__heading">
+            <span className="doorway__ornament" aria-hidden="true">
+              <svg viewBox="0 0 8 8" width="6" height="6" focusable="false">
+                <path d="M4 0.6 L7.4 4 L4 7.4 L0.6 4 Z" fill="none" stroke="currentColor" strokeWidth="0.9" />
+              </svg>
+            </span>
+            <h1 className="doorway__title">نیت کن</h1>
+            <span className="doorway__ornament doorway__ornament--end" aria-hidden="true">
+              <svg viewBox="0 0 8 8" width="6" height="6" focusable="false">
+                <path d="M4 0.6 L7.4 4 L4 7.4 L0.6 4 Z" fill="none" stroke="currentColor" strokeWidth="0.9" />
+              </svg>
+            </span>
+          </div>
         </div>
-      ) : null}
+        <div className="doorway__bottom">
+          {busy ? null : failure ? (
+            <div className="doorway__failure">
+              <p className="doorway__error" role="alert">
+                {FAILURE_TEXT[failure]}
+              </p>
+              <button type="button" className="doorway__retry" onClick={retryFromDoorway}>
+                تلاش دوباره
+              </button>
+            </div>
+          ) : (
+            <p className="doorway__intent">برای گشودن دیوان، هر جای صفحه را لمس کن</p>
+          )}
+        </div>
+      </div>
     </main>
   );
 

@@ -28,7 +28,8 @@ const snapshot = JSON.parse(
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
-const INTENT = 'نیّتت را در دل بگیر، سپس کتاب را بگشا';
+const HEADING = 'نیت کن';
+const INTENT = 'برای گشودن دیوان، هر جای صفحه را لمس کن';
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const faDigits = (value: number | string) => String(value).replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
@@ -87,6 +88,7 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
   // KJ1 — the book, one target, nothing fetching video yet (R2).
   const opener = page.getByRole('button', { name: OPEN });
   await expect(opener).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: HEADING })).toBeVisible();
   await expect(page.getByText(INTENT)).toBeVisible();
   await expect(page.getByRole('region', { name: 'غزل' })).toHaveCount(0);
   expect(watched.clips, 'no .mp4 before the tap').toEqual([]);
