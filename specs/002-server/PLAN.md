@@ -110,7 +110,7 @@ pattern `harzad-bot` already runs on this host.
   `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=strict`, `ProtectHome=read-only`,
   `MemoryMax=256M`, `TasksMax=64`, listening on `127.0.0.1:8091`.
 
-**Corpus.** `server/corpus.json` (~255 KB, committed) is written by `scripts/server_corpus.py`,
+**Corpus.** `server/corpus.json` (~405 KB, committed) is written by `scripts/server_corpus.py`,
 which shares one builder (`scripts/corpus_build.py`) with `scripts/app_fixtures.py` — one
 validation, one record shape, one pairing rule (order *n* ↔ ghazal *n*, owner 2026-12-19). The
 fixture files must come out byte-identical after the refactor.

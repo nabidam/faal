@@ -27,8 +27,13 @@ WorkingDirectory=%h/projects/faal
 Environment=FAAL_API_CORPUS=%h/projects/faal/server/corpus.json
 Environment=FAAL_API_INFLIGHT=8
 Environment=FAAL_API_QUEUE_MS=250
+# ProtectHome=read-only blocks ~/.cache/uv; `uv run --frozen` still needs a
+# writable cache, and %t is the unit's private runtime dir.
+Environment=UV_CACHE_DIR=%t/uv-cache
 
-ExecStart=%h/.local/bin/uv run --frozen uvicorn server.app:app --host 127.0.0.1 --port 8091
+# --no-access-log: uvicorn's default access line carries the client address and
+# the full path with `exclude`; the journal must carry neither (R12).
+ExecStart=%h/.local/bin/uv run --frozen uvicorn server.app:app --host 127.0.0.1 --port 8091 --no-access-log
 
 Restart=always
 RestartSec=2

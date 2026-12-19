@@ -193,11 +193,12 @@ api-setup:
 
 # The production entry point, in the foreground: `uv run uvicorn server.app:app`
 # with FAAL_API_CORPUS / FAAL_API_INFLIGHT / FAAL_API_QUEUE_MS (deploy/systemd/
-# faal-api.service runs exactly this, under systemd).
+# faal-api.service runs exactly this, under systemd). `--no-access-log` keeps the
+# client address and the `exclude` query out of the log; the service is silent.
 api-run:
 	FAAL_API_CORPUS=$(FAAL_API_CORPUS) FAAL_API_INFLIGHT=$(FAAL_API_INFLIGHT) \
 	FAAL_API_QUEUE_MS=$(FAAL_API_QUEUE_MS) \
-	uv run uvicorn server.app:app --host 127.0.0.1 --port $(API_PORT)
+	uv run uvicorn server.app:app --host 127.0.0.1 --port $(API_PORT) --no-access-log
 
 api-install:
 	./scripts/install-api.sh
