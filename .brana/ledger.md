@@ -55,19 +55,21 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | U5 | deploy order, build-mode guard and the live checks | done | 2026-12-20 |
 | U6 | docs and close | done | 2026-12-20 |
 | F1 | one journal line with the corpus date and the published count | done | 2026-12-20 |
+| F2 | deployment review: unit env, api tree denies, public-door gate, rollback | done | 2026-12-20 |
 
 ## Cycle footer
 
 - Plan: `specs/002-server/PLAN.md`, 2,285 words at close (`wc -w`); CONVENTIONS 971;
   DEPLOY 1,790.
-- Units: 6 (U0–U6), fix units: 1 (F1 — R12's boot line, found at the close review). One
+- Units: 6 (U0–U6), fix units: 2 (F1 — R12's boot line; F2 — the deployment review: literal
+  `%h` in `Environment=`, `/server/` served publicly, draw access log, missing rollback). One
   drive-by fix on the branch: `test: measure the page after its reveal settles` — a
   pre-existing flake, not a 002 unit.
-- Commits on `cycle/002-server`: 13 (7 unit commits for U0–U5 — U0 landed with its own fix —
-  1 fix, 1 drive-by, 4 docs). The ledger holds status, never SHAs.
+- Commits on `cycle/002-server`: 14 (7 unit commits for U0–U5 — U0 landed with its own fix —
+  2 fixes, 1 drive-by, 4 docs). The ledger holds status, never SHAs.
 - Plan patches mid-cycle: 2 — the published pool 170 → 168, and the corpus size estimate
   255 → 405 KB (`server/corpus.json` is 404 KB).
-- Verified at close: `make verify-server` green — 65 server tests, 25 contract tests against
+- Verified at close: `make verify-server` green — 72 server tests, 25 contract tests against
   the real service, and the api e2e; `make verify-app` green — unit 26, contract 21, e2e 49,
   axe 31 runs / 0 violations, Lighthouse LCP 1.80 s / CLS 0.000.
 - Not done here: the owner's walkthrough (PLAN §8) and the live deploy + `make verify`. The

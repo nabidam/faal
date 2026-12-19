@@ -208,7 +208,7 @@ api-setup:
 api-run:
 	FAAL_API_CORPUS=$(FAAL_API_CORPUS) FAAL_API_INFLIGHT=$(FAAL_API_INFLIGHT) \
 	FAAL_API_QUEUE_MS=$(FAAL_API_QUEUE_MS) \
-	uv run uvicorn server.app:app --host 127.0.0.1 --port $(API_PORT) --no-access-log
+	uv run uvicorn server.app:app --host 127.0.0.1 --port $(API_PORT) --no-access-log --no-proxy-headers
 
 api-install:
 	./scripts/install-api.sh

@@ -199,8 +199,15 @@ class ApiLocationTest(unittest.TestCase):
         self.assertIn("proxy_intercept_errors off;", self.api)
 
     def test_no_client_address_is_forwarded(self) -> None:
-        self.assertNotIn("proxy_set_header X-Forwarded-For", self.api)
+        # The header is explicitly emptied (nginx would otherwise forward a
+        # client-supplied one), and uvicorn runs --no-proxy-headers.
+        self.assertIn('proxy_set_header X-Forwarded-For "";', self.api)
         self.assertNotIn("proxy_set_header X-Real-IP", self.api)
+        self.assertNotIn("proxy_set_header X-Forwarded-For $remote_addr", self.config)
+
+    def test_the_draw_is_not_access_logged(self) -> None:
+        # R12: no stored client address and no `exclude` query.
+        self.assertIn("access_log off;", self.api)
 
 
 class ErrorBodyTest(unittest.TestCase):
@@ -238,6 +245,21 @@ class ErrorBodyTest(unittest.TestCase):
         self.assertIn("include snippets/faal.navidam.ir.headers.conf;", body)
         self.assertIn("default_type application/json;", body)
 
+    def test_unknown_api_paths_are_a_json_404(self) -> None:
+        # PLAN §5: outside /api/v1/ but under /api/ is JSON, never HTML.
+        fallback = block(self.config, "location ^~ /api/")
+        self.assertIn("default_type application/json;", fallback)
+        self.assertIn("add_header Cache-Control \"no-store\" always;", fallback)
+        payload = quoted_body(fallback)
+        self.assertEqual(payload["error"]["code"], "unavailable")
+
+    def test_the_api_trees_are_never_public(self) -> None:
+        # server/ and .venv/ sit at the web root after a deploy; the root
+        # location must never serve them.
+        for selector in ("location ^~ /server/", "location ^~ /.venv/",
+                         "location = /pyproject.toml", "location = /uv.lock"):
+            self.assertIn("deny all;", block(self.config, selector), selector)
+
     def test_the_non_api_404_page_is_unchanged(self) -> None:
         self.assertIn("error_page 404 /404.html;", self.config)
         self.assertNotIn("404 = @", self.config)
@@ -246,6 +268,34 @@ class ErrorBodyTest(unittest.TestCase):
         # The handlers return the same status they are reached for, so the loop
         # guard is nginx's own default; declaring it would hide a typo instead.
         self.assertNotIn("recursive_error_pages on;", self.config)
+
+
+class UnitFileTest(unittest.TestCase):
+    """The unit must actually boot: Environment= does not expand specifiers."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.unit = text(ROOT / "deploy" / "systemd" / "faal-api.service")
+
+    def test_environment_values_have_no_specifiers(self) -> None:
+        for line in self.unit.splitlines():
+            if line.startswith("Environment="):
+                self.assertNotIn("%", line, line)
+
+    def test_the_uv_cache_is_writable_under_the_sandbox(self) -> None:
+        # ProtectHome=read-only blocks ~/.cache/uv and ProtectSystem=strict makes
+        # /run read-only; the unit's private /tmp is the one writable cache.
+        self.assertIn("Environment=UV_CACHE_DIR=/tmp/uv-cache", self.unit)
+        self.assertIn("PrivateTmp=yes", self.unit)
+
+    def test_the_service_never_reads_forwarded_headers(self) -> None:
+        self.assertIn("--no-proxy-headers", self.unit)
+        self.assertIn("--no-access-log", self.unit)
+
+    def test_the_corpus_is_the_packages_own_default(self) -> None:
+        # No FAAL_API_CORPUS: server/app.py already defaults to server/corpus.json
+        # beside itself, and a %h path in Environment= would stay literal.
+        self.assertNotIn("FAAL_API_CORPUS=", self.unit)
 
 
 class PreviewParityTest(unittest.TestCase):

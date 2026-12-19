@@ -153,10 +153,12 @@ from the committed `uv.lock`. Read [CONVENTIONS.md](CONVENTIONS.md) and
 - **The order is fixed, and it is the script's job:** corpus check (`make server-corpus-check`,
   aborting when the committed corpus is stale) → build-mode guard (`/api/v1/draw` must be in
   `client/dist`) → api sync (`server/`, `pyproject.toml`, `uv.lock`) → `uv sync --frozen` →
-  `systemctl --user restart faal-api` → health poll (10 × 200 ms) → `client/dist/` →
-  `$DEST/app/` → the repo root → `$DEST/` → `make verify`. `set -euo pipefail`; a failed api
-  step, venv sync, restart or health poll aborts before the app sync, so a new app is never
-  published over a service that did not come back. Do not reorder the steps by hand.
+  `systemctl --user restart faal-api` (after proving the candidate imports) → health poll
+  (10 × 200 ms on loopback, then the public door) → `client/dist/` → `$DEST/app/` → the repo
+  root → `$DEST/` → `make verify`. `set -euo pipefail`; a failed api step, venv sync, import
+  proof, restart or health poll aborts before the app sync, so a new app is never published
+  over a service that did not come back. A failed loopback poll restores the previous
+  `server/` tree from `$DEST-prev` and restarts it. Do not reorder the steps by hand.
 - The deploy refuses a fixtures build — run `make app-build` (`PUBLIC_CORPUS=http`) first;
   `make app-build-fixtures` is the suites' build and must not be deployed. The api step needs
   no sudo, but it does need the unit installed once with `make api-install`; without it the
@@ -166,7 +168,9 @@ from the committed `uv.lock`. Read [CONVENTIONS.md](CONVENTIONS.md) and
   the site root) and `/app/`, `/server/`, `/.venv/`, `pyproject.toml`, `uv.lock` (all
   published or built by an earlier step). That sync runs `--delete-excluded`, so each of
   those also carries a `protect` rule: the protect rule, not the exclusion, is what stops it
-  from deleting the tree the earlier steps just published.
+  from deleting the tree the earlier steps just published. The vhost denies `/server/`,
+  `/.venv/`, `/pyproject.toml` and `/uv.lock` — they are at the web root but never public —
+  and `/api/v1/` keeps `access_log off`.
 - Anything not excluded becomes public at the site root. `data/`, `docs/`, `specs/`,
   `scripts/`, `review/`, `deploy/`, `.git/`, `.githooks/`, `.brana/`, `*.md` and `.env*` are excluded
   — keep it that way, and check any new directory against this rule before adding it.

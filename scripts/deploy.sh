@@ -22,8 +22,13 @@ HOST="${HOST:-nl}"
 DEST="${DEST:-/home/navid/projects/faal}"
 SITE_URL="${SITE_URL:-https://faal.navidam.ir/}"
 API_HEALTH="http://127.0.0.1:8091/api/v1/health"
+PUBLIC_HEALTH="${SITE_URL%/}/api/v1/health"
 HEALTH_TRIES=10
 HEALTH_SLEEP=0.2
+# The previous `server/` tree, kept beside $DEST (never under the web root) so a
+# failed boot or poll can put the old service back instead of leaving the draw
+# dead until a human notices.
+PREV="${DEST%/}-prev"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIST="$REPO_ROOT/client/dist"
@@ -93,7 +98,14 @@ fi
 
 # 1. The api. `server/` (the callable and the generated corpus), the project
 #    file and the lockfile — nothing else, and no data/ (the divan and the
-#    review sheets stay in the repo).
+#    review sheets stay in the repo). The previous tree is copied aside first,
+#    so a candidate that cannot boot is rolled back, not left half-deployed.
+echo "==> keeping the previous api in $HOST:$PREV"
+if [[ "$DRY_RUN" == "1" ]]; then
+  echo "==> would: copy $DEST/server -> $PREV on $HOST"
+else
+  ssh "$HOST" "rm -rf '$PREV'; if [ -d '$DEST/server' ]; then cp -a '$DEST/server' '$PREV'; fi"
+fi
 echo "==> syncing the api -> $HOST:$DEST"
 "${RSYNC[@]}" --delete --delete-excluded \
   --exclude='__pycache__/' \
@@ -101,16 +113,34 @@ echo "==> syncing the api -> $HOST:$DEST"
   "$REPO_ROOT/server/" "$HOST:$DEST/server/"
 "${RSYNC[@]}" "$REPO_ROOT/pyproject.toml" "$REPO_ROOT/uv.lock" "$HOST:$DEST/"
 
+restore_api() {
+  # Put the previous server tree back and restart it; best effort, then exit.
+  ssh "$HOST" "export XDG_RUNTIME_DIR=\"/run/user/\$(id -u)\"; \
+    if [ -d '$PREV' ]; then rm -rf '$DEST/server'; mv '$PREV' '$DEST/server'; \
+    systemctl --user restart faal-api || true; fi" || true
+}
+
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "==> would: (cd $DEST && uv sync --frozen) on $HOST"
+  echo "==> would: prove the candidate imports (uv run python -c 'import server.app')"
   echo "==> would: systemctl --user restart faal-api on $HOST"
   echo "==> would: poll $API_HEALTH ($HEALTH_TRIES x ${HEALTH_SLEEP}s)"
+  echo "==> would: poll the public door $PUBLIC_HEALTH (nginx must already proxy /api/)"
 else
   # Same lockfile, same venv pattern as `make api-setup`; --frozen never
   # resolves a new version. ~/.local/bin is where the host's uv lives and a
   # non-login ssh may not have it on PATH.
   echo "==> uv sync --frozen in $HOST:$DEST"
   ssh "$HOST" "export PATH=\"\$HOME/.local/bin:\$PATH\"; cd '$DEST' && uv sync --frozen"
+
+  # Prove the candidate before it replaces the running one: a corpus the loader
+  # refuses or a module that raises fails here, with the old service untouched.
+  echo "==> proving the candidate imports on $HOST"
+  if ! ssh "$HOST" "export PATH=\"\$HOME/.local/bin:\$PATH\"; cd '$DEST' && uv run --frozen python -c 'import server.app'"; then
+    echo "deploy: the new server tree cannot import; the running service was not restarted" >&2
+    restore_api
+    exit 1
+  fi
 
   echo "==> restarting faal-api on $HOST"
   # A non-login ssh may not have XDG_RUNTIME_DIR set; the user manager's bus
@@ -128,10 +158,23 @@ else
     done
     exit 1"; then
     echo "deploy: the api did not answer $API_HEALTH" >&2
-    echo "deploy: journalctl --user -u faal-api -n 50 on $HOST; nothing else was synced" >&2
+    echo "deploy: journalctl --user -u faal-api -n 50 on $HOST; restoring the previous api" >&2
+    restore_api
     exit 1
   fi
-  echo "==> api healthy"
+  echo "==> api healthy on loopback"
+
+  # The public door is the one a reader sees. A vhost that predates the /api/
+  # location answers HTML here — stop before the HTTP-adapter app is published
+  # against it (`make nginx` is the fix, and it needs sudo, so it is the
+  # operator's step).
+  echo "==> checking the public door $PUBLIC_HEALTH"
+  if ! curl -fsS --max-time 3 "$PUBLIC_HEALTH" >/dev/null 2>&1; then
+    echo "deploy: $PUBLIC_HEALTH did not answer JSON; the vhost does not proxy /api/ yet" >&2
+    echo "deploy: run 'make nginx' on $HOST, then deploy again" >&2
+    exit 1
+  fi
+  echo "==> public door healthy"
 fi
 
 # 2. The app. `client/dist` is its own tree and publishes to $DEST/app/ only.
@@ -181,9 +224,14 @@ echo "==> syncing $REPO_ROOT -> $HOST:$DEST"
   "$REPO_ROOT/" "$HOST:$DEST/"
 
 if [[ "$DRY_RUN" == "1" ]]; then
+  echo "==> would: remove the previous api $PREV on $HOST"
   echo "==> dry run: no transfer, no chmod, no restart, no verify"
   exit 0
 fi
+
+# The new api is healthy and the app/root syncs succeeded: the rollback copy is
+# no longer needed.
+ssh "$HOST" "rm -rf '$PREV'"
 
 # The nginx worker (www-data) must be able to traverse the home directory path.
 ssh "$HOST" "chmod o+x /home/navid 2>/dev/null || true"

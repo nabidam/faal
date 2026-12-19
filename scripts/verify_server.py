@@ -73,6 +73,7 @@ def main() -> int:
             "--port",
             str(port),
             "--no-access-log",
+            "--no-proxy-headers",
         ],
         cwd=ROOT,
         env=env,

@@ -38,12 +38,19 @@ What happens, in order (R11: availability before freshness):
    run), then the build-mode guard — `client/dist/index.html` must exist and some chunk must
    name `/api/v1/draw`. That string is only in the `PUBLIC_CORPUS=http` build; a fixtures
    build is refused here, so it can never be published.
-1. **The api.** `server/` → `$DEST/server/` (`--delete`, `__pycache__`/`*.pyc` excluded),
-   then `pyproject.toml` and `uv.lock` → `$DEST/`. On the host: `uv sync --frozen`, then
+1. **The api.** The current `server/` is copied to `$DEST-prev` first, then `server/` →
+   `$DEST/server/` (`--delete`, `__pycache__`/`*.pyc` excluded), then `pyproject.toml` and
+   `uv.lock` → `$DEST/`. On the host: `uv sync --frozen`, then
+   `uv run --frozen python -c 'import server.app'` proves the candidate (a refused corpus or
+   a module that raises aborts with the running service untouched), then
    `systemctl --user restart faal-api`. No sudo. The deploy refuses up front if the unit is
    not installed (the one-time `make api-install`).
-2. **The health poll.** 10 × 200 ms against `http://127.0.0.1:8091/api/v1/health`. A service
-   that did not come back aborts the run here, before any new app or root file is published.
+2. **The health polls.** 10 × 200 ms against `http://127.0.0.1:8091/api/v1/health`, then one
+   request to the public door (`https://faal.navidam.ir/api/v1/health`). A service that did
+   not come back, or a vhost that does not proxy `/api/` yet (run `make nginx`), aborts the
+   run here, before any new app or root file is published. On a failed loopback poll the
+   previous `server/` tree is restored from `$DEST-prev` and restarted; on success that copy
+   is removed after the root sync.
 3. **The app.** `rsync -az --delete client/dist/` → `$DEST/app/`. `--delete` drops the
    previous build's hashed assets.
 4. **The root page.** `rsync -az --delete --delete-excluded` of the public files only
@@ -59,6 +66,12 @@ What happens, in order (R11: availability before freshness):
    `noindex, nofollow`, `/app` 301, the app's CSS/JS and templates under the same CSP, a real
    404 for a missing `/app/_astro/…`), then the draw door: `/api/v1/health`, one draw shape
    with `no-store`, one `exclude` draw, and the bounded 26-request `429` trip plus recovery.
+
+The vhost is not served from the repo: after changing `deploy/nginx/` run `make nginx`
+(sudo) **before** `make deploy`, or the public-door poll stops the deploy. The vhost itself
+denies `/server/`, `/.venv/`, `/pyproject.toml` and `/uv.lock` (they sit at the web root but
+are never public), answers unknown `/api/` paths with the contract's JSON 404, and keeps
+`access_log off` on `/api/v1/` so no client address or `exclude` query is stored.
 
 Rollback: keep the previous release in git and re-run `make deploy` from that commit — a
 revert commit is the honest form, not a detached checkout. Rebuild first

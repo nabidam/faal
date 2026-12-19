@@ -22,18 +22,19 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=%h/projects/faal
 
-# The corpus is generated and committed (make server-corpus); the other two name
-# the in-flight cap and the queue deadline, both bounded in the process.
-Environment=FAAL_API_CORPUS=%h/projects/faal/server/corpus.json
+# The two knobs are plain integers (Environment= never expands specifiers, so
+# `%h`/`%t` here would stay literal and the unit would not boot). The corpus is
+# the package's own default — server/corpus.json beside server/app.py — so it
+# needs no variable at all.
 Environment=FAAL_API_INFLIGHT=8
 Environment=FAAL_API_QUEUE_MS=250
-# ProtectHome=read-only blocks ~/.cache/uv; `uv run --frozen` still needs a
-# writable cache, and %t is the unit's private runtime dir.
-Environment=UV_CACHE_DIR=%t/uv-cache
+# ProtectHome=read-only blocks ~/.cache/uv and ProtectSystem=strict makes /run
+# read-only, so `uv run --frozen` gets the unit's private /tmp for its cache.
+Environment=UV_CACHE_DIR=/tmp/uv-cache
 
 # --no-access-log: uvicorn's default access line carries the client address and
 # the full path with `exclude`; the journal must carry neither (R12).
-ExecStart=%h/.local/bin/uv run --frozen uvicorn server.app:app --host 127.0.0.1 --port 8091 --no-access-log
+ExecStart=%h/.local/bin/uv run --frozen uvicorn server.app:app --host 127.0.0.1 --port 8091 --no-access-log --no-proxy-headers
 
 Restart=always
 RestartSec=2
