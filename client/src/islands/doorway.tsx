@@ -31,11 +31,26 @@
 // gradient, no drifting glow. The only motion before the cinematic is the
 // press's own 180 ms transform, and it is off under reduced motion.
 //
-// What it deliberately does not own yet: the draw state machine, `exclude`, the
-// ritual flag and retry (U5), the share surface (U6/U7). Ugly is fine; fake is
-// not — the reading state prints one real fixture ghazal and its فال, and a
-// draw that violates the contract shuts the book instead of rendering half a
-// page.
+// U5 adds the draw state machine (PLAN § 3, R5/R6/R7/R12/R22):
+//
+// - **one draw at a time** — every request owns an `AbortController`; a newer
+//   request aborts the older one and unmount aborts whatever is still in flight.
+//   An abort is not an error: the island drops it silently, because the reader
+//   asked for the newer draw.
+// - **in place** — «فال دوباره» sends the displayed `number` as `exclude` and
+//   replaces the record; the ritual flag is a page-life ref (never storage), so
+//   no clip is replayed, the reveal stays `settled`, the field resets to its top
+//   and the URL never changes.
+// - **calm failure** — `unavailable` and `rate_limited` retry once automatically
+//   after `Retry-After` (default 1.5 s); `no_ghazal` is manual only. Then one
+//   Persian sentence for the code and «تلاش دوباره» — inline on the page, or on
+//   the still-shut book. The surface exposes `data-retry` (automatic retries
+//   performed) and `data-retry-wait` (the milliseconds honoured), which is how
+//   the e2e sees the sleep without a clock in the component.
+// - **the contract gate** — every record, from any adapter or from the test
+//   seam, passes `assertDrawResponse` before it can reach the page.
+//
+// Still not owned here: the share surface (U6/U7).
 //
 // Media derivatives are committed artifacts, never built at runtime; the exact
 // encode commands are recorded in CONVENTIONS.md § Media.
@@ -53,7 +68,13 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { fixturesCorpus } from '../corpus/fixtures';
-import { CorpusError, type Couplet, type DrawResponse } from '../corpus/types';
+import {
+  CorpusError,
+  type CorpusErrorCode,
+  type Couplet,
+  type DrawResponse,
+} from '../corpus/types';
+import { assertDrawResponse } from '../corpus/validate';
 
 type Phase = 'idle' | 'loading' | 'clip1' | 'clip2' | 'reading';
 
@@ -106,6 +127,72 @@ const SOURCE_LABELS: Record<DrawResponse['faal']['source'], string> = {
   authored: 'نگارش تازه',
 };
 
+/** The plan's default when the wire sent no usable `Retry-After` (1.5 s). */
+const DEFAULT_RETRY_MS = 1_500;
+
+/**
+ * One sentence per canonical code (CONVENTIONS.md § Error style): cause and
+ * recovery in the reader's own language. The adapter's `message` is diagnostic
+ * and never rendered, and no code or English ever reaches the DOM.
+ */
+const FAILURE_TEXT: Record<CorpusErrorCode, string> = {
+  no_ghazal: 'فال تازه‌ای نیامد. دوباره بکوشید.',
+  rate_limited: 'درخواست‌ها پشت سر هم رسیدند. اندکی بعد دوباره بکوشید.',
+  unavailable: 'فال نیامد. دوباره بکوشید.',
+  contract: 'فال این بار درست نیامد. دوباره بکوشید.',
+};
+
+/** Never swallow a rejection: anything unrecognised is the unavailable path. */
+function failureCode(reason: unknown): CorpusErrorCode {
+  return reason instanceof CorpusError ? reason.code : 'unavailable';
+}
+
+/** A sleep the abort can cut short, so a stale retry never outlives its draw. */
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) {
+    return Promise.reject(new CorpusError('no_ghazal', 'the retry was aborted'));
+  }
+  return new Promise<void>((resolve, reject) => {
+    const cancel = () => {
+      window.clearTimeout(timer);
+      reject(new CorpusError('no_ghazal', 'the retry was aborted'));
+    };
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', cancel);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', cancel, { once: true });
+  });
+}
+
+/**
+ * One draw, with the plan's retry policy: `unavailable` and `rate_limited` are
+ * retried **once** after `Retry-After` (or 1.5 s); `no_ghazal` and `contract`
+ * go straight back to the UI. The retry's wait is reported through `onRetry`
+ * so the surface can publish `data-retry-wait` — the sleep is observable in
+ * the e2e without the component owning a clock.
+ */
+async function requestDraw(
+  exclude: number | undefined,
+  signal: AbortSignal,
+  onRetry: (waitMs: number) => void,
+): Promise<DrawResponse> {
+  try {
+    return await fixturesCorpus.draw({ exclude, signal });
+  } catch (reason) {
+    const failure =
+      reason instanceof CorpusError ? reason : new CorpusError('unavailable', 'the draw failed');
+    const retryable = failure.code === 'unavailable' || failure.code === 'rate_limited';
+    if (!retryable || signal.aborted) throw failure;
+
+    const waitMs = failure.retryAfterMs ?? DEFAULT_RETRY_MS;
+    onRetry(waitMs);
+    await sleep(waitMs, signal);
+    // Exactly one automatic retry: a second failure is the UI's to narrate.
+    return await fixturesCorpus.draw({ exclude, signal });
+  }
+}
+
 export default function Doorway({ base }: { base: string }) {
   const media: Media = {
     poster: `${base}assets/media/book-poster.jpg`,
@@ -117,7 +204,13 @@ export default function Doorway({ base }: { base: string }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [armed, setArmed] = useState(false);
   const [draw, setDraw] = useState<DrawResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [failure, setFailure] = useState<CorpusErrorCode | null>(null);
+  // `data-retry` / `data-retry-wait`: how many automatic retries the current
+  // request has made, and the wait it honoured. A documented test surface, not
+  // storage — a reload forgets both (R7).
+  const [retries, setRetries] = useState(0);
+  const [retryWait, setRetryWait] = useState(0);
 
   const firstRef = useRef<HTMLVideoElement | null>(null);
   const secondRef = useRef<HTMLVideoElement | null>(null);
@@ -126,13 +219,36 @@ export default function Doorway({ base }: { base: string }) {
   // «رد کردن» during the loading state arrives before the draw has resolved;
   // the flag is what stops that draw from resurrecting the cinematic.
   const skippedRef = useRef(false);
+  // R5 — the ritual runs once per page life. A ref, so a reload forgets it and
+  // nothing is written anywhere; a redraw never consults it for playback
+  // because a redraw never enters `begin` at all.
+  const ritualDoneRef = useRef(false);
+  // One controller per request: a newer request aborts the older, and unmount
+  // aborts whatever is left.
+  const controllerRef = useRef<AbortController | null>(null);
+
+  /** The retry policy's own log, published on the surface for the e2e. */
+  const noteRetry = useCallback((waitMs: number) => {
+    setRetries((count) => count + 1);
+    setRetryWait(waitMs);
+  }, []);
+
+  const enterReadingState = useCallback(() => {
+    ritualDoneRef.current = true;
+    setPhase('reading');
+  }, []);
 
   const begin = useCallback(async () => {
-    if (startedRef.current) return;
+    // A second attempt while the ritual is already behind us is not a story we
+    // tell again: the page is the surface from here on (R5).
+    if (startedRef.current || ritualDoneRef.current) return;
     startedRef.current = true;
     skippedRef.current = false;
     setArmed(false);
-    setError(null);
+    setFailure(null);
+    setRetries(0);
+    setRetryWait(0);
+    setDrawing(true);
 
     // 400 ms is measured from the tap, whatever the draw costs.
     const requestedAt = Date.now();
@@ -148,29 +264,36 @@ export default function Doorway({ base }: { base: string }) {
     // reduced motion there is no such state and no clip at all (R4).
     if (!reduced) setPhase('loading');
 
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
     let response: DrawResponse;
     try {
-      response = await fixturesCorpus.draw();
-    } catch (reason) {
-      // A contract violation (or any other failure) leaves the book shut.
-      // Codes are canonical; this sentence is the whole UI-facing message.
-      const code = reason instanceof CorpusError ? reason.code : 'unavailable';
-      setError(
-        code === 'contract'
-          ? 'فال این بار درست نیامد. دوباره بکوشید.'
-          : 'فال نیامد. دوباره بکوشید.',
+      response = assertDrawResponse(
+        await requestDraw(undefined, controller.signal, noteRetry),
       );
+    } catch (reason) {
+      // Any failure — a canonical code, a contract violation, an unrecognised
+      // rejection — leaves the book shut with one sentence and one way back.
+      if (controller.signal.aborted) return;
+      setFailure(failureCode(reason));
       startedRef.current = false;
       skippedRef.current = false;
       setPhase('idle');
       return;
+    } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        setDrawing(false);
+      }
     }
 
     // The draw lands at once; the page can be entered from here the moment the
     // reader skips, and the loading state is only what is left of the 400 ms.
     setDraw(response);
     if (reduced || skippedRef.current) {
-      setPhase('reading');
+      enterReadingState();
       return;
     }
 
@@ -180,17 +303,70 @@ export default function Doorway({ base }: { base: string }) {
     }
     if (skippedRef.current) return;
     setPhase('clip1');
-  }, [media.still]);
+  }, [media.still, noteRetry, enterReadingState]);
 
-  const enter = useCallback(() => setPhase('reading'), []);
+  /**
+   * One redraw, in place. The displayed `number` is the exclusion, the ritual
+   * is not touched, and the same controller rule applies: asking again while a
+   * draw is in flight aborts that draw and starts this one.
+   */
+  const run = useCallback(
+    async (exclude: number) => {
+      setFailure(null);
+      setRetries(0);
+      setRetryWait(0);
+      setDrawing(true);
+
+      controllerRef.current?.abort();
+      const controller = new AbortController();
+      controllerRef.current = controller;
+
+      try {
+        const response = assertDrawResponse(
+          await requestDraw(exclude, controller.signal, noteRetry),
+        );
+        if (controller.signal.aborted) return;
+        // A new object is the Page's cue to reset the field and its hint; the
+        // reveal is already `settled` and is not re-entered (R19).
+        setDraw(response);
+      } catch (reason) {
+        // A stale request's failure belongs to a draw the reader already
+        // replaced: drop it, and never announce an abort as an error.
+        if (controller.signal.aborted) return;
+        setFailure(failureCode(reason));
+      } finally {
+        if (controllerRef.current === controller) {
+          controllerRef.current = null;
+          setDrawing(false);
+        }
+      }
+    },
+    [noteRetry],
+  );
+
+  const redraw = useCallback(() => {
+    if (!draw) return;
+    void run(draw.ghazal.number);
+  }, [draw, run]);
+
+  const retryFromDoorway = useCallback(() => {
+    startedRef.current = false;
+    void begin();
+  }, [begin]);
+
+  const enter = enterReadingState;
 
   const skip = useCallback(() => {
     skippedRef.current = true;
     // The draw is a microtask away and `begin` has already stored it, so a skip
     // during the 400 ms is the page at once; if it ever arrives first, the
     // island holds the night ground rather than flashing the shut book again.
-    setPhase('reading');
-  }, []);
+    enterReadingState();
+  }, [enterReadingState]);
+
+  // Unmount aborts the draw in flight: nothing may resolve into a tree that is
+  // gone, and nothing may be left retrying in the background.
+  useEffect(() => () => controllerRef.current?.abort(), []);
 
   // `play()` returns a promise; a refusal (a blocked autoplay, a decode error)
   // is not an error state — it is the reading state (Screen B).
@@ -219,7 +395,18 @@ export default function Doorway({ base }: { base: string }) {
   }, []);
 
   if (phase === 'reading' && draw) {
-    return <Page draw={draw} media={media} />;
+    return (
+      <Page
+        draw={draw}
+        media={media}
+        drawing={drawing}
+        failure={failure}
+        retries={retries}
+        retryWait={retryWait}
+        onRedraw={redraw}
+        onRetry={redraw}
+      />
+    );
   }
 
   // While the book is still shut the doorway is the surface; from clip one on,
@@ -262,10 +449,15 @@ export default function Doorway({ base }: { base: string }) {
           کتاب گشوده می‌شود…
         </p>
       ) : null}
-      {error ? (
-        <p className="doorway__error" role="alert">
-          {error}
-        </p>
+      {failure ? (
+        <div className="doorway__failure">
+          <p className="doorway__error" role="alert">
+            {FAILURE_TEXT[failure]}
+          </p>
+          <button type="button" className="doorway__retry" onClick={retryFromDoorway}>
+            تلاش دوباره
+          </button>
+        </div>
       ) : null}
     </main>
   );
@@ -273,7 +465,7 @@ export default function Doorway({ base }: { base: string }) {
   const cinematic = phase === 'loading' || phase === 'clip1' || phase === 'clip2';
 
   return (
-    <div className="app" data-phase={phase}>
+    <div className="app" data-phase={phase} data-retry={retries} data-retry-wait={retryWait}>
       {phase === 'idle' || loading ? doorway : null}
       {cinematic ? (
         <section className="cinematic" data-engaged={loading ? 'false' : 'true'} aria-label="گشودن کتاب">
@@ -344,14 +536,30 @@ export default function Doorway({ base }: { base: string }) {
  * animates from entry, never from the gate. When the still has decoded and the
  * poetry's faces are loaded, one state advance starts the CSS stagger; the
  * surface reports that as `data-reveal="revealing"` and settles when the last
- * animation ends. Nothing about a re-render, a resize, a focus change or (U5) a
+ * animation ends. Nothing about a re-render, a resize, a focus change or a
  * redraw re-enters that path: a ref guards the gate for this mount, and CSS
  * only animates in `preparing`/`revealing`.
  *
- * The two controls are in the flow, focusable, and deliberately unwired: U5
- * owns the draw and U6 the share sheet.
+ * The two controls are in the flow. «فال دوباره» is U5's and runs `onRedraw`;
+ * «ساخت تصویر» is still U6's — named and focusable, deliberately without a
+ * handler, so it promises nothing it cannot do. While a draw is in flight both
+ * carry `aria-disabled` (rather than `disabled`, which would blur the control
+ * the reader just pressed and drop their focus mid-flow). The error sentence
+ * and «تلاش دوباره» join the same flow, below the controls, so the page keeps
+ * its content and never becomes a skeleton (Screen C `drawing` / `error`).
  */
-function Page({ draw, media }: { draw: DrawResponse; media: Media }) {
+interface PageProps {
+  draw: DrawResponse;
+  media: Media;
+  drawing: boolean;
+  failure: CorpusErrorCode | null;
+  retries: number;
+  retryWait: number;
+  onRedraw: () => void;
+  onRetry: () => void;
+}
+
+function Page({ draw, media, drawing, failure, retries, retryWait, onRedraw, onRetry }: PageProps) {
   const { ghazal, faal } = draw;
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const stillRef = useRef<HTMLImageElement | null>(null);
@@ -450,17 +658,29 @@ function Page({ draw, media }: { draw: DrawResponse; media: Media }) {
   }, [measure, draw]);
 
   // One passive listener, removed with the hint: the hint is shown once per
-  // reading and never comes back.
+  // reading and never comes back. The draw's own reset writes `scrollTop = 0`
+  // and emits a scroll event; that is not the reader, so only a move away from
+  // the top counts — otherwise every redraw would silently swallow the hint its
+  // own reset produced.
   useEffect(() => {
     const field = fieldRef.current;
     if (!field || !overflow || hinted) return;
-    const onScroll = () => setHinted(true);
+    const onScroll = () => {
+      if (field.scrollTop === 0) return;
+      setHinted(true);
+    };
     field.addEventListener('scroll', onScroll, { passive: true });
     return () => field.removeEventListener('scroll', onScroll);
   }, [overflow, hinted]);
 
   return (
-    <div className="app" data-phase="reading">
+    <div
+      className="app"
+      data-phase="reading"
+      data-drawing={drawing ? 'true' : 'false'}
+      data-retry={retries}
+      data-retry-wait={retryWait}
+    >
       <main className="reading" data-reveal={reveal} ref={surfaceRef}>
         <article className="page">
           <img
@@ -477,6 +697,7 @@ function Page({ draw, media }: { draw: DrawResponse; media: Media }) {
             className="page__field"
             role="region"
             aria-label="غزل"
+            aria-busy={drawing ? 'true' : 'false'}
             tabIndex={0}
             data-overflow={overflow ? 'true' : 'false'}
           >
@@ -513,13 +734,38 @@ function Page({ draw, media }: { draw: DrawResponse; media: Media }) {
                   </span>
                 </p>
                 <div className="page__controls">
-                  <button type="button" className="page__control">
+                  <button
+                    type="button"
+                    className="page__control"
+                    aria-disabled={drawing ? 'true' : undefined}
+                    onClick={onRedraw}
+                  >
                     فال دوباره
                   </button>
-                  <button type="button" className="page__control page__control--primary">
+                  <button
+                    type="button"
+                    className="page__control page__control--primary"
+                    aria-disabled={drawing ? 'true' : undefined}
+                  >
                     ساخت تصویر
                   </button>
                 </div>
+                {/* Screen C `error`: the content above is kept, the sentence and
+                    the way back sit at the end of the same flow. */}
+                {failure ? (
+                  <div className="page__failure">
+                    <p className="page__error" role="alert">
+                      {FAILURE_TEXT[failure]}
+                    </p>
+                    <button
+                      type="button"
+                      className="page__control page__control--retry"
+                      onClick={onRetry}
+                    >
+                      تلاش دوباره
+                    </button>
+                  </div>
+                ) : null}
               </footer>
             </div>
           </div>

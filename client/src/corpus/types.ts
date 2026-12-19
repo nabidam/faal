@@ -47,16 +47,33 @@ export interface DrawResponse {
 
 export type CorpusErrorCode = 'no_ghazal' | 'rate_limited' | 'unavailable' | 'contract';
 
+export interface CorpusErrorOptions {
+  /**
+   * How long an automatic retry should wait, in milliseconds. The HTTP adapter
+   * (U8) converts the wire's `Retry-After` seconds into this; when it is
+   * absent the state machine waits its own 1.5 s default.
+   */
+  retryAfterMs?: number;
+}
+
 export class CorpusError extends Error {
   readonly code: CorpusErrorCode;
+  readonly retryAfterMs?: number;
 
-  constructor(code: CorpusErrorCode, detail: string) {
+  constructor(code: CorpusErrorCode, detail: string, options: CorpusErrorOptions = {}) {
     super(detail);
     this.name = 'CorpusError';
     this.code = code;
+    this.retryAfterMs = options.retryAfterMs;
   }
 }
 
+export interface DrawOptions {
+  /** The number «فال دوباره» must not return; sent as `?exclude=`. */
+  exclude?: number;
+  signal?: AbortSignal;
+}
+
 export interface Corpus {
-  draw(signal?: AbortSignal): Promise<DrawResponse>;
+  draw(options?: DrawOptions): Promise<DrawResponse>;
 }

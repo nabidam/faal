@@ -107,6 +107,34 @@
   font-weight: 300;
 }
 
+/* Screen A `error`: one sentence and one way back, on the still-shut book
+   (PLAN § 4; CONVENTIONS.md § Error style). No panel, no fill — the night
+   ground and the book are the surface. */
+.doorway__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.doorway__retry {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 1.2rem;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.doorway__retry:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
 /* --- cinematic ---------------------------------------------------------- */
 
 .cinematic {
@@ -410,6 +438,38 @@
 .page__control:focus-visible {
   outline: 2px solid var(--gold-paper);
   outline-offset: 3px;
+}
+
+/* Screen C `drawing`: both controls say they are not taking a press, without
+   `disabled` — a real `disabled` blurs the control the reader just pressed and
+   drops focus mid-flow, and the state machine wants a second press to be able
+   to supersede the draw in flight. Colour only; nothing moves. */
+.page__control[aria-disabled='true'] {
+  border-block-end-color: var(--rule-paper);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+/* Screen C `error`, inline at the end of the flow: the page keeps its content,
+   the sentence keeps its one recovery control. */
+.page__failure {
+  margin-block-start: 1em;
+}
+
+.page__error {
+  margin: 0;
+  max-inline-size: 28ch;
+  color: var(--ink-brown);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+}
+
+.page__control--retry {
+  margin-block-start: 0.5em;
+  border-block-end-color: var(--gold-paper);
+  color: var(--gold-paper);
 }
 
 /* One quiet hint, `aria-hidden`, removed on the first scroll and never

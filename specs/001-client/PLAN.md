@@ -158,8 +158,14 @@ An 8 s timeout maps to `unavailable`. A contract violation — wrong or missing 
 Adapter seam, stated once:
 
 ```ts
+export interface DrawOptions {
+  /** The number «فال دوباره» must not return; sent as `?exclude=`. */
+  exclude?: number;
+  signal?: AbortSignal;
+}
+
 export interface Corpus {
-  draw(signal?: AbortSignal): Promise<DrawResponse>;
+  draw(options?: DrawOptions): Promise<DrawResponse>;
 }
 ```
 

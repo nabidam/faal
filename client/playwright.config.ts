@@ -17,6 +17,10 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: './test',
+  // The e2e journeys are `*.spec.ts`; the Vitest unit/contract suites are
+  // `*.test.ts` under `test/unit`. Playwright's default pattern would collect
+  // both, and the unit files are not browser scripts.
+  testMatch: '**/*.spec.ts',
   fullyParallel: false,
   workers: 1,
   timeout: 90_000,

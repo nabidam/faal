@@ -6,108 +6,44 @@
 // records and deliberately URL-less — there is no per-ghazal address to share
 // or to crawl (R7, R14).
 //
-// What this file owns at U1: the contract checks the plan treats as hard
-// failures (PLAN § 4). Wrong or missing `schema`, empty `couplets`, missing
-// `faal.text`, or `faal.reviewed` absent / not ISO aborts the draw with
-// `code: 'contract'` instead of painting a partial page. The retry policy and
-// `exclude` belong to the state machine in U5; `http.ts` (U8) reuses
-// `assertDrawResponse` so both adapters are held to one reading of the
-// contract.
+// The contract checks the plan treats as hard failures live in `validate.ts`
+// (shared with `http.ts` in U8). Wrong or missing `schema`, empty `couplets`,
+// missing `faal.text`, or `faal.reviewed` absent / not ISO aborts the draw with
+// `code: 'contract'` instead of painting a partial page.
+//
+// `exclude` (R5) is the seam «فال دوباره» uses: the pool is filtered before the
+// uniform pick, so the same number can never come back and the draw stays
+// uniform over the remaining records. If the filter leaves nothing (a corpus of
+// one, asked to exclude it) that is `no_ghazal`, not a repeat.
+//
+// `signal` is honoured at entry and after the pick: a draw aborted before it has
+// a result rejects with `CorpusError('no_ghazal')`. The island drops that
+// rejection on the floor — its `AbortController` says the reader asked for a
+// newer draw, so the abort is not an error state and nothing is announced.
+//
+// --- test seam -----------------------------------------------------------
+// `window.__faalDraw` is a documented e2e seam, installed by an init script
+// before hydration (see client/test/draw.spec.ts). It lets a test force the
+// paths a fixture corpus cannot produce — a rejection, a contract violation, a
+// slow draw — without a second adapter or a URL flag. The seam answers with:
+//
+//   { ok: payload }                    → validated exactly like a real record
+//   { fail: code, retryAfterMs? }      → become a real `CorpusError`
+//   undefined                          → fall through to the real fixtures draw
+//
+// A visitor with devtools could equally replace `fetch`; the seam adds no
+// capability the boundary did not already expose, and it is read at draw time
+// and never stored.
 
 import snapshot from '../fixtures/corpus.json';
 import {
   CorpusError,
   type Corpus,
-  type Couplet,
+  type CorpusErrorCode,
+  type DrawOptions,
   type DrawResponse,
-  type Faal,
-  type FaalSource,
-  type Ghazal,
 } from './types';
-
-const SCHEMA = 1;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const SOURCES: readonly FaalSource[] = ['recovered', 'authored'];
-
-function violation(detail: string): never {
-  throw new CorpusError('contract', detail);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function nonEmptyString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.trim() === '') violation(`${field} is missing`);
-  return value;
-}
-
-function isIsoDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
-  // The shape alone accepts a 13th month; a real calendar date does not.
-  return !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-}
-
-function coupletsOf(value: unknown): Couplet[] {
-  if (!Array.isArray(value) || value.length === 0) violation('ghazal.couplets is empty');
-  return value.map((entry) => {
-    if (!isRecord(entry)) violation('ghazal.couplets holds a non-object');
-    return {
-      first: nonEmptyString(entry.first, 'couplet.first'),
-      second: nonEmptyString(entry.second, 'couplet.second'),
-    };
-  });
-}
-
-function ghazalOf(value: unknown): Ghazal {
-  if (!isRecord(value)) violation('ghazal is missing');
-  if (typeof value.number !== 'number' || !Number.isInteger(value.number) || value.number <= 0) {
-    violation('ghazal.number is not a positive integer');
-  }
-  if (value.title !== null && typeof value.title !== 'string') {
-    violation('ghazal.title must be a string or null');
-  }
-  const metre = nonEmptyString(value.metre, 'ghazal.metre');
-  const attribution = value.attribution;
-  if (!isRecord(attribution)) violation('ghazal.attribution is missing');
-  return {
-    number: value.number,
-    title: value.title,
-    metre,
-    couplets: coupletsOf(value.couplets),
-    attribution: {
-      edition: nonEmptyString(attribution.edition, 'attribution.edition'),
-      url: nonEmptyString(attribution.url, 'attribution.url'),
-    },
-  };
-}
-
-function faalOf(value: unknown): Faal {
-  if (!isRecord(value)) violation('faal is missing');
-  const source = value.source;
-  if (!SOURCES.includes(source as FaalSource)) violation('faal.source is not recovered|authored');
-  if (!isIsoDate(value.reviewed)) violation('faal.reviewed is absent or not an ISO date');
-  return {
-    text: nonEmptyString(value.text, 'faal.text'),
-    source: source as FaalSource,
-    reviewed: value.reviewed,
-  };
-}
-
-/**
- * Read one payload as a `DrawResponse`, or abort with `code: 'contract'`.
- * Anything the page would otherwise have to guess at fails here.
- */
-export function assertDrawResponse(value: unknown): DrawResponse {
-  if (!isRecord(value)) violation('draw payload is not an object');
-  if (value.schema !== SCHEMA) violation(`schema is ${String(value.schema)}, expected ${SCHEMA}`);
-  return {
-    schema: SCHEMA,
-    corpus: nonEmptyString(value.corpus, 'corpus'),
-    ghazal: ghazalOf(value.ghazal),
-    faal: faalOf(value.faal),
-  };
-}
+import { assertDrawResponse, isRecord } from './validate';
 
 interface FixtureFile {
   schema: unknown;
@@ -117,27 +53,114 @@ interface FixtureFile {
 
 const file = snapshot as FixtureFile;
 
+const CODES: readonly CorpusErrorCode[] = ['no_ghazal', 'rate_limited', 'unavailable', 'contract'];
+
+/** What the seam may answer; `undefined` means "use the real snapshot". */
+export type DrawSeamReply =
+  | { ok: unknown }
+  | { fail: CorpusErrorCode; retryAfterMs?: number }
+  | undefined;
+
+export type DrawSeam = (options: DrawOptions) => DrawSeamReply | Promise<DrawSeamReply>;
+
 function records(): Record<string, unknown>[] {
-  if (!Array.isArray(file.records)) violation('fixtures hold no records');
+  if (!Array.isArray(file.records)) {
+    throw new CorpusError('contract', 'fixtures hold no records');
+  }
   if (file.records.length === 0) {
     throw new CorpusError('no_ghazal', 'no fixture record to draw from');
   }
   return file.records.map((entry) => {
-    if (!isRecord(entry)) violation('a fixture record is not an object');
+    if (!isRecord(entry)) {
+      throw new CorpusError('contract', 'a fixture record is not an object');
+    }
     return entry;
   });
 }
 
+function aborted(): never {
+  throw new CorpusError('no_ghazal', 'the draw was aborted before a result');
+}
+
+/** The record's number, read defensively so a malformed record cannot throw
+ *  here — it fails in the validator with the right code instead. */
+function numberOf(record: Record<string, unknown>): unknown {
+  return isRecord(record.ghazal) ? record.ghazal.number : undefined;
+}
+
+function seam(): DrawSeam | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const candidate = (window as Window & { __faalDraw?: unknown }).__faalDraw;
+  return typeof candidate === 'function' ? (candidate as DrawSeam) : undefined;
+}
+
+function failReply(reply: Record<string, unknown>): never {
+  const code = reply.fail;
+  if (!CODES.includes(code as CorpusErrorCode)) {
+    throw new CorpusError('contract', 'the test seam injected an unknown code');
+  }
+  throw new CorpusError(code as CorpusErrorCode, 'injected by the test seam', {
+    retryAfterMs: typeof reply.retryAfterMs === 'number' ? reply.retryAfterMs : undefined,
+  });
+}
+
+/** Settle with the seam's answer, or reject as soon as the caller aborts. */
+function raced<T>(value: T | Promise<T>, signal?: AbortSignal): Promise<T> {
+  const promise = Promise.resolve(value);
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new CorpusError('no_ghazal', 'aborted'));
+  return new Promise<T>((resolve, reject) => {
+    const cancel = () => reject(new CorpusError('no_ghazal', 'the draw was aborted before a result'));
+    signal.addEventListener('abort', cancel, { once: true });
+    promise.then(
+      (result) => {
+        signal.removeEventListener('abort', cancel);
+        resolve(result);
+      },
+      (reason: unknown) => {
+        signal.removeEventListener('abort', cancel);
+        reject(reason);
+      },
+    );
+  });
+}
+
 export const fixturesCorpus: Corpus = {
-  async draw(signal?: AbortSignal): Promise<DrawResponse> {
-    signal?.throwIfAborted();
+  async draw(options: DrawOptions = {}): Promise<DrawResponse> {
+    const { exclude, signal } = options;
+    if (signal?.aborted) aborted();
+
+    const injected = seam();
+    if (injected) {
+      const reply = await raced(injected(options), signal);
+      if (signal?.aborted) aborted();
+      if (reply !== undefined) {
+        if (!isRecord(reply)) {
+          throw new CorpusError('contract', 'the test seam replied with no envelope');
+        }
+        if ('fail' in reply) failReply(reply);
+        return assertDrawResponse(reply.ok);
+      }
+    }
+
     const pool = records();
-    const picked = pool[Math.floor(Math.random() * pool.length)];
-    return assertDrawResponse({
+    const candidates =
+      exclude === undefined ? pool : pool.filter((record) => numberOf(record) !== exclude);
+    if (candidates.length === 0) {
+      throw new CorpusError('no_ghazal', 'every record is excluded');
+    }
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    const response = assertDrawResponse({
       schema: file.schema,
       corpus: file.corpus,
       ghazal: picked.ghazal,
       faal: picked.faal,
     });
+
+    // One turn of the event loop, so an abort issued by a caller that aborted
+    // synchronously after asking for the draw is still honoured.
+    await Promise.resolve();
+    if (signal?.aborted) aborted();
+    return response;
   },
 };
