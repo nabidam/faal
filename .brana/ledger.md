@@ -39,3 +39,11 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
   Lighthouse LCP 1.80 s / CLS 0.000, unit 24, contract 21, e2e 45, axe 29 runs / 0 violations.
 - Not done here: the owner's walkthrough (PLAN §8) and the deploy (`make deploy` + `make nginx`);
   `/app/` is a live 404 until then, and `make verify` fails on it by design.
+
+# Ledger — 002-server
+
+Plan: `specs/002-server/PLAN.md`. Branch: `cycle/002-server`.
+Rows are terminal only in commits; the in-progress row is uncommitted controller state.
+
+| Unit | Outcome | Status | Date |
+| --- | --- | --- | --- |
