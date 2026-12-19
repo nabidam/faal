@@ -541,12 +541,14 @@ export default function Doorway({ base }: { base: string }) {
  * only animates in `preparing`/`revealing`.
  *
  * The two controls are in the flow. «فال دوباره» is U5's and runs `onRedraw`;
- * «ساخت تصویر» is still U6's — named and focusable, deliberately without a
- * handler, so it promises nothing it cannot do. While a draw is in flight both
- * carry `aria-disabled` (rather than `disabled`, which would blur the control
- * the reader just pressed and drop their focus mid-flow). The error sentence
- * and «تلاش دوباره» join the same flow, below the controls, so the page keeps
- * its content and never becomes a skeleton (Screen C `drawing` / `error`).
+ * «ساخت تصویر» is U7's — named and focusable, deliberately without a handler,
+ * so it promises nothing it cannot do (the composer U6 shipped behind
+ * `window.__faalShare` is what that sheet will call). While a draw is in flight
+ * both carry `aria-disabled` (rather than `disabled`, which would blur the
+ * control the reader just pressed and drop their focus mid-flow). The error
+ * sentence and «تلاش دوباره» join the same flow, below the controls, so the
+ * page keeps its content and never becomes a skeleton (Screen C `drawing` /
+ * `error`).
  */
 interface PageProps {
   draw: DrawResponse;

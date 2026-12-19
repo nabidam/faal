@@ -200,8 +200,8 @@ with no code change. Asset request recorded, not blocking. Masters move to
 `client/media-src/` (never deployed); ship `assets/media/{first,second}.mp4` (H.264, 720×1280,
 CRF 26, `faststart`, audio stripped), `book-poster.jpg`, `page-still.jpg`, ≤ 1.2 MB per clip.
 
-**Share templates** are runtime files at `client/public/app/templates/`, served as
-`/app/templates/` — not build inputs.
+**Share templates** are runtime files under `client/public/templates/` (Astro copies `public/` to
+the app root, so they land at `/app/templates/`), not build inputs.
 
 **Deploy.** Exactly one thing publishes the app: a second rsync of `client/dist/` →
 `$DEST/app/`. The root sync gains `--exclude='/client/'` and `--exclude='/app/'`, because it runs
