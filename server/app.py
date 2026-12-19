@@ -8,13 +8,21 @@ Two routes, both `GET`, both `application/json` + `Cache-Control: no-store`:
 Everything else is a contract-shaped JSON 404. The service never logs a request,
 never reads the client address, sets no cookie, writes no file and keeps no draw
 history (R12); the draw is one uniform index into the corpus already in memory.
+
+The process also bounds its own concurrency (R7): at most `FAAL_API_INFLIGHT`
+draws run at once, and a request that cannot enter within `FAAL_API_QUEUE_MS`
+is answered `503 {"error":{"code":"unavailable",…}}` instead of being queued
+behind a flood. Both values are read once at import; the guard holds a slot
+across one `await`, never across a thread, so the loop is never blocked.
 """
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import json
 import os
+from collections import deque
 from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import parse_qs
@@ -78,6 +86,93 @@ except CorpusError as exc:
     raise SystemExit(f"faal-api: {exc}") from exc
 
 
+@dataclasses.dataclass(slots=True)
+class _Waiter:
+    """One queued draw: its event loop and the future its slot arrives in."""
+
+    loop: asyncio.AbstractEventLoop
+    future: asyncio.Future[None]
+
+
+class InFlightGuard:
+    """At most `limit` draws at once; a short queue, then a calm refusal (R7).
+
+    A draw is one in-memory pick, so the cap is about a flood, not about work:
+    past `limit` a request waits up to `queue_ms` for a departing draw to hand
+    its slot over, and is answered `503 unavailable` when that deadline passes.
+    The deadline is what keeps the wait bounded — nothing is queued forever and
+    no socket is held behind a burst.
+
+    The counter needs no lock: uvicorn runs one event loop, so `acquire` and
+    `release` only interleave at an `await`. Slots are handed straight to the
+    oldest waiter (a departing draw transfers its slot instead of freeing it),
+    so a queue never spins: no polling, no sleeping, no thread.
+    """
+
+    __slots__ = ("_limit", "_queue_s", "_active", "_waiters")
+
+    def __init__(self, limit: int, queue_ms: int) -> None:
+        self._limit = limit
+        self._queue_s = queue_ms / 1000
+        self._active = 0
+        self._waiters: deque[_Waiter] = deque()
+
+    @property
+    def limit(self) -> int:
+        return self._limit
+
+    @property
+    def active(self) -> int:
+        """Draws inside the guard right now."""
+        return self._active
+
+    @property
+    def waiting(self) -> int:
+        """Draws queued for a slot right now."""
+        return len(self._waiters)
+
+    async def acquire(self) -> bool:
+        """Take a slot, or `False` when the queue deadline passes first."""
+        if self._active < self._limit:
+            self._active += 1
+            return True
+
+        loop = asyncio.get_running_loop()
+        waiter = _Waiter(loop, loop.create_future())
+        self._waiters.append(waiter)
+        try:
+            await asyncio.wait_for(waiter.future, self._queue_s)
+        except asyncio.TimeoutError:
+            if waiter.future.done() and not waiter.future.cancelled():
+                # The slot arrived in the same tick as the deadline: take it.
+                return True
+            self._discard(waiter)
+            return False
+        return True
+
+    def release(self) -> None:
+        """Free a slot, handing it to the oldest waiter when there is one."""
+        while self._waiters:
+            waiter = self._waiters.popleft()
+            if waiter.loop.is_closed():
+                continue
+            if waiter.future.done():
+                continue  # timed out while queued: the slot is still ours to pass on
+            waiter.future.set_result(None)
+            return
+        self._active -= 1
+
+    def _discard(self, waiter: _Waiter) -> None:
+        try:
+            self._waiters.remove(waiter)
+        except ValueError:
+            pass
+
+
+# The one guard this process has, sized from the env at import.
+GUARD = InFlightGuard(settings.inflight, settings.queue_ms)
+
+
 def error_body(code: str, message: str) -> bytes:
     """The contract's error grammar: `{"error":{"code":…,"message":…}}`."""
     return json.dumps(
@@ -138,6 +233,41 @@ def route(path: str, query_string: bytes) -> tuple[int, bytes]:
     return 404, error_body("unavailable", "no route is open here")
 
 
+async def serve(path: str, query_string: bytes) -> tuple[int, bytes]:
+    """One unit of work, awaited where the guard needs a place to wait.
+
+    `route` never awaits — the corpus is one dict in memory and a draw is one
+    index into it — but the in-flight guard can only interleave at an `await`.
+    So the produce step is a coroutine: the guard holds its slot across this
+    await without ever blocking the loop, and a test can stand in front of it
+    (a draw that holds) instead of sleeping.
+    """
+    return route(path, query_string)
+
+
+async def respond(
+    method: str | None, path: str, query_string: bytes
+) -> tuple[int, bytes]:
+    """One request's status and body, under the in-flight guard (R7).
+
+    Only the draw is bounded: health stays answerable while a burst of draws is
+    queued, because it is the operator's line, not the reader's.
+    """
+    if method not in ("GET", "HEAD"):
+        return 405, error_body("unavailable", "only GET is open here")
+    if path != DRAW_PATH:
+        return await serve(path, query_string)
+
+    if not await GUARD.acquire():
+        return 503, error_body(
+            "unavailable", "the service is busy; nothing was drawn, try again"
+        )
+    try:
+        return await serve(path, query_string)
+    finally:
+        GUARD.release()
+
+
 async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
     """The ASGI callable. GET/HEAD only; nothing is logged or remembered."""
     if scope["type"] == "lifespan":
@@ -154,11 +284,9 @@ async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
     if scope["type"] != "http":
         raise ValueError(f"unsupported scope type: {scope['type']!r}")
 
-    method = scope.get("method")
-    if method not in ("GET", "HEAD"):
-        status, body = 405, error_body("unavailable", "only GET is open here")
-    else:
-        status, body = route(scope["path"], scope.get("query_string") or b"")
+    status, body = await respond(
+        scope.get("method"), scope["path"], scope.get("query_string") or b""
+    )
     await send(
         {
             "type": "http.response.start",
@@ -175,9 +303,14 @@ async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
 __all__ = [
     "CORPUS",
     "DEFAULT_CORPUS",
+    "GUARD",
     "Corpus",
+    "InFlightGuard",
     "Settings",
     "app",
     "error_body",
     "excluded_number",
+    "respond",
+    "route",
+    "serve",
 ]

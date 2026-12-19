@@ -14,10 +14,19 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 import unittest
 from typing import Any
+from unittest import mock
 
-from server.app import CORPUS, DEFAULT_CORPUS, Settings, app
+from server.app import (
+    CORPUS,
+    DEFAULT_CORPUS,
+    InFlightGuard,
+    Settings,
+    app,
+    route,
+)
 from server.corpus import Corpus
 
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -198,6 +207,92 @@ class ExcludeTest(unittest.TestCase):
         one = Corpus(CORPUS.schema, CORPUS.corpus, [CORPUS.records[0]])
         number = CORPUS.records[0]["ghazal"]["number"]
         self.assertIsNone(one.draw(number))
+
+
+class InFlightTest(unittest.TestCase):
+    """R7: the process bounds its own concurrency, and says so calmly.
+
+    Three draws in one event loop, cap 2 (by env, through `Settings.from_env`),
+    queue deadline short. The seam is `server.app.serve` — a slow produce step
+    the first two hold — so nothing sleeps, nothing blocks the loop and no
+    thread is involved: the third request simply waits on its own future and is
+    refused when the deadline passes.
+    """
+
+    def test_a_third_concurrent_draw_gets_a_503_within_the_deadline(self) -> None:
+        queue_ms = 60
+        settings = Settings.from_env(
+            {"FAAL_API_INFLIGHT": "2", "FAAL_API_QUEUE_MS": str(queue_ms)}
+        )
+        guard = InFlightGuard(settings.inflight, settings.queue_ms)
+        self.assertEqual(guard.limit, 2)
+
+        async def scenario() -> tuple[list[dict[str, Any]], float]:
+            holding = asyncio.Event()
+            both_inside = asyncio.Event()
+            inside = 0
+
+            async def slow_serve(path: str, query_string: bytes) -> tuple[int, bytes]:
+                nonlocal inside
+                inside += 1
+                if inside >= 2:
+                    both_inside.set()
+                await holding.wait()
+                return route(path, query_string)
+
+            async def draw() -> dict[str, Any]:
+                return await call("/api/v1/draw")
+
+            with mock.patch("server.app.GUARD", guard), mock.patch(
+                "server.app.serve", slow_serve
+            ):
+                first = asyncio.ensure_future(draw())
+                second = asyncio.ensure_future(draw())
+                await asyncio.wait_for(both_inside.wait(), timeout=2)
+                self.assertEqual(guard.active, 2)
+
+                started = time.perf_counter()
+                third = await draw()
+                elapsed = time.perf_counter() - started
+
+                holding.set()
+                held = await asyncio.wait_for(asyncio.gather(first, second), timeout=2)
+
+            self.assertEqual(guard.active, 0)
+            self.assertEqual(guard.waiting, 0)
+            return [third, *held], elapsed
+
+        responses, elapsed = asyncio.run(scenario())
+        third, first, second = responses
+
+        for response in (first, second):
+            self.assertEqual(response["start"]["status"], 200)
+            self.assertIn(json.loads(response["body"])["ghazal"]["number"], PUBLISHED)
+
+        self.assertEqual(third["start"]["status"], 503)
+        self.assertEqual(
+            header_of(third["start"], "content-type"), "application/json; charset=utf-8"
+        )
+        self.assertEqual(header_of(third["start"], "cache-control"), "no-store")
+        payload = json.loads(third["body"])
+        self.assertEqual(list(payload), ["error"])
+        self.assertEqual(payload["error"]["code"], "unavailable")
+        self.assertTrue(payload["error"]["message"])
+        # The deadline, not an unbounded queue: it waited, then answered.
+        self.assertGreaterEqual(elapsed, queue_ms / 1000 / 2)
+        self.assertLess(elapsed, 1.0)
+
+    def test_a_single_draw_never_touches_the_queue(self) -> None:
+        guard = InFlightGuard(1, 250)
+
+        async def scenario() -> int:
+            with mock.patch("server.app.GUARD", guard):
+                response = await call("/api/v1/draw")
+            return response["start"]["status"]
+
+        self.assertEqual(asyncio.run(scenario()), 200)
+        self.assertEqual(guard.active, 0)
+        self.assertEqual(guard.waiting, 0)
 
 
 class ErrorGrammarTest(unittest.TestCase):

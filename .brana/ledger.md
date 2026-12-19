@@ -51,3 +51,4 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | U1 | walking skeleton: draw, health, preview proxy, api e2e | done | 2026-12-19 |
 | U2 | publication gate in the loader and the generator | done | 2026-12-19 |
 | U3 | uniform draw, the seeded RNG seam and the exhausted-pool edge | done | 2026-12-20 |
+| U4 | nginx limits and the in-process in-flight guard | done | 2026-12-20 |
