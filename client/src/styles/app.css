@@ -351,6 +351,186 @@
   text-align: center;
 }
 
-/* Under `prefers-reduced-motion: reduce` nothing on this surface moves: U1
-   defines no transition at all, and the units that add motion (U3, U4) must
-   keep that true. */
+/* --- reveal ------------------------------------------------------------- */
+/* Screen C's states: preparing → revealing → settled (PLAN § 4; the motion
+   table is DESIGN.md § Reveal). The state is one attribute on the reading
+   surface, it only ever advances within one entry into the page, and the guard
+   that stops it restarting lives in the island. CSS only answers the state.
+
+   Only the poetry moves, and only with opacity plus at most 8 px of Y: no
+   width, height, position, filter or mask, and never the page or the still.
+   `animation-fill-mode: both` holds the start frame through the delay, so a
+   couplet waiting its turn is invisible instead of flashing early, and every
+   element keeps its final box from the first frame (CLS 0 from the reveal).
+
+   Schedule (DESIGN.md): the number starts at entry — the identifier is not
+   gated, so a slow still never delays it — and the couplets after the gate at
+   500 ms + 140 ms each, capped at 1100 ms, because 25 couplets at an uncapped
+   140 ms would take 4 s. The last verse therefore begins at 1.6 s at worst,
+   inside R21's 1.7 s. فال and the foot follow the *last* couplet, so a short
+   ghazal is not made to wait for a long one's schedule. */
+
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal-title {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Steps 1–2 — the identifier. The two selectors carry identical declarations
+   so advancing the state from `preparing` to `revealing` does not restart the
+   animation (a changed animation-name would). */
+.reading[data-reveal='preparing'] .page__number,
+.reading[data-reveal='revealing'] .page__number {
+  animation: reveal-fade 300ms ease-out both;
+}
+
+.reading[data-reveal='preparing'] .page__title,
+.reading[data-reveal='revealing'] .page__title {
+  animation: reveal-title 320ms ease-out 220ms both;
+}
+
+/* preparing — the poetry is painted nowhere: no spinner, no skeleton, and the
+   field's final geometry is already in place. The couplet's text is what is
+   hidden, not the couplet box: the box keeps its final rect (and so does every
+   measurement taken while the reveal runs), only the hemistiches are unseen. */
+.reading[data-reveal='preparing'] .couplet__line,
+.reading[data-reveal='preparing'] .page__faal,
+.reading[data-reveal='preparing'] .page__foot {
+  opacity: 0;
+}
+
+/* Steps 3–4 — the couplets. The delay grows by 140 ms per couplet and stops at
+   the cap, so couplet 9 and every later one share 1600 ms. The rise is applied
+   to the two hemistiches rather than the couplet itself: a transform on the
+   couplet would move its border box, and the box's rect is what the page is
+   measured by while the text is still arriving. */
+.reading[data-reveal='revealing'] .couplet__line {
+  animation: reveal-rise 420ms ease-out both;
+  animation-delay: 1600ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(1) .couplet__line {
+  animation-delay: 500ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(2) .couplet__line {
+  animation-delay: 640ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(3) .couplet__line {
+  animation-delay: 780ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(4) .couplet__line {
+  animation-delay: 920ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(5) .couplet__line {
+  animation-delay: 1060ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(6) .couplet__line {
+  animation-delay: 1200ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(7) .couplet__line {
+  animation-delay: 1340ms;
+}
+
+.reading[data-reveal='revealing'] .couplet:nth-child(8) .couplet__line {
+  animation-delay: 1480ms;
+}
+
+/* Steps 5–6 — فال, then the foot, 120 ms after the couplet above them has
+   arrived. `--after-poem` is that couplet's start (500 + min((n − 1) × 140,
+   1100)) plus its 420 ms reveal and the 120 ms gap. The count is read from the
+   DOM with :has(): one rule per count up to the cap, no JavaScript, no inline
+   style, and no fixed clock that a three-couplet ghazal would have to sit
+   through. */
+.page__flow {
+  --after-poem: 2140ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:first-child:last-child) {
+  --after-poem: 1040ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:nth-child(2):last-child) {
+  --after-poem: 1180ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:nth-child(3):last-child) {
+  --after-poem: 1320ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:nth-child(4):last-child) {
+  --after-poem: 1460ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:nth-child(5):last-child) {
+  --after-poem: 1600ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:nth-child(6):last-child) {
+  --after-poem: 1740ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:nth-child(7):last-child) {
+  --after-poem: 1880ms;
+}
+
+.page__flow:has(> .page__couplets > .couplet:nth-child(8):last-child) {
+  --after-poem: 2020ms;
+}
+
+.reading[data-reveal='revealing'] .page__faal {
+  animation: reveal-fade 360ms ease-out both;
+  animation-delay: var(--after-poem);
+}
+
+.reading[data-reveal='revealing'] .page__foot {
+  animation: reveal-fade 300ms ease-out both;
+  animation-delay: calc(var(--after-poem) + 480ms);
+}
+
+/* Under `prefers-reduced-motion: reduce` nothing on this surface moves and
+   nothing transitions: the island paints the page already `settled`, so none
+   of the rules above ever match. These declarations are the floor under that —
+   if the state ever arrived here as `preparing`/`revealing`, the poetry is
+   still final at first paint and no animation is defined (R4). */
+@media (prefers-reduced-motion: reduce) {
+  .reading[data-reveal] .page__number,
+  .reading[data-reveal] .page__title,
+  .reading[data-reveal] .couplet__line,
+  .reading[data-reveal] .page__faal,
+  .reading[data-reveal] .page__foot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
