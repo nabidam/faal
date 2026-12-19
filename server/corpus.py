@@ -118,20 +118,29 @@ class Corpus:
     def published(self) -> int:
         return len(self.records)
 
-    def draw(self, exclude: int | None = None) -> dict[str, Any] | None:
+    def draw(
+        self, exclude: int | None = None, rng: random.Random | None = None
+    ) -> dict[str, Any] | None:
         """One record in the frozen shape, or `None` when nothing is left.
 
         The wire body is `{schema, corpus, ghazal, faal}` — the exact shape
         `specs/001-client/PLAN.md` §4 froze, in that key order, with the record's
         own ghazal and faal untouched. A positive `exclude` removes that number
         from the pool; `None` means the caller gave no usable value.
+
+        The pick is uniform (R4): one `randrange` over the filtered pool, no
+        weighting and no clock. `rng` is the injectable seam — a seeded
+        `random.Random` in tests, the stdlib module's own instance (seeded once
+        at import) in production. Nothing is reseeded per request and no module
+        global is swapped, so the default call is the same in every process.
         """
         pool = self.records
         if exclude is not None:
             pool = [record for record in pool if record["ghazal"].get("number") != exclude]
         if not pool:
             return None
-        record = random.choice(pool)
+        chooser = random if rng is None else rng
+        record = pool[chooser.randrange(len(pool))]
         return {
             "schema": self.schema,
             "corpus": self.corpus,

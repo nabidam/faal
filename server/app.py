@@ -7,7 +7,7 @@ Two routes, both `GET`, both `application/json` + `Cache-Control: no-store`:
 
 Everything else is a contract-shaped JSON 404. The service never logs a request,
 never reads the client address, sets no cookie, writes no file and keeps no draw
-history (R12); the draw is one `random.choice` over the corpus already in memory.
+history (R12); the draw is one uniform index into the corpus already in memory.
 """
 
 from __future__ import annotations
@@ -101,12 +101,14 @@ def excluded_number(query_string: bytes) -> int | None:
     """`exclude` as a positive integer, or `None` when malformed/absent.
 
     A malformed value is ignored, not an error (R2): the draw simply answers as
-    if the reader had asked for nothing.
+    if the reader had asked for nothing. That covers `0`, a negative, a decimal,
+    a `+` sign and a value repeated in the query — one question has one answer,
+    so anything ambiguous is dropped rather than guessed at.
     """
     if not query_string:
         return None
     values = parse_qs(query_string.decode("latin-1"), keep_blank_values=True).get("exclude")
-    if not values:
+    if not values or len(values) > 1:
         return None
     raw = values[0]
     if not raw.isdigit():
