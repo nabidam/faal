@@ -168,7 +168,11 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
     void loadTemplates({ base })
       .then((list) => {
         if (cancelled) return;
-        setTemplates(list.templates);
+        // An empty result is **not** a load: keeping `templates` null is what
+        // lets «تلاش دوباره» (and a close/reopen) run this effect again. Storing
+        // `[]` here left the sheet stuck in `rendering` with no sentence —
+        // `retry` bumped `attempt` into an effect that early-returned.
+        setTemplates(list.templates.length > 0 ? list.templates : null);
         // A manifest that did not validate is dropped by `loadTemplates`; the
         // chooser still shows the rest, and this one quiet note is what keeps
         // the failure from vanishing (R11: one bad file must not empty or

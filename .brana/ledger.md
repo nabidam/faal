@@ -20,3 +20,17 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | F2 | nothing focusable before it is painted | done | 2026-12-20 |
 | F3 | 25-couplet stress case and the glyph screenshot | done | 2026-12-20 |
 | F4 | save disabled without a card; a dropped template is visible | done | 2026-12-20 |
+| F5 | re-review minors: foot fade, sheet retry, reduced busy, 8 s deadline, five viewports | done | 2026-12-20 |
+
+## Cycle footer
+
+- Plan: `specs/001-client/PLAN.md`, 3,153 words at close (`wc -w`); CONVENTIONS 710; DESIGN 3,053.
+- Units: 11 (U0–U10), fix units: 4 (F1–F4, all from the batched branch review).
+- Commits on `cycle/001-client`: 16 (11 units, 4 fixes, 1 docs).
+- Agent invocations: 1 controller session, 12 implementer subagents, 2 reviewers (branch + fix diff).
+- Plan patches mid-cycle: 4 — narrow state (landscape only), `Corpus` seam gains `exclude`/`signal`,
+  templates path `client/public/templates/`, the two test seams stated.
+- Verified at close: `make verify-app` green — astro 0/0, fixtures 30, size 314/400 KB (JS 94/350),
+  Lighthouse LCP 1.88 s / CLS 0.000, unit 24, contract 21, e2e 41, axe 29 runs / 0 violations.
+- Not done here: the owner's walkthrough (PLAN §8) and the deploy (`make deploy` + `make nginx`);
+  `/app/` is a live 404 until then, and `make verify` fails on it by design.

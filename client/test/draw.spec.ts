@@ -545,3 +545,45 @@ test('R12: a skip during a failed draw leaves both recovery controls live', asyn
   await expect(page.getByRole('alert')).toHaveText(UNAVAILABLE, { timeout: 8_000 });
   await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
 });
+
+test('R12: a draw that never settles hits the deadline and offers the retry', async ({ page }) => {
+  // The reviewer's repro: an adapter that never settles left the reader on a
+  // ritual with an inert «رد کردن» and no path but a reload. The controller now
+  // holds the plan's 8 s deadline for every adapter; the documented override
+  // `window.__faalDeadlineMs` shortens the same clock so the test does not sleep.
+  await page.addInitScript(() => {
+    const calls: number[] = [];
+    (window as unknown as { __deadlineCalls: number[] }).__deadlineCalls = calls;
+    (window as unknown as { __faalDeadlineMs: number }).__faalDeadlineMs = 250;
+    window.__faalDraw = () => {
+      calls.push(performance.now());
+      return new Promise<never>(() => {});
+    };
+  });
+
+  await page.goto('/app/');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: OPEN }).click();
+  await page.waitForTimeout(120);
+  await page.getByRole('button', { name: SKIP }).click();
+
+  // The deadline maps to the calm `unavailable` surface: one sentence, one
+  // recovery control, and the book shut again — no blank page, no stuck ritual.
+  await expect(page.getByRole('alert')).toHaveText(UNAVAILABLE, { timeout: 5_000 });
+  const retry = page.getByRole('button', { name: RETRY });
+  await expect(retry).toBeVisible();
+  await expect(page.locator('.cinematic')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: OPEN })).toBeEnabled();
+
+  const callCount = () =>
+    page.evaluate(() => (window as unknown as { __deadlineCalls: number[] }).__deadlineCalls.length);
+  const before = await callCount();
+  expect(before, 'exactly one draw ran before the deadline').toBe(1);
+
+  // «تلاش دوباره» is live: it starts a new draw, which hits the same deadline
+  // and returns the same surface — never a dead control.
+  await retry.click();
+  await expect.poll(callCount, { message: 'the retry starts a new draw' }).toBeGreaterThan(before);
+  await expect(page.getByRole('alert')).toHaveText(UNAVAILABLE, { timeout: 5_000 });
+  await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
+});

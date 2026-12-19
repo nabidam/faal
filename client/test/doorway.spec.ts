@@ -279,3 +279,44 @@ test('the night ground is still: the poster is the only image and nothing runs',
 
   await expectQuiet(page, wire);
 });
+
+test('R4/R12: a slow draw under reduced motion is a busy shut book, not a dead opener', async ({
+  page,
+}) => {
+  // The reviewer's repro: with `prefers-reduced-motion: reduce` the loading
+  // state is skipped (no cinematic, R4), so a slow draw used to leave
+  // `phase="idle"`, `aria-busy="false"`, no status line, and an enabled opener
+  // that `begin` refuses to honour. The busy state now lives on the shut book.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const wire = await watch(page);
+
+  // The seam settles after 1.5 s with `undefined` (the real fixtures draw):
+  // long enough to observe the busy state, short enough to see the page arrive.
+  await page.addInitScript(() => {
+    (window as unknown as { __faalDraw: () => unknown }).__faalDraw = () =>
+      new Promise((resolve) => setTimeout(() => resolve(undefined), 1_500));
+  });
+
+  await page.goto('/app/');
+  await page.waitForLoadState('networkidle');
+  const opener = page.getByRole('button', { name: OPEN });
+  await opener.click();
+
+  // At 300 ms the draw is still pending: the book is busy and says so, the
+  // target is disabled rather than enabled-but-inert, and no clip is involved.
+  await page.waitForTimeout(300);
+  await expect(page.locator('.doorway')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.getByRole('status')).toHaveText(LOADING_LABEL);
+  await expect(opener).toBeDisabled();
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'idle');
+  expect(await page.locator('video').count(), 'reduced motion stays poster-only').toBe(0);
+  expect(wire.clips, 'no .mp4 on the reduced-motion busy path').toEqual([]);
+
+  // …and the page arrives once the draw lands, with no clip ever requested.
+  await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible({ timeout: 8_000 });
+  await expect(page.locator('[data-reveal="settled"]')).toHaveCount(1);
+  expect(wire.clips).toEqual([]);
+  expect(await page.locator('video').count()).toBe(0);
+
+  await expectQuiet(page, wire);
+});

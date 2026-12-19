@@ -243,7 +243,7 @@ state('screen C error', async (page, check) => {
 state('sheet fonts', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
-  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
+  await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
   await page.evaluate(() => {
     const gate = { release: () => {} };
     const pending = new Promise((resolve) => {
@@ -260,7 +260,7 @@ state('sheet fonts', async (page, check) => {
 state('sheet ready', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
-  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
+  await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
   await check();
@@ -269,7 +269,7 @@ state('sheet ready', async (page, check) => {
 state('sheet rendering', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
-  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
+  await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 
@@ -290,7 +290,7 @@ state('sheet rendering', async (page, check) => {
 state('sheet done', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
-  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
+  await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
   await page.getByRole('button', { name: SAVE }).click();
@@ -301,7 +301,7 @@ state('sheet done', async (page, check) => {
 state('sheet failed', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
-  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
+  await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 

@@ -42,7 +42,10 @@
 //   no clip is replayed, the reveal stays `settled`, the field resets to its top
 //   and the URL never changes.
 // - **calm failure** — `unavailable` and `rate_limited` retry once automatically
-//   after `Retry-After` (default 1.5 s); `no_ghazal` is manual only. Then one
+//   after `Retry-After` (default 1.5 s); `no_ghazal` is manual only. One draw
+//   also carries the plan's 8 s deadline, around the attempt and its retry, so
+//   an adapter that never settles (fixtures included) is the `unavailable`
+//   surface rather than a ritual with no way out. Then one
 //   Persian sentence for the code and «تلاش دوباره» — inline on the page, or on
 //   the still-shut book. The surface exposes `data-retry` (automatic retries
 //   performed) and `data-retry-wait` (the milliseconds honoured), which is how
@@ -150,6 +153,56 @@ function failureCode(reason: unknown): CorpusErrorCode {
   return reason instanceof CorpusError ? reason.code : 'unavailable';
 }
 
+/**
+ * R12's deadline: a draw that never settles is not a page the reader can wait
+ * out. Eight seconds is the plan's own number, it covers **every** adapter
+ * (fixtures, HTTP, and the `__faalDraw` test seam), and its failure maps to
+ * `unavailable` — the code whose surface is one sentence and «تلاش دوباره».
+ *
+ * `window.__faalDeadlineMs` is the documented e2e override (see the seam notes
+ * in `src/corpus/fixtures.ts`): a test cannot sleep eight seconds, so it
+ * shortens the same clock and asserts the same path.
+ */
+const DRAW_DEADLINE_MS = 8_000;
+
+function drawDeadlineMs(): number {
+  if (typeof window === 'undefined') return DRAW_DEADLINE_MS;
+  const override = (window as Window & { __faalDeadlineMs?: unknown }).__faalDeadlineMs;
+  return typeof override === 'number' && Number.isFinite(override) && override > 0
+    ? override
+    : DRAW_DEADLINE_MS;
+}
+
+/**
+ * One budget for one draw, including its automatic retry. The timer is cleared
+ * the moment the work settles or the reader aborts, so a superseded draw never
+ * fires a stale deadline into the page (R5).
+ */
+function withDeadline<T>(work: Promise<T>, signal: AbortSignal, ms: number): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(new CorpusError('no_ghazal', 'the draw was aborted'));
+  }
+  return new Promise<T>((resolve, reject) => {
+    let done = false;
+    const finish = (settle: () => void) => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+      settle();
+    };
+    const timer = window.setTimeout(() => {
+      finish(() => reject(new CorpusError('unavailable', 'the draw did not settle in time')));
+    }, ms);
+    const cancel = () => finish(() => reject(new CorpusError('no_ghazal', 'the draw was aborted')));
+    signal.addEventListener('abort', cancel, { once: true });
+    work.then(
+      (value) => finish(() => resolve(value)),
+      (reason: unknown) => finish(() => reject(reason)),
+    );
+  });
+}
+
 /** A sleep the abort can cut short, so a stale retry never outlives its draw. */
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   if (signal.aborted) {
@@ -169,13 +222,14 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * One draw, with the plan's retry policy: `unavailable` and `rate_limited` are
- * retried **once** after `Retry-After` (or 1.5 s); `no_ghazal` and `contract`
- * go straight back to the UI. The retry's wait is reported through `onRetry`
- * so the surface can publish `data-retry-wait` — the sleep is observable in
- * the e2e without the component owning a clock.
+ * One attempt (plus at most one automatic retry), with the plan's retry policy:
+ * `unavailable` and `rate_limited` are retried **once** after `Retry-After` (or
+ * 1.5 s); `no_ghazal` and `contract` go straight back to the UI. The retry's
+ * wait is reported through `onRetry` so the surface can publish
+ * `data-retry-wait` — the sleep is observable in the e2e without the component
+ * owning a clock.
  */
-async function requestDraw(
+async function attemptDraw(
   exclude: number | undefined,
   signal: AbortSignal,
   onRetry: (waitMs: number) => void,
@@ -194,6 +248,20 @@ async function requestDraw(
     // Exactly one automatic retry: a second failure is the UI's to narrate.
     return await corpus.draw({ exclude, signal });
   }
+}
+
+/**
+ * The draw controller: one attempt under one deadline. The deadline sits here,
+ * around the whole attempt (retry included), so it holds for every adapter
+ * rather than for one of them, and a hung promise can never strand the reader
+ * on a ritual with no way back.
+ */
+async function requestDraw(
+  exclude: number | undefined,
+  signal: AbortSignal,
+  onRetry: (waitMs: number) => void,
+): Promise<DrawResponse> {
+  return await withDeadline(attemptDraw(exclude, signal, onRetry), signal, drawDeadlineMs());
 }
 
 export default function Doorway({ base }: { base: string }) {
@@ -438,8 +506,13 @@ export default function Doorway({ base }: { base: string }) {
   // the first <video> is mounted once — buffered during the loading state and
   // played without a second request.
   const loading = phase === 'loading';
+  // Screen A `busy`: under reduced motion there is no 400 ms cinematic at all
+  // (R4), but a slow draw must still be a state the reader can see and not an
+  // enabled target that does nothing. `drawing` is the busy flag, and it stays
+  // on the shut book — no `<video>`, no `.mp4`, no progress hairline.
+  const busy = loading || drawing;
   const doorway = (
-    <main className="doorway" aria-busy={loading ? 'true' : 'false'}>
+    <main className="doorway" aria-busy={busy ? 'true' : 'false'}>
       <h1 className="doorway__title">فال حافظ</h1>
       <img
         className="doorway__poster"
@@ -454,7 +527,7 @@ export default function Doorway({ base }: { base: string }) {
         type="button"
         className="doorway__open"
         data-armed={armed ? 'true' : 'false'}
-        disabled={loading}
+        disabled={busy}
         onPointerDown={() => setArmed(true)}
         onPointerUp={() => setArmed(false)}
         onPointerLeave={() => setArmed(false)}
@@ -468,7 +541,7 @@ export default function Doorway({ base }: { base: string }) {
       >
         گشودن دیوان
       </button>
-      {loading ? (
+      {busy ? (
         <p className="doorway__loading" role="status">
           کتاب گشوده می‌شود…
         </p>
@@ -787,7 +860,13 @@ function Page({
               <div className="page__faal">
                 <p className="page__faal-text">{faal.text}</p>
               </div>
-              <footer className="page__foot">
+              {/* The foot is the reveal's only focusable step. `inert` is the
+                  gate — not `visibility`, which used to make the step appear
+                  fully painted at the last frame instead of fading (DESIGN.md
+                  § Reveal step 6). Until the surface is `settled` the foot
+                  cannot take focus or a press, so no ring can paint on an
+                  ancestor that is invisible or half-faded (R15). */}
+              <footer className="page__foot" inert={reveal !== 'settled'}>
                 <p className="page__meta">
                   <a className="page__attribution" href={ghazal.attribution.url}>
                     متن از گنجور

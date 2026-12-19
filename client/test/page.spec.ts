@@ -373,103 +373,120 @@ test('R23/R20/R9: the still stays whole and the poem stays on the paper', async 
   }
 });
 
-test('R8/R20: the 25-couplet stress record scrolls inside the field at 360×740', async ({
+test('R8/R20: the 25-couplet stress record stays inside the field at every viewport', async ({
   page,
 }) => {
-  const field = await enterStressReading(page, { width: 360, height: 740 });
   const couplets = STRESS.ghazal.couplets.length;
   expect(couplets, 'the stress record is the 25-couplet case').toBe(25);
 
-  // The field, not the document, is what scrolls (and the page never moves).
-  const geometry = await measure(page);
-  expect(
-    geometry.field.scrollHeight - geometry.field.clientHeight,
-    'the poem needs more than the field holds',
-  ).toBeGreaterThan(0);
-  expect(geometry.doc.scrollHeight - geometry.doc.clientHeight, 'the document does not scroll').toBeLessThanOrEqual(
-    1,
-  );
-  expect(geometry.doc.scrollWidth, 'no horizontal document scroll').toBeLessThanOrEqual(
-    geometry.doc.clientWidth + 1,
-  );
-  expect(geometry.field.scrollWidth, 'the field does not scroll sideways').toBe(
-    geometry.field.clientWidth,
-  );
+  // R20 names all five viewports, so the worst-case record is run through all
+  // five — not just the phone the rest of the sweep happens to use.
+  for (const viewport of VIEWPORTS) {
+    await test.step(`${viewport.width}×${viewport.height}`, async () => {
+      const field = await enterStressReading(page, viewport);
 
-  // R8's body: at least 16 px on a line-height of at least 1.7.
-  const type = await page.evaluate(() => {
-    const read = (selector: string) => {
-      const style = getComputedStyle(document.querySelector(selector) as Element);
-      const size = Number.parseFloat(style.fontSize);
-      return { size, line: Number.parseFloat(style.lineHeight) / size };
-    };
-    return { couplet: read('.couplet'), faal: read('.page__faal-text') };
-  });
-  expect(type.couplet.size, 'couplet body').toBeGreaterThanOrEqual(16);
-  expect(type.couplet.line, 'couplet leading').toBeGreaterThanOrEqual(1.7);
-  expect(type.faal.size, 'فال body').toBeGreaterThanOrEqual(16);
-  expect(type.faal.line, 'فال leading').toBeGreaterThanOrEqual(1.7);
+      // The field, not the document, is what scrolls the poem. On a phone the
+      // document does not scroll at all (PLAN § 4 Screen C); on the larger and
+      // landscape viewports the sheet is taller than the viewport by design, so
+      // the invariant is that the poem's overflow stays inside the field and
+      // nothing scrolls sideways.
+      const geometry = await measure(page);
+      expect(
+        geometry.field.scrollHeight - geometry.field.clientHeight,
+        `the poem needs more than the field holds at ${viewport.width}×${viewport.height}`,
+      ).toBeGreaterThan(0);
+      if (viewport.width <= 400 && viewport.height > viewport.width) {
+        expect(
+          geometry.doc.scrollHeight - geometry.doc.clientHeight,
+          'the document does not scroll on a phone',
+        ).toBeLessThanOrEqual(1);
+      }
+      expect(geometry.doc.scrollWidth, 'no horizontal document scroll').toBeLessThanOrEqual(
+        geometry.doc.clientWidth + 1,
+      );
+      expect(geometry.field.scrollWidth, 'the field does not scroll sideways').toBe(
+        geometry.field.clientWidth,
+      );
 
-  // R20 — every text rect stays inside the field's columns at every offset.
-  const sweep = await sweepText(page);
-  expect(sweep.counted, 'the sweep saw all 25 couplets').toBeGreaterThan(couplets * 2);
-  expect(sweep.spilled, 'text horizontally outside the field').toEqual([]);
+      // R8's body: at least 16 px on a line-height of at least 1.7.
+      const type = await page.evaluate(() => {
+        const read = (selector: string) => {
+          const style = getComputedStyle(document.querySelector(selector) as Element);
+          const size = Number.parseFloat(style.fontSize);
+          return { size, line: Number.parseFloat(style.lineHeight) / size };
+        };
+        return { couplet: read('.couplet'), faal: read('.page__faal-text') };
+      });
+      expect(type.couplet.size, 'couplet body').toBeGreaterThanOrEqual(16);
+      expect(type.couplet.line, 'couplet leading').toBeGreaterThanOrEqual(1.7);
+      expect(type.faal.size, 'فال body').toBeGreaterThanOrEqual(16);
+      expect(type.faal.line, 'فال leading').toBeGreaterThanOrEqual(1.7);
 
-  // The overflow hint is present at rest and removed on the first scroll.
-  await expect(page.getByText(HINT)).toBeVisible();
-  await page.evaluate(() => {
-    (document.querySelector('.page__field') as HTMLElement).scrollTop = 60;
-  });
-  await expect(page.getByText(HINT)).toHaveCount(0);
+      // R20 — every text rect stays inside the field's columns at every offset.
+      const sweep = await sweepText(page);
+      expect(sweep.counted, 'the sweep saw all 25 couplets').toBeGreaterThan(couplets * 2);
+      expect(sweep.spilled, 'text horizontally outside the field').toEqual([]);
 
-  // R8 — the field scrolls to the last couplet and to «ساخت تصویر». Each is
-  // brought to the field's foot on its own: the فال and the foot fill the last
-  // viewport, so they cannot both be wholly visible at the same offset.
-  await bringIntoField(page, '.couplet:last-of-type');
-  expect(await insideField(page, '.couplet:last-of-type')).toEqual({
-    top: true,
-    bottom: true,
-    left: true,
-    right: true,
-  });
-  await bringIntoField(page, '.page__control--primary');
-  expect(await insideField(page, '.page__control--primary')).toEqual({
-    top: true,
-    bottom: true,
-    left: true,
-    right: true,
-  });
-  await expect(page.getByRole('button', { name: SHARE })).toBeVisible();
+      // The overflow hint is present at rest and removed on the first scroll.
+      await expect(page.getByText(HINT)).toBeVisible();
+      await page.evaluate(() => {
+        (document.querySelector('.page__field') as HTMLElement).scrollTop = 60;
+      });
+      await expect(page.getByText(HINT)).toHaveCount(0);
 
-  // Keyboard reaches the field and pages it to the end of the ghazal.
-  // The field is the only focusable node in the reading state; the foot is not
-  // yet on the Tab path. (Keyboard reachability of the field itself is R15's
-  // own journey in keyboard.spec.ts.)
-  await field.evaluate((element) => {
-    (element as HTMLElement).scrollTop = 0;
-  });
-  await field.focus();
-  expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__field');
-  await expect(page.locator('.page__foot')).toHaveCSS('visibility', 'visible', {
-    timeout: 10_000,
-  });
-  await page.keyboard.press('End');
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const element = document.querySelector('.page__field') as HTMLElement;
-        return (
-          element.scrollTop > 0 && element.scrollTop + element.clientHeight >= element.scrollHeight - 1
-        );
-      }),
-    )
-    .toBe(true);
+      // R8 — the field scrolls to the last couplet and to «ساخت تصویر». Each is
+      // brought to the field's foot on its own: the فال and the foot fill the
+      // last viewport, so they cannot both be wholly visible at the same offset.
+      await bringIntoField(page, '.couplet:last-of-type');
+      expect(await insideField(page, '.couplet:last-of-type')).toEqual({
+        top: true,
+        bottom: true,
+        left: true,
+        right: true,
+      });
+      await bringIntoField(page, '.page__control--primary');
+      expect(await insideField(page, '.page__control--primary')).toEqual({
+        top: true,
+        bottom: true,
+        left: true,
+        right: true,
+      });
+      await expect(page.getByRole('button', { name: SHARE })).toBeVisible();
+
+      // Keyboard reaches the field and pages it to the end of the ghazal.
+      // The field is the only reachable node in the reading state until the
+      // foot's own reveal settles (it is `inert` before that). (Keyboard
+      // reachability of the field itself is R15's own journey in
+      // keyboard.spec.ts.)
+      await field.evaluate((element) => {
+        (element as HTMLElement).scrollTop = 0;
+      });
+      await field.focus();
+      expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__field');
+      await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
+        timeout: 10_000,
+      });
+      await page.keyboard.press('End');
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const element = document.querySelector('.page__field') as HTMLElement;
+            return (
+              element.scrollTop > 0 &&
+              element.scrollTop + element.clientHeight >= element.scrollHeight - 1
+            );
+          }),
+        )
+        .toBe(true);
+    });
+  }
 });
 
 test('the field and both controls show a paper focus ring', async ({ page }) => {
   await enterReading(page, { width: 390, height: 844 });
-  // The foot is not a Tab stop until the reveal paints it (R15).
-  await expect(page.locator('.page__foot')).toHaveCSS('visibility', 'visible', {
+  // The foot is `inert` (not a Tab stop, not pressable) until the reveal
+  // settles (R15).
+  await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
     timeout: 10_000,
   });
   // `--gold-paper` is #725019.
@@ -524,7 +541,7 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
   await expect(field).toBeVisible();
   await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'preparing');
 
-  // The foot — attribution link and both controls — is hidden, not merely
+  // The foot — attribution link and both controls — is inert, not merely
   // transparent: it is out of the tab order and a programmatic focus cannot
   // land on it.
   const gate = await page.evaluate(() => {
@@ -542,6 +559,7 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
       element.focus();
       return {
         selector,
+        inert: element.closest('[inert]') !== null,
         visibility: style.visibility,
         opacity,
         focused: document.activeElement === element,
@@ -549,12 +567,13 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
     });
   });
   for (const stop of gate) {
-    expect(stop.visibility, `${stop.selector} is out of the tab order`).toBe('hidden');
+    expect(stop.inert, `${stop.selector} is inert while unseen`).toBe(true);
+    expect(stop.visibility, `${stop.selector} is not hidden by visibility`).toBe('visible');
     expect(stop.opacity, `${stop.selector} is painted nowhere`).toBe(0);
     expect(stop.focused, `${stop.selector} cannot take focus`).toBe(false);
   }
 
-  // The only focusable node in the reading state is the field.
+  // The only reachable node in the reading state is the field.
   expect(
     await page.evaluate(() => {
       const focusable = [
@@ -566,6 +585,7 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
         return (
           style.visibility !== 'hidden' &&
           style.display !== 'none' &&
+          element.closest('[inert]') === null &&
           element.getClientRects().length > 0
         );
       });
@@ -613,14 +633,15 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
   });
   expect(focusableButInvisible, 'no foot control takes focus while unseen').toEqual([]);
 
-  // When the foot's own animation makes it visible, it rejoins the tab order,
-  // in flow order: field, attribution, «فال دوباره», «ساخت تصویر».
-  await expect(page.locator('.page__foot')).toHaveCSS('visibility', 'visible', {
-    timeout: 10_000,
-  });
+  // When the foot's own fade completes, it rejoins the tab order, in flow
+  // order: field, attribution, «فال دوباره», «ساخت تصویر».
   await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
     timeout: 10_000,
   });
+  expect(
+    await page.locator('.page__foot').getAttribute('inert'),
+    'the settled foot is not inert',
+  ).toBeNull();
 
   const visibleChain = () =>
     page.evaluate(() => {
@@ -649,6 +670,80 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
     'page__control page__control--primary',
   ]);
   expect(stops.every((stop) => stop.visible), 'every Tab stop is painted').toBe(true);
+});
+
+test('R21: the foot fades in over 300 ms and is never a stop while unseen', async ({ page }) => {
+  // DESIGN § Reveal step 6 is a fade, not a pop: the foot's opacity must ramp
+  // 0→1 so a reader sees the attribution and the two controls arrive. The tab
+  // order is kept clean by `inert` until the surface is `settled`, which is what
+  // lets the fade be painted instead of held at 0 until the last frame.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app/');
+  await page.getByRole('button', { name: OPEN }).click();
+  await page.getByRole('button', { name: SKIP }).click();
+
+  const field = page.getByRole('region', { name: 'غزل' });
+  await expect(field).toBeVisible();
+
+  // One loop samples the foot's computed opacity on every frame until the
+  // surface settles, and — while the foot is unpainted — keeps trying to focus
+  // its controls: none may take focus, and the foot may only be gated by
+  // `inert`, never by `visibility` (which is what made the pop).
+  const sampled = await page.evaluate(async () => {
+    const foot = document.querySelector('.page__foot') as HTMLElement;
+    const surface = document.querySelector('.reading') as HTMLElement;
+    const controls = ['.page__attribution', '.page__control', '.page__control--primary'].map(
+      (selector) => document.querySelector(selector) as HTMLElement,
+    );
+    const samples: { at: number; opacity: number }[] = [];
+    const invisibleStops: string[] = [];
+    const started = performance.now();
+    let last = -1;
+    let frame = 0;
+    let state = surface.getAttribute('data-reveal');
+    while (performance.now() - started < 20_000) {
+      state = surface.getAttribute('data-reveal');
+      const opacity = Number.parseFloat(getComputedStyle(foot).opacity);
+      if (opacity !== last) {
+        samples.push({ at: performance.now() - started, opacity });
+        last = opacity;
+      }
+      if (state !== 'settled') {
+        if (!foot.hasAttribute('inert')) invisibleStops.push(`not inert at ${opacity}`);
+        if (opacity < 1 && frame % 8 === 0) {
+          for (const control of controls) {
+            control.focus();
+            if (document.activeElement === control) {
+              invisibleStops.push(`${control.className} took focus at ${opacity}`);
+            }
+          }
+        }
+      }
+      if (state === 'settled') break;
+      frame += 1;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    (document.activeElement as HTMLElement | null)?.blur();
+    return { samples, invisibleStops, state };
+  });
+
+  expect(sampled.state, 'the reveal finished').toBe('settled');
+  expect(sampled.invisibleStops, 'no foot control is a stop while unseen').toEqual([]);
+  expect(sampled.samples.length, 'the foot was sampled across the reveal').toBeGreaterThan(1);
+  expect(sampled.samples[0].opacity, 'the foot starts unpainted').toBe(0);
+  expect(sampled.samples[sampled.samples.length - 1].opacity, 'and rests at full').toBe(1);
+
+  // The measured evidence: the fade is a ramp. A single jump would have no
+  // sample strictly between the ends; the compositor's 300 ms ease has plenty.
+  const between = sampled.samples.filter((sample) => sample.opacity > 0.02 && sample.opacity < 0.98);
+  console.log(
+    `foot fade measured: ${between.length} intermediate frames, ` +
+      `opacity ${between[0]?.opacity.toFixed(3) ?? '—'}…${between[between.length - 1]?.opacity.toFixed(3) ?? '—'}`,
+  );
+  expect(
+    between.length,
+    'the foot passes through intermediate opacity (a fade, not a single jump)',
+  ).toBeGreaterThanOrEqual(2);
 });
 
 test('R9: the set page is unclipped and unchanged, 320 and 390', async ({ page }) => {

@@ -132,9 +132,10 @@ async function enterReading(page: Page, viewport = { width: 390, height: 844 }) 
   await page.getByRole('button', { name: SKIP }).click();
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible();
   await expect(page.locator('.page__number')).toContainText(faDigits(RECORD.ghazal.number));
-  // The foot (and the share opener) is out of the tab order until the reveal
-  // actually paints it (R15); the sheet's own journey starts once it is there.
-  await expect(page.locator('.page__foot')).toHaveCSS('visibility', 'visible', {
+  // The foot (and the share opener) is `inert` — out of the tab order and not
+  // pressable — until the reveal settles (R15); the sheet's own journey starts
+  // once it has.
+  await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
     timeout: 15_000,
   });
 }
@@ -562,4 +563,41 @@ test('Screen D: one rejected manifest is reported, and the rest still works', as
   expect(await card.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
   await expect(page.locator('.sheet__preview')).toHaveAttribute('data-preview', 'ready');
   await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+});
+
+test('Screen D: «تلاش دوباره» loads again when every manifest was rejected', async ({ page }) => {
+  // The reviewer's repro: both manifests 404, so the index still parses but the
+  // list is empty. `retry` must run the load again rather than bump a counter
+  // into an effect that early-returned on `templates === []` — which left
+  // «کارت آماده می‌شود…» with no sentence and no way forward.
+  const loads = { kaghaz: 0, shab: 0 };
+  await page.route('**/templates/kaghaz.json', (route) => {
+    loads.kaghaz += 1;
+    return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' });
+  });
+  await page.route('**/templates/shab.json', (route) => {
+    loads.shab += 1;
+    return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' });
+  });
+
+  await enterReading(page);
+  await page.getByRole('button', { name: SHARE }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute('data-state', 'failed');
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(loads, 'the first open loaded both manifests').toEqual({ kaghaz: 1, shab: 1 });
+
+  await page.getByRole('button', { name: RETRY }).click();
+
+  // A new load really left the page — the same two files, asked for again…
+  await expect
+    .poll(() => loads, { message: '«تلاش دوباره» re-fetches every manifest' })
+    .toEqual({ kaghaz: 2, shab: 2 });
+  // …and the sheet is `failed` with its sentence, not stuck rendering.
+  await expect(dialog).toHaveAttribute('data-state', 'failed');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
+  await expect(page.locator('.sheet__preview')).toHaveAttribute('data-preview', 'failed');
+  await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
 });

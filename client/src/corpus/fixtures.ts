@@ -31,6 +31,11 @@
 //   { fail: code, retryAfterMs? }      → become a real `CorpusError`
 //   undefined                          → fall through to the real fixtures draw
 //
+// A draw also carries the island's own 8 s deadline, so a seam that never
+// settles reaches the calm `unavailable` surface instead of pinning the
+// ritual. `window.__faalDeadlineMs` (a positive number) is the documented
+// override that lets an e2e reach that path without sleeping eight seconds.
+//
 // A visitor with devtools could equally replace `fetch`; the seam adds no
 // capability the boundary did not already expose, and it is read at draw time
 // and never stored.

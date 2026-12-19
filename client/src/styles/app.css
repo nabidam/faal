@@ -554,25 +554,18 @@
   }
 }
 
-/* The foot is the only reveal step that carries focusable content. It stays
-   `visibility: hidden` (out of the tab order) for every frame before it is
-   fully painted, then flips to visible on the last frame of its fade — the
-   same 300 ms, the same delay, and not a pixel of geometry moved. Because
-   `visibility` is discrete, `hidden → visible` counts as visible for every
-   frame after the keyframe boundary, which is why the boundary sits at 99.9%
-   rather than part-way through the fade. */
+/* The foot is the only reveal step that carries focusable content, and it fades
+   like every other step: opacity 0→1 over 300 ms on the same delay. The tab
+   order is not `visibility`'s job any more — the island marks the foot `inert`
+   until the surface is `settled`, so a control cannot take focus while it is
+   unpainted or half-painted, and the fade is a real fade (DESIGN.md § Reveal
+   step 6) instead of an opacity-0 hold that pops in at 1. */
 @keyframes reveal-foot {
   from {
     opacity: 0;
-    visibility: hidden;
-  }
-  99.9% {
-    opacity: 1;
-    visibility: hidden;
   }
   to {
     opacity: 1;
-    visibility: visible;
   }
 }
 
@@ -606,17 +599,6 @@
 .reading[data-reveal='preparing'] .page__faal,
 .reading[data-reveal='preparing'] .page__foot {
   opacity: 0;
-}
-
-/* The foot carries the attribution link and the two controls, so hiding it by
-   opacity alone would leave an invisible link and two invisible buttons on the
-   Tab path — and the focus ring would paint on an invisible ancestor (R15).
-   `visibility` removes the whole foot from the tab order until its own reveal
-   animation actually makes it visible, and, unlike `display: none`, it keeps
-   every box in place: the reveal's geometry and CLS are unchanged. */
-.reading[data-reveal='preparing'] .page__foot,
-.reading[data-reveal='revealing'] .page__foot {
-  visibility: hidden;
 }
 
 /* Steps 3–4 — the couplets. The delay grows by 140 ms per couplet and stops at
@@ -726,7 +708,6 @@
   .reading[data-reveal] .page__foot {
     animation: none;
     opacity: 1;
-    visibility: visible;
     transform: none;
   }
 }
