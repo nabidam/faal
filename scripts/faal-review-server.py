@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Serve the review app: one ghazal and its فال at a time, writing each decision as it is made.
 
-This is a local tool, not the site. It binds to 127.0.0.1, serves `review/` as a plain
-HTML/CSS/JS app, and offers the two things a static page cannot: the page image of the scan,
-and a write endpoint.
+This is a local tool, not the site. It serves `review/` as a plain
+HTML/CSS/JS app, listens on the LAN so a phone can do the review, and offers the two things a
+static page cannot: the page image of the scan and a write endpoint.
 
 It never touches `data/faal.json`. Every action appends to `data/review-decisions.json`, and
 `scripts/faal-edit.py` folds that into the published set — so the review log is the record of
@@ -16,7 +16,8 @@ Routes
   POST /api/decide           {"order", "verdict": approve|edit|skip, "text"?}
 
 Usage:
-  python3 scripts/faal-review-server.py            # http://127.0.0.1:8765
+  python3 scripts/faal-review-server.py            # http://127.0.0.1:8765, and the LAN
+  python3 scripts/faal-review-server.py --no-lan   # localhost only
   python3 scripts/faal-review-server.py --port 9000 --open
 """
 
@@ -319,8 +320,9 @@ def main() -> int:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument(
         "--lan",
-        action="store_true",
-        help="listen on every interface so a phone on the same network can review",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="listen on every interface so a phone on the same network can review (--no-lan: localhost only)",
     )
     ap.add_argument("--open", action="store_true")
     args = ap.parse_args()

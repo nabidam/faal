@@ -252,9 +252,9 @@ saves: if the text still says what the dataset says it is an `approve`, if it wa
 is an `edit`; `skip` and `برگرداندن` sit next to it. The poem itself is not shown — the
 review is of the فال, and the bayts only take the width the text needs.
 
-`make fal-review-lan` serves the same console on every interface and prints the URL, so a
-phone on the same network can do the review. The page image is a tap away at full size, and
-the verdict buttons are pinned to the bottom edge for one-handed use.
+The console listens on the LAN by default and prints the address to open on a phone
+(`--no-lan` keeps it on localhost). The page image is a tap away at full size, and the
+verdict buttons are pinned to the bottom edge for one-handed use.
 
 Every action goes to
 `data/review-decisions.json`, and that file is the record of the human pass. `make fal` folds it in: `approve` dates the

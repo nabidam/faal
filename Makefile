@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-review-lan fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -15,8 +15,7 @@ help:
 	@echo "make data    - rebuild data/hafez.json from the pinned Ganjoor snapshot"
 	@echo "make fal     - data/faal-draft.json + hand edits -> data/faal.json"
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
-	@echo "make fal-review-app - review in the console (localhost:8765), then make fal"
-	@echo "make fal-review-lan - the same console, open to the LAN so a phone can review"
+	@echo "make fal-review-app - review in the console (localhost:8765, and the LAN for a phone)"
 	@echo "make fal-conflicts - words where the vision read and the page OCR disagree"
 	@echo "make fal-status - what the data layer has, and what it still lacks"
 	@echo "make fal-import  - download the Meikade pack -> data/import/"
@@ -96,9 +95,6 @@ fal-review:
 # into data/faal.json. Serving only from review/, so nothing here is ever deployed.
 fal-review-app:
 	python3 scripts/faal-review-server.py --open
-
-fal-review-lan:
-	python3 scripts/faal-review-server.py --lan
 
 fal-conflicts:
 	python3 scripts/faal-conflicts.py --limit $(or $(LIMIT),25)
