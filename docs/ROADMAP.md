@@ -96,12 +96,13 @@ this cycle comes first, and the data work continues beside it.
 
 - [x] Astro 5 static shell at `/app/`, app tokens, fixture corpus generated from the reviewed
       pairs, local preview under the production CSP, `make verify-app` (`001-client/U0`)
-- [x] Doorway: poster, tap, two chained clips, skip from frame one, reduced-motion path
-      (`001-client/U4`)
+- [x] Doorway: poster, tap, three chained clips (cover, dive, zoom), skip from frame one,
+      reduced-motion path (`001-client/U4`)
 - [x] Draw: **dynamic and URL-less** — no `/ghazal/N`, no reload, no history, no storage;
       «فال دوباره» sends the current number as `exclude` (`001-client/U5`)
-- [x] The manuscript page: the supplied still used whole, the poem scrolling inside its
-      measured field, فال, attribution, both controls at the end of the flow (`001-client/U2`)
+- [x] The manuscript page: the zoomed supplied still used whole, the ghazal number fixed at
+      the top of the white space, the poem scrolling in a wide measured field, فال, attribution,
+      both controls at the end of the flow (`001-client/U2`, change C1)
 - [x] Share card: 1080×1920 PNG from a runtime template manifest at `/app/templates/`
       (`001-client/U6`, `U7`)
 - [x] Corpus boundary: fixtures adapter now, same-origin `/api/v1/draw` later, one contract
@@ -118,8 +119,8 @@ sitemap, per-ghazal OG images. Recorded here so the decision is not reopened by 
 the draw is an event, not a page, and the root page keeps the search presence. Revisit only
 if the corpus is reviewed end to end and the reason is worth losing the one-door silence.
 
-Done when: a first-time visitor on a 360 px screen opens the book and reads a whole ghazal
-with its فال in under ten seconds, the app is `noindex`, and `make verify-app` is green.
+Done when: a first-time visitor on a 360 px screen opens the book, reads a whole ghazal with
+its فال, the app is `noindex`, and `make verify-app` is green.
 
 ---
 

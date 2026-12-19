@@ -56,12 +56,12 @@ no duplicate copies.
 
 | Role | Family / weight | Size | Notes |
 | --- | --- | --- | --- |
-| Couplet | Vazirmatn 400 | clamp(1rem, 0.96rem + 0.4vw, 1.2rem) | line-height 1.95, one hemistich per line, 21–28ch |
-| Couplet gap | — | 0.85em | one blank line between couplets |
+| Couplet | Vazirmatn 400 | clamp(1rem, 0.97rem + 0.28vw, 1.12rem) | line-height 1.72, one hemistich per line, no ch cap |
+| Couplet gap | — | 0.55em | one compact gap between couplets |
 | Title | Vazirmatn 300 | 0.85rem | `--ink-soft`, at most one line, `text-wrap: balance` |
 | فال body | Vazirmatn 300 | clamp(1rem, 0.97rem + 0.2vw, 1.05rem) | line-height 2, 21–28ch |
 | Running head | Vazirmatn 300 | 0.78rem | letterspacing 0.04em, `--ink-soft` |
-| Ghazal number | Lalezar 400 | 1.45rem | `--gold-paper`, its own line above the title |
+| Ghazal number | Lalezar 400 | 1.6rem | `--gold-paper`, in the fixed folio above the field |
 | Attribution | Vazirmatn 300 | 0.78rem | `--ink-soft`, after a hairline |
 | Doorway نیّت | Vazirmatn 300 | clamp(1rem, 0.95rem + 0.5vw, 1.18rem) | line-height 1.9, max 34ch |
 | Card matla | Vazirmatn 400 | 48px in 1080 space | line-height 1.85, centred, ~22ch |
@@ -82,35 +82,37 @@ the poem scrolls *inside* it while the frame stays put. The page does not grow.
 ```
 page box   width: min(100vw, 640px)          ratio stays the still's own (0.5625)
            height: auto                 -> 693 px at 390 wide, 1138 px at 640
-field      x 25.5 %-77.5 %   y 23 %-78.5 %   overflow-y: auto, overscroll-behavior: contain
+body field x 4 %-96 %       y 29 %-70.2 %    overflow-y: auto, overscroll-behavior: contain
+folio      x 24 %-76 %      y 8.5 % down     the number and title, fixed above the field
 ```
 
-**The field is measured, not assumed.** Tiling the still at 48 px and marking any tile whose
-luminance deviation exceeds 12 (ornament is textured, paper is not) puts the largest
-ornament-free rectangle at x 25.8 %–77.4 %, y 23.2 %–78.6 %. The straight border's inner edge
-is at x 15 % / 87.5 %, but the corner sprays reach more than twice that far into the page, so
-"the inside of the frame" is not the writing area. The field sits 0.3–0.5 points inside the
-measured rectangle; those numbers are the whole geometry, they scale with the image, and they
-cannot drift at another viewport.
+**The field is measured, not assumed.** The zoomed still (`end_zoomed.jpg`, the last frame of
+the third clip) keeps only the four corner sprays and the thin outer rule. Samples across the
+sheet put the body's clear rectangle at x 3.8 %–96.8 %, y 28.8 %–70.4 %: nearly the whole
+column, between the top sprays and the bottom sprays. The running head cannot use that full
+column at the very top, so it has its own measured gap between the two top sprays, x 23.5 %–
+76.5 %, y 8 %–24 %. The field and the folio each sit about 0.2 points inside their rectangle;
+those numbers are the whole geometry, they scale with the image, and they cannot drift at
+another viewport.
 
-| page width | page height | field | note |
+| page width | page height | body field | note |
 | --- | --- | --- | --- |
-| 219 (844×390 landscape) | 390 | 114 × 217 | named limitation; portrait asked for |
-| 320 | 569 | 166 × 316 | |
-| 360 | 640 | 187 × 355 | |
-| 390 | 693 | 203 × 385 | phone: ~21ch at 16 px |
-| 640 (desktop cap) | 1138 | 333 × 632 | document also scrolls 238 px |
+| 240 | 427 | 221 × 176 | under the 240 px narrow threshold; portrait asked for |
+| 320 | 569 | 294 × 234 | phone: one hemistich per line, ~4 couplets |
+| 360 | 640 | 331 × 264 | |
+| 390 | 693 | 359 × 286 | phone: one hemistich per line, ~5 couplets |
+| 640 (desktop cap) | 1138 | 589 × 469 | document also scrolls 238 px |
 
-Consequence to own, not to hide: **203 px of column on a 390 px phone is cramped.** At 16 px
-Vazirmatn a hemistich of ~40 characters needs two lines, so a couplet is four lines and the
-window holds under three couplets. That is the asset's geometry — the illumination leaves 52 %
-of the width — not a CSS choice. Two things follow:
+At 390 px the column is 359 px, so a 36-character hemistich sets on **one** line at 16–17 px
+and a couplet is about 59 px: the window holds five couplets of the median eight, and the poem
+is 1.6 screens instead of the old ~7. The head is no longer part of the scroll region, so its
+height costs the poem nothing. The phone setting stays deliberate: never below 16 px, 1.72
+line-height, no shrinking type to squeeze more in.
 
-- The field is a fraction of the image, so **art with a wider writing area fixes the phone
-  measure with no code change**. The asset ask is on record: a page whose clear area is ≥ 62 %
-  of the width gives ~245 px at 390 and a normal reading column, at the same 0.5625 ratio.
-- Until then the phone setting is deliberate: hemistich per line, 16 px, 1.9 line-height, no
-  shrinking below 16 px to fit more in. Small type on ornament is worse than a short column.
+**Why not one screen for every ghazal.** A 25-couplet ghazal is twice the median; at a readable
+16 px it cannot fit 286 px without shrinking below the accessibility floor. The field scrolls,
+the frame stays put, and the controls arrive at the foot. That is the honest limit of a 9:16
+page on a 390 px phone.
 
 Why not grow the page: rendered from this still, a continued page puts the still's own bottom
 border across the middle of the reading column and a stretched paper band reads visibly lighter
@@ -126,15 +128,17 @@ letterboxed video.
 Implementation rules:
 
 - The field is a scroll region: `overflow-y: auto`, `overscroll-behavior: contain`,
-  `padding-inline: 6 %` of the field, `padding-block: 4 %`. Nothing else on the page scrolls.
-- It is keyboard-reachable (`tabindex="0"`, `role="region"`, `aria-label` «غزل») with a visible
-  focus ring inside the paper. A scrollable region with no keyboard access is a defect, and Tab
-  must leave it.
+  `padding-inline: 3.5 %` of the field, `padding-block: 2.5 %`. Nothing else on the page scrolls.
+- The folio is outside that region: it is positioned in the top gap, stays at the top of the
+  white space while the poem scrolls, and keeps the number visible.
+- The field is keyboard-reachable (`tabindex="0"`, `role="region"`, `aria-label` «غزل») with a
+  visible focus ring inside the paper. A scrollable region with no keyboard access is a defect,
+  and Tab must leave it.
 - Scroll offset resets to 0 on every draw; a redraw never leaves the reader mid-page.
-- When content overflows, one quiet line sits at the field's foot («برای خواندن، درون صفحه
+- When content overflows, one quiet line sits at the field's top («برای خواندن، درون صفحه
   بکشید»), `aria-hidden`, removed on the first scroll, never re-added within the same reading.
-- Below a 240 px field the page shows one calm line at the field's top asking for portrait; the
-  poem still renders and scrolls.
+- Below a 252 px window the field drops under 240 px and the page shows one calm line asking for
+  portrait; the poem still renders and scrolls.
 - No gradient, mask, fade or shadow inside the field. Text is clipped by the field's rect like
   text at the edge of a page, nothing else.
 
@@ -182,15 +186,18 @@ the rule and label warm to `--gold` over an `--ink-800` inset, and the target li
 the poster unchanged). Nothing on the night ground animates on its own — no looping glow, no
 drifting gradient.
 
-**Cinematic.** Two chained `<video>` elements, `playsinline muted`, no audio, no controls, no PiP;
-skip is the first focusable element in the layer, 44×44 px, always visible — including the
-loading state before clip one starts; a 2 px gold progress hairline at the top of the layer, its
-length following actual playback and running from the right; clip two is mounted and its bytes
-requested while clip one plays, never at load; `play()` rejection goes straight to the page.
+**Cinematic.** Three chained `<video>` elements (cover, dive, zoom), `playsinline muted`, no audio,
+no controls, no PiP; skip is the first focusable element in the layer, 44×44 px, always visible —
+including the loading state before clip one starts; a 2 px gold progress hairline at the top of
+the layer, its length following actual playback and running from the right; each next clip is
+mounted and its bytes requested while the previous one plays, never at load; `play()` rejection
+goes straight to the page. The supplied 5 s + 5 s clips are encoded at 1.25× and the 3 s zoom at
+1.5×, so the ritual is 4 + 4 + 2 s: ten seconds, the length it had before the third clip.
 
 **Running head.** Number on its own line in Lalezar, title below it in one line, a 1 px rule
-under both. It is the first thing in the field's scroll flow, so it leaves with the poem when
-the reader scrolls — a running head on a page of this size is a heading, not a sticky bar.
+under both. It sits in the top gap between the two corner sprays, outside the field's scroll
+flow: the number stays at the top of the white space while the poem scrolls, and it costs the
+poem none of the body field's height.
 
 **Couplets.** A `<div>` per couplet with two `<span>`s (first, second hemistich) separated by a
 block gap, not by punctuation. The couplet is one selectable text block — copying a ghazal must
@@ -268,8 +275,8 @@ ornament-free rectangle, `[279, 445, 836, 1509]` in card pixels, and the slots a
 
 - Do keep two grounds: night for the doorway, paper for the page.
 - Do keep the still whole: aspect ratio, four borders, corner brackets, untouched.
-- Do let the poem scroll inside the field; the field holds 203×385 on a phone and the poem needs
-  more, so the field is the scroll region and the page never moves.
+- Do let the poem scroll inside the field; the field holds 359×286 on a 390 px phone and a long
+  poem needs more, so the field is the scroll region and the page never moves.
 - Do keep every control inside the field's flow, so nothing ever floats over the page.
 - Don't use `background-size: cover` on the still, `background-attachment: fixed`, or a
   full-bleed `object-fit: cover` — each one either crops the border or breaks the field.

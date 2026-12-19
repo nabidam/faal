@@ -4,9 +4,10 @@
 // The kernel journey in kernel.spec.ts is the visitor's promise; this file is
 // the unit's own obligations, the ones that are cheap to break and expensive to
 // notice: the target arms on press, the 400 ms loading state holds the shut
-// book with the target disabled and nothing playing, clip two is fetched while
-// clip one still runs (never at load), the hairline exists and follows real
-// playback, a refused `play()` is the reading state rather than an error, the
+// book with the target disabled and nothing playing, each next clip is fetched
+// while the previous one still runs (never at load), the hairline exists and
+// follows real playback, a refused `play()` is the reading state rather than an
+// error, the
 // night ground is still before the tap, and reduced motion never asks for a
 // clip. Everything runs at 390×844, the kernel journey's phone.
 
@@ -191,6 +192,43 @@ test('clip two is fetched during clip one, never at load, and the hairline follo
   await page.getByRole('button', { name: SKIP }).click();
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible();
   expect(await page.locator('video').count(), 'the video is removed from the DOM').toBe(0);
+
+  await expectQuiet(page, wire);
+});
+
+test('clip three is fetched during clip two and the chain ends on the page', async ({ page }) => {
+  const wire = await watch(page);
+
+  await page.goto('/app/');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: OPEN }).click();
+
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip1', {
+    timeout: 1_500,
+  });
+  expect(clipNamed(wire, 'third.mp4'), 'clip three waits for clip two').toEqual([]);
+
+  // Clip two starts when clip one ends; clip three must already be on its way.
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip2', {
+    timeout: 6_000,
+  });
+  await expect
+    .poll(() => clipNamed(wire, 'third.mp4').length, { timeout: 2_000 })
+    .toBeGreaterThan(0);
+  expect(
+    await page.evaluate(
+      () => document.querySelector('[data-phase]')?.getAttribute('data-phase') ?? '',
+    ),
+    'clip three is fetched during clip two',
+  ).toBe('clip2');
+
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'clip3', {
+    timeout: 6_000,
+  });
+  // The ritual ends on its own, with no skip: ten seconds of encoded clips
+  // (4 s, 4 s, 2 s) plus the 400 ms loading state.
+  await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible({ timeout: 12_000 });
+  expect(await page.locator('video').count(), 'every clip left the DOM').toBe(0);
 
   await expectQuiet(page, wire);
 });

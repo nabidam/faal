@@ -1,13 +1,13 @@
 // The doorway island — KJ1 to KJ3, with U4's doorway motion and cinematic.
 //
-//   idle ──tap──▶ loading (400 ms) ──▶ clip1 ──end──▶ clip2 ──end──▶ reading
-//                    └────────── skip / refused / reduced motion ──────▶ reading
+//   idle ──tap──▶ loading (400 ms) ──▶ clip1 ──end──▶ clip2 ──end──▶ clip3 ──end──▶ reading
+//                    └────────── skip / refused / reduced motion ──────────────────▶ reading
 //
 // What this unit owes the kernel journey, and what the e2e asserts:
 // nothing is fetched at load (R2) — the poster is a plain <img>, no <video>
 // exists and no .mp4 is requested until the tap; the tap starts the first clip
-// muted and inline, its end starts the second, its end enters the reading
-// state; «رد کردن» is a real 44×44 button, first in DOM order, on screen from
+// muted and inline, each clip's end starts the next, and the third's end enters
+// the reading state; «رد کردن» is a real 44×44 button, first in DOM order, on screen from
 // the first frame of the ritual. The still is requested at the tap, not at load
 // (R18's fetch half). A refusal from `play()` and `prefers-reduced-motion:
 // reduce` both go straight to the page, and the reduced-motion path never
@@ -22,10 +22,13 @@
 //   label «کتاب گشوده می‌شود…» appears, the target is disabled, nothing is
 //   playing and «رد کردن» is already on screen (R3's 200 ms guarantee). Clip
 //   one is buffering behind that state instead of after it.
-// - **cinematic** — clip one, then clip two which is mounted (so its `src` is
-//   set and it buffers) the moment clip one starts, never at load; a 2 px gold
-//   hairline whose length follows actual playback; no audio, no controls, no
-//   PiP; both elements leave the DOM on entry, so a skip is clean.
+// - **cinematic** — three chained clips: the cover, the dive toward the page,
+//   then the zoom that lands on the still. Each next clip is mounted (so its
+//   `src` is set and it buffers) the moment the previous one starts, never at
+//   load; a 2 px gold hairline whose length follows actual playback; no audio,
+//   no controls, no PiP; every element leaves the DOM on entry, so a skip is
+//   clean. The supplied five-second clips play at 1.25× and the three-second
+//   zoom at 1.5×, so the ritual is ten seconds in total.
 //
 // Nothing on the night ground animates on its own: no infinite keyframes, no
 // gradient, no drifting glow. The only motion before the cinematic is the
@@ -82,7 +85,7 @@ import {
 import { assertDrawResponse } from '../corpus/validate';
 import ShareSheet from './share-sheet.tsx';
 
-type Phase = 'idle' | 'loading' | 'clip1' | 'clip2' | 'reading';
+type Phase = 'idle' | 'loading' | 'clip1' | 'clip2' | 'clip3' | 'reading';
 
 /**
  * Screen A's `loading` state is 400 ms on the shut book (PLAN § 4). It is long
@@ -117,6 +120,7 @@ interface Media {
   poster: string;
   first: string;
   second: string;
+  third: string;
   still: string;
 }
 
@@ -269,6 +273,7 @@ export default function Doorway({ base }: { base: string }) {
     poster: `${base}assets/media/book-poster.jpg`,
     first: `${base}assets/media/first.mp4`,
     second: `${base}assets/media/second.mp4`,
+    third: `${base}assets/media/third.mp4`,
     still: `${base}assets/media/page-still.jpg`,
   };
 
@@ -285,6 +290,7 @@ export default function Doorway({ base }: { base: string }) {
 
   const firstRef = useRef<HTMLVideoElement | null>(null);
   const secondRef = useRef<HTMLVideoElement | null>(null);
+  const thirdRef = useRef<HTMLVideoElement | null>(null);
   const barRef = useRef<HTMLSpanElement | null>(null);
   const startedRef = useRef(false);
   // «رد کردن» during the loading state arrives before the draw has resolved;
@@ -466,6 +472,8 @@ export default function Doorway({ base }: { base: string }) {
       firstRef.current?.play().catch(enter);
     } else if (phase === 'clip2') {
       secondRef.current?.play().catch(enter);
+    } else if (phase === 'clip3') {
+      thirdRef.current?.play().catch(enter);
     }
   }, [phase, enter]);
 
@@ -473,15 +481,20 @@ export default function Doorway({ base }: { base: string }) {
   // custom property through the CSSOM (a CSSOM write is not a markup `style`
   // attribute, so R13 holds) and the fill is composited by `transform`.
   //
-  // The two clips are each half the ritual, so the bar is one monotonic line
-  // across them: clip one fills 0–50 %, clip two 50–100 %, both by their own
-  // `currentTime / duration`. Both shipped clips are 5 s, so the rate is even.
+  // One monotonic line across the three clips, weighted by their encoded
+  // duration: clip one 0–40 %, clip two 40–80 %, the zoom 80–100 %. The rate is
+  // even across the bar even though the last clip is half as long.
   const trackProgress = useCallback((event: SyntheticEvent<HTMLVideoElement>) => {
     const video = event.currentTarget;
     const bar = barRef.current;
     if (!bar || !Number.isFinite(video.duration) || video.duration <= 0) return;
     const local = Math.min(1, Math.max(0, video.currentTime / video.duration));
-    const played = video === secondRef.current ? 0.5 + local * 0.5 : local * 0.5;
+    const played =
+      video === thirdRef.current
+        ? 0.8 + local * 0.2
+        : video === secondRef.current
+          ? 0.4 + local * 0.4
+          : local * 0.4;
     bar.style.setProperty('--played', played.toFixed(4));
   }, []);
 
@@ -559,7 +572,8 @@ export default function Doorway({ base }: { base: string }) {
     </main>
   );
 
-  const cinematic = phase === 'loading' || phase === 'clip1' || phase === 'clip2';
+  const cinematic =
+    phase === 'loading' || phase === 'clip1' || phase === 'clip2' || phase === 'clip3';
 
   return (
     <div className="app" data-phase={phase} data-retry={retries} data-retry-wait={retryWait}>
@@ -590,12 +604,32 @@ export default function Doorway({ base }: { base: string }) {
           />
           {/* Clip two is mounted — its `src` set, its bytes fetched — the
               moment clip one starts, never at load (R2/R3). */}
-          {phase === 'clip1' || phase === 'clip2' ? (
+          {phase === 'clip1' || phase === 'clip2' || phase === 'clip3' ? (
             <video
               ref={secondRef}
               className="cinematic__video"
               data-active={phase === 'clip2' ? 'true' : 'false'}
               src={media.second}
+              muted
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              aria-hidden="true"
+              tabIndex={-1}
+              onTimeUpdate={trackProgress}
+              onEnded={() => setPhase('clip3')}
+              onError={enter}
+            />
+          ) : null}
+          {/* Clip three is mounted while clip two plays, so the zoom is
+              buffered before the cut. It is the last clip and lands on the
+              still. */}
+          {phase === 'clip2' || phase === 'clip3' ? (
+            <video
+              ref={thirdRef}
+              className="cinematic__video"
+              data-active={phase === 'clip3' ? 'true' : 'false'}
+              src={media.third}
               muted
               playsInline
               preload="auto"
@@ -617,11 +651,13 @@ export default function Doorway({ base }: { base: string }) {
  * The manuscript page — Screen C of PLAN § 4, geometry from client/DESIGN.md
  * § The page surface.
  *
- * The still is the page, whole and never cropped; the field is a fixed
- * rectangle over its blank centre (x 25.5–77.5 %, y 23–78.5 % of the page
- * box, i.e. inside the measured ornament-free 25.8–77.4 % × 23.2–78.6 %) and
- * is the only scroll region: the frame never moves and the text can never be
- * painted on the ornament, because the browser clips it at the field's rect.
+ * The still is the page, whole and never cropped; the body field is a fixed
+ * rectangle (x 4–96 %, y 29–70.2 % of the page box, inside the measured
+ * ornament-free 3.8–96.8 % × 28.8–70.4 %) and is the only scroll region: the
+ * frame never moves and the text can never be painted on the ornament, because
+ * the browser clips it at the field's rect. The running head sits above the
+ * field in the narrower clear gap between the top sprays (x 24–76 %,
+ * y 8.5 %), so the number stays at the top of the white space.
  *
  * Scroll reset contract for U5: the island hands this component a **new** `draw`
  * object on every draw, and the effect keyed on `draw` puts the field back at
@@ -829,6 +865,12 @@ function Page({
             height={2276}
             decoding="async"
           />
+          <div className="page__folio">
+            <h1 className="page__head" ref={headRef} tabIndex={-1}>
+              <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
+              {ghazal.title ? <span className="page__title">{ghazal.title}</span> : null}
+            </h1>
+          </div>
           <div
             ref={fieldRef}
             className="page__field"
@@ -845,10 +887,6 @@ function Page({
                   برای خواندن، درون صفحه بکشید
                 </p>
               ) : null}
-              <h1 className="page__head" ref={headRef} tabIndex={-1}>
-                <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
-                {ghazal.title ? <span className="page__title">{ghazal.title}</span> : null}
-              </h1>
               <div className="page__couplets">
                 {ghazal.couplets.map((couplet: Couplet, index: number) => (
                   <div className="couplet" key={index}>

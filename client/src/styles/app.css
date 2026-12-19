@@ -247,9 +247,11 @@
   height: auto;
 }
 
-/* The measured ornament-free rectangle of the still, inset 0.3–0.5 points
-   inside it (DESIGN.md § The page surface): x 25.5–77.5 %, y 23–78.5 % of the
-   page box. Percentages, never pixels, so the rect cannot drift at another
+/* The measured ornament-free body rectangle of the still, inset 0.2 points
+   inside it (DESIGN.md § The page surface): x 4–96 %, y 29–70.2 % of the page
+   box. The zoomed sheet has corner sprays only, so the body runs almost the
+   full column; the head above it uses the narrower clear gap between the two
+   top sprays. Percentages, never pixels, so the rect cannot drift at another
    viewport. Physical left/right on purpose: the rectangle is measured in image
    coordinates, which RTL does not mirror.
 
@@ -259,10 +261,10 @@
    field; the inset lives on .page__flow. */
 .page__field {
   position: absolute;
-  top: 23%;
-  right: 22.5%;
-  bottom: 21.5%;
-  left: 25.5%;
+  top: 29%;
+  right: 4%;
+  bottom: 29.8%;
+  left: 4%;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -272,18 +274,30 @@
   line-height: 1.7;
 }
 
+/* The running head sits outside the scroll region, at the top of the page's
+   white space and between the two top sprays: x 24–76 %, y 8.5 % down. It is
+   fixed while the poem scrolls, which is what a folio does on a manuscript
+   page, and it keeps the body field free of the head's height. */
+.page__folio {
+  position: absolute;
+  top: 8.5%;
+  right: 24%;
+  left: 24%;
+  text-align: center;
+}
+
 .page__field:focus-visible {
   outline: 2px solid var(--gold-paper);
   outline-offset: -2px;
 }
 
-/* 6 % of the field inline, 4 % block (DESIGN.md). */
+/* 3.5 % of the field inline, 2.5 % block (DESIGN.md). */
 .page__flow {
-  padding: 4% 6%;
+  padding: 2.5% 3.5%;
 }
 
-/* One calm line, only when the field is under 240 px in landscape: 52 % of a
-   461 px page. The poem still renders and scrolls. */
+/* One calm line below a 252 px window, where the field drops under 240 px.
+   The poem still renders and scrolls. */
 .page__portrait {
   display: none;
   margin: 0 0 1em;
@@ -295,14 +309,17 @@
   line-height: 1.7;
 }
 
-@media (orientation: landscape) and (max-width: 461px) {
+/* The zoomed sheet leaves a field of 228 px even at 240 px wide, so this state
+   is now only the smallest window; every phone keeps the normal column. */
+@media (max-width: 252px) {
   .page__portrait {
     display: block;
   }
 }
 
 /* Running head: number on its own line in Lalezar, title below, one rule under
-   both. First in the field's flow, so it leaves with the poem. */
+   both. It sits in `.page__folio` above the field, so it stays at the top of
+   the white space while the poem scrolls inside the field. */
 .page__head {
   margin: 0;
   padding-block-end: 0.6em;
@@ -318,7 +335,7 @@
   display: block;
   color: var(--gold-paper);
   font-family: 'Lalezar', 'Vazirmatn', sans-serif;
-  font-size: 1.45rem;
+  font-size: clamp(1.35rem, 1.1rem + 1.4vw, 1.6rem);
   font-weight: 400;
   line-height: 1.4;
   letter-spacing: 0;
@@ -333,22 +350,22 @@
 }
 
 .page__couplets {
-  margin-block-start: 1.15em;
+  margin-block-start: 0.55em;
 }
 
-/* One hemistich per line, never truncated; the 28ch ceiling keeps a desktop
-   line inside the 21–28ch measure, and `break-word` is the guarantee R9 asks
-   for: at 320 px a long word wraps instead of widening the couplet. */
+/* One hemistich per line, never truncated. The wide field means a ~36-character
+   hemistich now sets in one line at 16 px; no ch ceiling is imposed, because
+   the old 28ch cap would leave most of the new column empty. `break-word` is
+   the guarantee R9 asks for: at 320 px a long word wraps instead. */
 .couplet {
-  max-inline-size: 28ch;
-  font-size: clamp(1rem, 0.96rem + 0.4vw, 1.2rem);
-  line-height: 1.95;
+  font-size: clamp(1rem, 0.97rem + 0.28vw, 1.12rem);
+  line-height: 1.72;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
 .couplet + .couplet {
-  margin-block-start: 0.85em;
+  margin-block-start: 0.55em;
 }
 
 .couplet__line {

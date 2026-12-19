@@ -76,10 +76,13 @@ const LONGEST = snapshot.records[LONGEST_INDEX];
 
 /** The still's own ratio — 1280×2276 recompressed from a 9:16 sheet. */
 const PAGE_RATIO = 0.5625;
-/** The field's rect as a percentage of the page box (PLAN § 4, Screen C). */
-const FIELD = { x0: 25.5, x1: 77.5, y0: 23, y1: 78.5 };
+/** The body field's rect as a percentage of the page box (PLAN § 4, Screen C). */
+const FIELD = { x0: 4, x1: 96, y0: 29, y1: 70.2 };
 /** The rectangle measured on the still itself (DESIGN.md § The page surface). */
-const MEASURED = { x0: 25.8, x1: 77.4, y0: 23.2, y1: 78.6 };
+const MEASURED = { x0: 3.8, x1: 96.8, y0: 28.8, y1: 70.4 };
+/** The running head's own clear gap between the two top sprays. */
+const FOLIO = { x0: 24, x1: 76, y0: 8.5, y1: 23 };
+const FOLIO_MEASURED = { x0: 23.5, x1: 76.5, y0: 8, y1: 24 };
 /** R23's tolerance: half a percent of the page box in either direction. */
 const TOLERANCE = 0.5;
 
@@ -164,6 +167,8 @@ async function measure(page: Page) {
     const pageBox = document.querySelector('.page') as HTMLElement;
     const still = document.querySelector('.page__still') as HTMLImageElement;
     const field = document.querySelector('.page__field') as HTMLElement;
+    const folio = document.querySelector('.page__folio') as HTMLElement;
+    const head = document.querySelector('.page__head') as HTMLElement;
     const documentElement = document.documentElement;
 
     return {
@@ -182,6 +187,7 @@ async function measure(page: Page) {
         complete: still.complete,
         objectFit: getComputedStyle(still).objectFit,
       },
+      folio: { ...box(folio), head: box(head) },
       field: {
         ...box(field),
         scrollWidth: field.scrollWidth,
@@ -319,6 +325,27 @@ test('R23/R20/R9: the still stays whole and the poem stays on the paper', async 
       expect(percent.y0).toBeGreaterThanOrEqual(MEASURED.y0 - TOLERANCE);
       expect(percent.y1).toBeLessThanOrEqual(MEASURED.y1 + TOLERANCE);
 
+      // R20 — the running head uses its own measured clear gap between the
+      // two top sprays, and its box stays inside that gap.
+      const folioPercent = {
+        x0: ((metrics.folio.left - pageBox.left) / pageBox.width) * 100,
+        x1: ((metrics.folio.right - pageBox.left) / pageBox.width) * 100,
+        y0: ((metrics.folio.top - pageBox.top) / pageBox.height) * 100,
+        y1: ((metrics.folio.bottom - pageBox.top) / pageBox.height) * 100,
+      };
+      expect(folioPercent.x0).toBeGreaterThanOrEqual(FOLIO.x0 - TOLERANCE);
+      expect(folioPercent.x1).toBeLessThanOrEqual(FOLIO.x1 + TOLERANCE);
+      expect(folioPercent.y0).toBeGreaterThanOrEqual(FOLIO.y0 - TOLERANCE);
+      expect(folioPercent.y1).toBeLessThanOrEqual(FOLIO.y1 + TOLERANCE);
+      expect(folioPercent.x0).toBeGreaterThanOrEqual(FOLIO_MEASURED.x0 - TOLERANCE);
+      expect(folioPercent.x1).toBeLessThanOrEqual(FOLIO_MEASURED.x1 + TOLERANCE);
+      expect(folioPercent.y0).toBeGreaterThanOrEqual(FOLIO_MEASURED.y0 - TOLERANCE);
+      expect(folioPercent.y1).toBeLessThanOrEqual(FOLIO_MEASURED.y1 + TOLERANCE);
+      expect(metrics.folio.head.top).toBeGreaterThanOrEqual(metrics.folio.top - 1);
+      expect(metrics.folio.head.bottom).toBeLessThanOrEqual(metrics.folio.bottom + 1);
+      expect(metrics.folio.head.left).toBeGreaterThanOrEqual(metrics.folio.left - 1);
+      expect(metrics.folio.head.right).toBeLessThanOrEqual(metrics.folio.right + 1);
+
       // R20 — no text rect leaves the field sideways, at any scroll offset.
       const sweep = await sweepText(page);
       expect(sweep.counted, 'the sweep saw the text').toBeGreaterThan(0);
@@ -328,12 +355,6 @@ test('R23/R20/R9: the still stays whole and the poem stays on the paper', async 
       // it is brought to the field's foot (the field clips what lies between).
       await page.evaluate(() => {
         (document.querySelector('.page__field') as HTMLElement).scrollTop = 0;
-      });
-      expect(await insideField(page, '.page__head')).toEqual({
-        top: true,
-        bottom: true,
-        left: true,
-        right: true,
       });
       for (const selector of ['.couplet:last-of-type', '.page__control--primary']) {
         await bringIntoField(page, selector);
@@ -776,9 +797,9 @@ test('R9: the set page is unclipped and unchanged, 320 and 390', async ({ page }
   }
 });
 
-test('a narrow landscape field asks for portrait and still renders the poem', async ({ page }) => {
-  await enterReading(page, { width: 430, height: 390 });
-  // 52 % of 430 px is 223 px of column — under the 240 px threshold.
+test('a window under 252 px asks for portrait and still renders the poem', async ({ page }) => {
+  await enterReading(page, { width: 240, height: 480 });
+  // 92 % of 240 px is 221 px of column — under the 240 px threshold.
   await expect(page.getByText(PORTRAIT)).toBeVisible();
   await expect(page.locator('.couplet')).toHaveCount(LONGEST.ghazal.couplets.length);
 

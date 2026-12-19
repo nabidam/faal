@@ -58,12 +58,23 @@ Derivatives are committed artifacts under `client/public/assets/media/`, built o
 the gitignored masters in `client/media-src/` (never deployed), never in the build:
 
 ```bash
-# clips: H.264, 720×1280, CRF 26, +faststart, audio stripped (run per file)
-ffmpeg -y -i client/media-src/first.mp4 -an -vf scale=720:1280 -c:v libx264 \
+# clips: H.264, 720×1280, CRF 26, +faststart, audio stripped.
+# The two 5 s masters play at 1.25× (4 s); the supplied 3 s zoom plays at 1.5×
+# (2 s). Keep the 0.4/0.4/0.2 weights in doorway.tsx in step with these.
+ffmpeg -y -i client/media-src/first.mp4 -an \
+  -vf "setpts=PTS/1.25,fps=24,scale=720:1280" -c:v libx264 \
   -preset slow -crf 26 -pix_fmt yuv420p -profile:v high -level 4.0 \
   -movflags +faststart client/public/assets/media/first.mp4
-# the still: 1530×2720 -> 1280×2276 (ratio 0.5625), q74
-node -e "require('./client/node_modules/sharp')('client/media-src/end_frame.jpg') \
+ffmpeg -y -i client/media-src/second.mp4 -an \
+  -vf "setpts=PTS/1.25,fps=24,scale=720:1280" -c:v libx264 \
+  -preset slow -crf 26 -pix_fmt yuv420p -profile:v high -level 4.0 \
+  -movflags +faststart client/public/assets/media/second.mp4
+ffmpeg -y -i client/media-src/third.mp4 -an \
+  -vf "setpts=PTS/1.5,fps=24,scale=720:1280" -c:v libx264 \
+  -preset slow -crf 26 -pix_fmt yuv420p -profile:v high -level 4.0 \
+  -movflags +faststart client/public/assets/media/third.mp4
+# the still: the zoomed 1530×2720 last frame -> 1280×2276 (ratio 0.5625), q74
+node -e "require('./client/node_modules/sharp')('client/media-src/end_zoomed.jpg') \
   .resize({width:1280}).jpeg({quality:74,mozjpeg:true}) \
   .toFile('client/public/assets/media/page-still.jpg')"
 # the poster: first frame at 720 wide, q74 (<= 120 KB)

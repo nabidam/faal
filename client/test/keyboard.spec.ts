@@ -185,9 +185,11 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
     scrollBefore,
   );
 
-  // …and the reader can get back to the field without the pointer.
+  // …and the reader can get back to the field without the pointer. The folio
+  // sits before the field in DOM order, so the heading hands Tab to the
+  // scrollable region first, then on to the attribution.
   await page.keyboard.press('Tab');
-  expect(await focused(page), 'the heading hands Tab to the field’s content').toBe(
-    'page__attribution',
-  );
+  expect(await focused(page), 'the heading hands Tab to the field').toBe('page__field');
+  await page.keyboard.press('Tab');
+  expect(await focused(page), 'the field hands Tab to its content').toBe('page__attribution');
 });

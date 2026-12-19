@@ -10,6 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { fixturesCorpus } from '../../src/corpus/fixtures';
+import snapshot from '../../src/fixtures/corpus.json';
 import { CorpusError } from '../../src/corpus/types';
 import { assertDrawResponse } from '../../src/corpus/validate';
 
@@ -72,14 +73,19 @@ describe('assertDrawResponse', () => {
 describe('fixturesCorpus.draw', () => {
   it('never returns the excluded number and stays uniform over the rest', async () => {
     const EXCLUDED = 12;
+    // The fixture numbers are not a contiguous 1–30 list (the corpus skips
+    // the ghazals with no reviewed فال), so the expected pool comes from the
+    // snapshot itself rather than from a hard-coded ceiling.
+    const pool = snapshot.records
+      .map((record) => record.ghazal.number)
+      .filter((number) => number !== EXCLUDED);
     const counts = new Map<number, number>();
 
     for (let index = 0; index < 400; index += 1) {
       const draw = await fixturesCorpus.draw({ exclude: EXCLUDED });
       const number = draw.ghazal.number;
       expect(number).not.toBe(EXCLUDED);
-      expect(number).toBeGreaterThanOrEqual(1);
-      expect(number).toBeLessThanOrEqual(30);
+      expect(pool).toContain(number);
       counts.set(number, (counts.get(number) ?? 0) + 1);
     }
 
@@ -88,9 +94,9 @@ describe('fixturesCorpus.draw', () => {
     // below its 99.9 % critical value (58) at 400 draws, while a pick that
     // favoured part of the pool would blow past it.
     expect(counts.has(EXCLUDED)).toBe(false);
-    expect(counts.size).toBe(29);
+    expect(counts.size).toBe(pool.length);
     expect(Math.min(...counts.values())).toBeGreaterThan(0);
-    const mean = 400 / 29;
+    const mean = 400 / pool.length;
     const chiSquare = [...counts.values()].reduce(
       (total, count) => total + ((count - mean) ** 2) / mean,
       0,

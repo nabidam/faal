@@ -15,8 +15,8 @@ manuscript page with ghazal + فال), share card (a chosen 9:16 template render
 
 - **KJ1** Opens `/app/`: closed book, «نیّتت را در دل بگیر، سپس کتاب را بگشا», one tappable
   target. No video requested; nothing moves.
-- **KJ2** Taps. The cover opens, the camera dives in: two chained 5 s clips, muted, «رد کردن»
-  visible from the first frame.
+- **KJ2** Taps. The cover opens, the camera dives in and zooms: three chained clips (4 s, 4 s,
+  2 s), muted, «رد کردن» visible from the first frame.
 - **KJ3** Last frame freezes, the page takes over, the number appears, couplets reveal inside the
   field; فال below them, attribution and controls at the end of the flow.
 - **KJ4** Scrolls inside the field through the whole ghazal (median 8 couplets, up to 25) — frame
@@ -29,7 +29,7 @@ manuscript page with ghazal + فال), share card (a chosen 9:16 template render
 
 ## 2. Scope
 
-**In.** Doorway (poster, tap, two clips, skip, reduced motion, repeat draw); draw (dynamic,
+**In.** Doorway (poster, tap, three clips, skip, reduced motion, repeat draw); draw (dynamic,
 uniform over ghazals with a reviewed فال, no URL change, no storage, failure and retry);
 manuscript page (the still whole, a scrolling field inside its ornament, RTL type, فال,
 attribution, controls at the end of the flow); reveal (identifier → staggered verses → settled,
@@ -54,7 +54,7 @@ offline, browse by radif.
 | --- | --- |
 | R1 | **First paint is the book.** Lighthouse mobile, 390×844, compressed preview: LCP ≤ 2.5 s, CLS < 0.1, first-paint transfer ≤ 400 KB excluding video (§7 defines the sum). `npm run measure`. |
 | R2 | **No video before intent.** On load the network log has zero `.mp4` requests; e2e route listener. |
-| R3 | **Tap opens the book.** Tap starts `first.mp4` inline and muted; its end starts `second.mp4`; its end enters the reading state. «رد کردن» is visible within 200 ms and reaches the reading state in ≤ 400 ms. |
+| R3 | **Tap opens the book.** Tap starts `first.mp4` inline and muted; its end starts `second.mp4`, whose end starts `third.mp4`; the third's end enters the reading state. Each next clip is buffered while the previous one plays. «رد کردن» is visible within 200 ms and reaches the reading state in ≤ 400 ms. |
 | R4 | **Reduced motion is a path.** Under `prefers-reduced-motion: reduce` no `.mp4` is requested, the tap goes straight to the reading state, poetry in final state with no transition. |
 | R5 | **The ritual runs once per page life.** After KJ3 a second draw skips both clips and sends the current `number` as `exclude`; a reload does not persist the flag. |
 | R6 | **Only reviewed فال publishes.** `make app-fixtures` fails on a pair without a `reviewed` date; the renderer treats missing or non-ISO `faal.reviewed` as a contract violation (test injects one on both adapters); twenty draws each return a date. |
@@ -71,7 +71,7 @@ offline, browse by radif.
 | R17 | **The corpus is not bundled.** Gzipped JS for first paint ≤ 350 KB, at most the fixture records, never the divan. `npm run size`. |
 | R18 | **The page is ready before the reveal.** The reveal waits for the still's `decode()` and `document.fonts.ready`; with the still's response delayed 1 s the poetry stays invisible, then reveals once, no flash of unstyled text. The still is requested at tap, not at load (R2). |
 | R19 | **The reveal happens once.** Redraw, template change, dialog open/close or any re-render does not replay it; asserted by counting entries into `data-reveal`. |
-| R20 | **No text over the ornament.** For every fixture including 25 couplets, every text rect lies inside the field rect, and the field rect is ornament-free in the source image (measured x 25.8–77.4 %, y 23.2–78.6 %; the field is inset to 25.5–77.5 %, 23–78.5 %); asserted in e2e at 320, 390, 768, 1440 and 844×390. |
+| R20 | **No text over the ornament.** For every fixture including 25 couplets, every text rect lies inside the body field, and that field is ornament-free in the source image (measured x 3.8–96.8 %, y 28.8–70.4 %; the field is inset to 4–96 %, 29–70.2 %). The running head has its own measured gap between the top sprays (x 23.5–76.5 %, y 8–24 %; folio 24–76 %, 8.5 % down). Asserted in e2e at 320, 390, 768, 1440 and 844×390. |
 | R21 | **Reveal is restrained and quick.** Identifier visible ≤ 350 ms after entry, last verse begins ≤ 1.7 s, motion is opacity plus ≤ 8 px Y only, background never animates. |
 | R22 | **Content is not hardcoded.** Rendering a second fixture leaves none of the first record's text in the DOM; visible couplet count equals `couplets.length`. |
 | R23 | **The page is whole.** At 320, 390, 768, 1440 and 844×390 the rendered still shows all four borders and all four corner sprays (no `cover`, no crop, no stretch): measured aspect 0.5625 ± 0.5 %, width ≤ viewport width, and no horizontal document scroll. |
@@ -90,26 +90,28 @@ shut), **reduced motion** (poster only). Target: `<button>`, ≥ 64 px, «گشو
 ### Screen B — Cinematic (transient)
 
 Video, skip (inline, 44×44), 2 px gold progress hairline. States: **clip 1**, **clip 2**
-(preloaded during clip 1), **skipped**, **autoplay refused** (→ reading), **reduced motion**
-(never shown). No audio, controls or PiP.
+(preloaded during clip 1), **clip 3** (preloaded during clip 2), **skipped**, **autoplay refused**
+(→ reading), **reduced motion** (never shown). No audio, controls or PiP.
 
 ### Screen C — The manuscript page
 
 The still, whole, at `width: min(100vw, 640px)`, never cropped, stretched or tiled. The reading
-surface is a fixed field over its blank centre — **x 25.5–77.5 %, y 23–78.5 % of the page box,
-the measured ornament-free rectangle** (the corner sprays reach twice as far in as the straight
-border's inner edge) — which scrolls its own content. The page never moves; on a phone the
-document does not scroll either. Portrait is the designed orientation.
+surface is a fixed body field over its blank centre — **x 4–96 %, y 29–70.2 % of the page box,
+inside the measured ornament-free 3.8–96.8 % × 28.8–70.4 %** — and the zoomed sheet keeps only
+the four corner sprays. The field scrolls its own content. The running head (number + title +
+rule) is a fixed folio above it, in the narrower clear gap between the top sprays (24–76 %,
+8.5 % down), so the number stays at the top of the white space while the poem scrolls. The page
+never moves; on a phone the document does not scroll either. Portrait is the designed
+orientation.
 
-Regions, all in the field's flow: running head (number + title + rule), couplets, فال after a
-hairline, attribution, the two controls. States: **preparing** (page painted, poetry invisible, no
-spinner), **identifier**, **revealing**, **settled**, **drawing** (controls disabled, content
-kept, no skeleton, scroll reset to 0), **error** (inline, content kept; if the still itself fails
-the ground is `--paper` and the reveal proceeds), **overflow** (field scrolls, one quiet hint
-removed on first scroll), **narrow** (landscape viewport whose field is still < 240 px: one calm
-line asking for portrait, poem still renders — a portrait phone under 240 px is the measured
-203 px column of §5 and is accepted as it is), **focus**, **reduced motion** (final at first
-paint).
+Regions: the fixed folio (running head), then in the field's flow the couplets, فال after a
+hairline, attribution, and the two controls. States: **preparing** (page painted, poetry
+invisible, no spinner), **identifier**, **revealing**, **settled**, **drawing** (controls
+disabled, content kept, no skeleton, scroll reset to 0), **error** (inline, content kept; if the
+still itself fails the ground is `--paper` and the reveal proceeds), **overflow** (field scrolls,
+one quiet hint removed on first scroll), **narrow** (window under 252 px, where the field drops
+under 240 px: one calm line asking for portrait, poem still renders), **focus**, **reduced
+motion** (final at first paint).
 
 ### Screen D — Share sheet
 
@@ -198,15 +200,14 @@ composer; the page and its reveal are markup plus CSS.
 **Strategic (approved):** Astro + React integration, Playwright, `@axe-core/playwright`.
 **Routine:** `sharp`, `vitest`, `@astrojs/check`.
 
-**Assets.** `end_frame.jpg` is the page, recompressed to 1280×2276 q74 (~440 KB, ratio
-0.5625 preserved) and used whole — no crops, no derivatives, no redraw. It is fetched when the
-cinematic starts, not at load, so the 10 s of clips hide its transfer and R18's decode gate costs
-the reader nothing. Its illumination leaves a clean
-rectangle of only 52 % × 58 % of the sheet, so a 390 px phone gets a 203 px column; the field is
-a fraction of the image, so a page art with a wider writing area (≥ 62 % of width) would fix that
-with no code change. Asset request recorded, not blocking. Masters move to
-`client/media-src/` (never deployed); ship `assets/media/{first,second}.mp4` (H.264, 720×1280,
-CRF 26, `faststart`, audio stripped), `book-poster.jpg`, `page-still.jpg`, ≤ 1.2 MB per clip.
+**Assets.** `end_zoomed.jpg` (the last frame of the third clip) is the page, recompressed to
+1280×2276 q74 (~264 KB, ratio 0.5625 preserved) and used whole — no crops, no derivatives, no
+redraw. It is fetched when the cinematic starts, not at load, so the 10 s of clips hide its
+transfer and R18's decode gate costs the reader nothing. Because the sheet is zoomed to the
+corner sprays, the body field is 92 % × 41 % of the page: a 390 px phone gets a 359 × 286 px
+column and sets one hemistich per line. Masters move to `client/media-src/` (never deployed);
+ship `assets/media/{first,second,third}.mp4` (H.264, 720×1280, CRF 26, `faststart`, audio
+stripped; 4 s, 4 s, 2 s), `book-poster.jpg` and `page-still.jpg`, ≤ 1.2 MB per clip.
 
 **Share templates** are runtime files under `client/public/templates/` (Astro copies `public/` to
 the app root, so they land at `/app/templates/`), not build inputs.
@@ -241,9 +242,9 @@ Criteria: R8, R9, R20, R23.
 once-per-entry state, no reflow, reduced-motion final state, CSS keyframes only. Criteria: R4, R18,
 R19, R21; CLS contribution measured.
 
-**U4 — Media and doorway motion.** Deps: U1. Re-encode and strip audio, poster, preload clip two
-and the page still at tap, skip, autoplay refusal, 400 ms loading state, background never
-animated. Criteria: R1, R4; R2 network assertions.
+**U4 — Media and doorway motion.** Deps: U1. Re-encode and strip audio, poster, preload each next
+clip during the previous one plus the page still at tap, skip, autoplay refusal, 400 ms loading
+state, background never animated. Criteria: R1, R4; R2 network assertions.
 
 **U5 — Draw state machine.** Deps: U1. `Corpus` seam in the island, in-place redraw, ritual flag,
 `exclude` on redraw, in-flight abort, error/retry on A and C, no reveal replay. Criteria: R5, R6
@@ -296,10 +297,10 @@ On the release build at `/app/`, phone first:
 2. Tap: cover opens, camera dives, skip visible at once; let it finish. (KJ2, R3)
 3. Page takes over; number, then couplets one by one, فال after them. The whole manuscript is
    visible — four borders, corner brackets — nothing reversed. (KJ3, R18, R20, R21)
-4. Scroll inside the page to the end of a long ghazal: the poem moves, the frame does not, the text
-   never touches the ornament, the controls arrive at the end, no horizontal movement. Read a
-   couplet out loud and judge the 203 px column honestly; if it is too tight, that is the asset
-   ask in §5, not a CSS tweak. (R8, R20, R23)
+4. Scroll inside the page to the end of a long ghazal: the poem moves under a fixed number, the
+   frame does not, the text never touches the ornament, the controls arrive at the end, no
+   horizontal movement. Read a couplet out loud in the 359 px column and judge the 16–17 px type;
+   below 16 px is not an option. (R8, R20, R23)
 5. «فال دوباره» twice: content changes, no reload, no video, URL unchanged, no reveal replay.
    (KJ4, R5, R7, R19)
 6. Application panel: cookies and both storages empty. (R7)

@@ -14,11 +14,11 @@
 // surgery, and no rule is disabled to make a state pass.
 //
 // Two viewports, as U9 asks: the kernel journey's phone (390×844) and the
-// desktop column (1440×900). The one exception is **narrow landscape**, whose
-// whole point is a field under 240 px — it exists only in a landscape viewport
-// (`.page__portrait` is `(orientation: landscape) and (max-width: 461px)`), so
-// it runs at 844×390, once, and says so in the report instead of pretending a
-// 390×844 phone can show it.
+// desktop column (1440×900). The one exception is **narrow window**, whose
+// whole point is a field under 240 px — the zoomed sheet keeps a wide column on
+// every phone, so this state exists only below a 252 px window
+// (`.page__portrait` is `(max-width: 252px)`); it runs at 240×480, once, and
+// says so in the report instead of pretending a 390×844 phone can show it.
 //
 // Report contract: one line per state and viewport, and for a failure the rule
 // id plus how many nodes it hit. Any violation — or a state that could not be
@@ -45,8 +45,8 @@ const EXCLUDED = [];
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
-/** The narrow state's own viewport: 52 % of 430 px is a 223 px column. */
-const NARROW = { width: 430, height: 390 };
+/** The narrow state's own viewport: 92 % of 240 px is a 221 px column. */
+const NARROW = { width: 240, height: 480 };
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
@@ -137,7 +137,7 @@ const states = [];
  * One state: the setup that reaches it and one or more axe runs (a couple of
  * states share a page load because they follow each other naturally, e.g.
  * preparing → revealing → settled). Every state runs at both viewports U9
- * names; only `narrow landscape` overrides, because its viewport *is* the
+ * names; only `narrow window` overrides, because its viewport *is* the
  * state.
  */
 function state(name, run, viewports = [PHONE, DESKTOP]) {
@@ -211,7 +211,7 @@ state('reading (preparing → revealing → settled)', async (page, check) => {
   await check('reading overflow (scrolled to foot)');
 });
 
-state('narrow landscape', async (page, check) => {
+state('narrow window', async (page, check) => {
   await pinLongest(page);
   await openDoorway(page);
   await enterReading(page);
