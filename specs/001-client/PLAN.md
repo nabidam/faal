@@ -106,8 +106,10 @@ hairline, attribution, the two controls. States: **preparing** (page painted, po
 spinner), **identifier**, **revealing**, **settled**, **drawing** (controls disabled, content
 kept, no skeleton, scroll reset to 0), **error** (inline, content kept; if the still itself fails
 the ground is `--paper` and the reveal proceeds), **overflow** (field scrolls, one quiet hint
-removed on first scroll), **narrow** (field < 240 px: one calm line asking for portrait, poem
-still renders), **focus**, **reduced motion** (final at first paint).
+removed on first scroll), **narrow** (landscape viewport whose field is still < 240 px: one calm
+line asking for portrait, poem still renders — a portrait phone under 240 px is the measured
+203 px column of §5 and is accepted as it is), **focus**, **reduced motion** (final at first
+paint).
 
 ### Screen D — Share sheet
 

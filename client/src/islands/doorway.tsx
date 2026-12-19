@@ -183,8 +183,63 @@ export default function Doorway({ base }: { base: string }) {
   );
 }
 
+/**
+ * The manuscript page — Screen C of PLAN § 4, geometry from client/DESIGN.md
+ * § The page surface.
+ *
+ * The still is the page, whole and never cropped; the field is a fixed
+ * rectangle over its blank centre (x 25.5–77.5 %, y 23–78.5 % of the page
+ * box, i.e. inside the measured ornament-free 25.8–77.4 % × 23.2–78.6 %) and
+ * is the only scroll region: the frame never moves and the text can never be
+ * painted on the ornament, because the browser clips it at the field's rect.
+ *
+ * Scroll reset contract for U5: the island hands this component a **new** `draw`
+ * object on every draw, and the effect keyed on `draw` puts the field back at
+ * the top and re-arms the overflow hint. A redraw therefore never leaves the
+ * reader mid-page, and «فال دوباره» has nothing extra to call.
+ *
+ * The two controls are in the flow, focusable, and deliberately unwired: U5
+ * owns the draw and U6 the share sheet.
+ */
 function Page({ draw, media }: { draw: DrawResponse; media: Media }) {
   const { ghazal, faal } = draw;
+  const fieldRef = useRef<HTMLDivElement | null>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [hinted, setHinted] = useState(false);
+
+  useEffect(() => {
+    if (fieldRef.current) fieldRef.current.scrollTop = 0;
+    setHinted(false);
+  }, [draw]);
+
+  const measure = useCallback(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    // A few pixels of slack: sub-pixel line boxes are not a scroll affordance.
+    setOverflow(field.scrollHeight - field.clientHeight > 4);
+  }, []);
+
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(field);
+    // A web font swap changes the content height without resizing the field.
+    void document.fonts.ready.then(measure).catch(() => undefined);
+    return () => observer.disconnect();
+  }, [measure, draw]);
+
+  // One passive listener, removed with the hint: the hint is shown once per
+  // reading and never comes back.
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field || !overflow || hinted) return;
+    const onScroll = () => setHinted(true);
+    field.addEventListener('scroll', onScroll, { passive: true });
+    return () => field.removeEventListener('scroll', onScroll);
+  }, [overflow, hinted]);
+
   return (
     <div className="app" data-phase="reading">
       <main className="reading">
@@ -197,31 +252,56 @@ function Page({ draw, media }: { draw: DrawResponse; media: Media }) {
             height={2276}
             decoding="async"
           />
-          <div className="page__field" role="region" aria-label="غزل" tabIndex={0}>
-            <h1 className="page__head">
-              <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
-              {ghazal.title ? <span className="page__title">{ghazal.title}</span> : null}
-            </h1>
-            <div className="page__couplets">
-              {ghazal.couplets.map((couplet: Couplet, index: number) => (
-                <div className="couplet" key={index}>
-                  <span className="couplet__line">{couplet.first}</span>
-                  <span className="couplet__line">{couplet.second}</span>
+          <div
+            ref={fieldRef}
+            className="page__field"
+            role="region"
+            aria-label="غزل"
+            tabIndex={0}
+            data-overflow={overflow ? 'true' : 'false'}
+          >
+            <div className="page__flow">
+              <p className="page__portrait">برای خواندن، گوشی را عمودی بگیرید</p>
+              {overflow && !hinted ? (
+                <p className="page__hint" aria-hidden="true">
+                  برای خواندن، درون صفحه بکشید
+                </p>
+              ) : null}
+              <h1 className="page__head">
+                <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
+                {ghazal.title ? <span className="page__title">{ghazal.title}</span> : null}
+              </h1>
+              <div className="page__couplets">
+                {ghazal.couplets.map((couplet: Couplet, index: number) => (
+                  <div className="couplet" key={index}>
+                    <span className="couplet__line">{couplet.first}</span>
+                    <span className="couplet__line">{couplet.second}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="page__faal">
+                <p className="page__faal-text">{faal.text}</p>
+              </div>
+              <footer className="page__foot">
+                <p className="page__meta">
+                  <a className="page__attribution" href={ghazal.attribution.url}>
+                    متن از گنجور
+                  </a>
+                  <span className="page__source">{SOURCE_LABELS[faal.source]}</span>
+                  <span className="page__edition" dir="ltr">
+                    {ghazal.attribution.edition}
+                  </span>
+                </p>
+                <div className="page__controls">
+                  <button type="button" className="page__control">
+                    فال دوباره
+                  </button>
+                  <button type="button" className="page__control page__control--primary">
+                    ساخت تصویر
+                  </button>
                 </div>
-              ))}
+              </footer>
             </div>
-            <div className="page__faal">
-              <p className="page__faal-text">{faal.text}</p>
-              <p className="page__source">{SOURCE_LABELS[faal.source]}</p>
-            </div>
-            <footer className="page__foot">
-              <a className="page__attribution" href={ghazal.attribution.url}>
-                متن از گنجور
-              </a>
-              <span className="page__edition" dir="ltr">
-                {ghazal.attribution.edition}
-              </span>
-            </footer>
           </div>
         </article>
       </main>

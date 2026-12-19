@@ -115,17 +115,25 @@
 
 /* --- the manuscript page ------------------------------------------------ */
 
+/* The night ground carries the page on any viewport taller than it; the safe
+   areas keep the sheet clear of a phone's insets. */
 .reading {
   display: flex;
   justify-content: center;
   align-items: flex-start;
   min-height: 100svh;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
   background: var(--ink);
 }
 
+/* The page is the still's own box: width min(100%, 640px) — `100%` rather than
+   `100vw` so a desktop scrollbar can never add a horizontal overflow — and the
+   height the image itself reports at ratio 0.5625. `aspect-ratio` is only the
+   floor the box holds while the still decodes (DESIGN.md § The page surface). */
 .page {
   position: relative;
-  width: min(100vw, 640px);
+  width: min(100%, 640px);
+  aspect-ratio: 9 / 16;
   background: var(--paper);
 }
 
@@ -136,20 +144,28 @@
 }
 
 /* The measured ornament-free rectangle of the still, inset 0.3–0.5 points
-   inside it (DESIGN.md § The page surface). Physical left/right on purpose:
-   the rectangle is measured in image coordinates, which RTL does not mirror. */
+   inside it (DESIGN.md § The page surface): x 25.5–77.5 %, y 23–78.5 % of the
+   page box. Percentages, never pixels, so the rect cannot drift at another
+   viewport. Physical left/right on purpose: the rectangle is measured in image
+   coordinates, which RTL does not mirror.
+
+   The field is the only scroll region on the page: `overflow-y: auto` clips
+   the poem at this rect, so no glyph can ever be painted on the ornament. No
+   padding here — percentage padding would resolve against the page, not the
+   field; the inset lives on .page__flow. */
 .page__field {
   position: absolute;
   top: 23%;
   right: 22.5%;
   bottom: 21.5%;
   left: 25.5%;
-  padding: 4% 6%;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-paper) transparent;
   color: var(--ink-brown);
   font-size: 1rem;
-  line-height: 1.95;
+  line-height: 1.7;
 }
 
 .page__field:focus-visible {
@@ -157,11 +173,41 @@
   outline-offset: -2px;
 }
 
+/* 6 % of the field inline, 4 % block (DESIGN.md). */
+.page__flow {
+  padding: 4% 6%;
+}
+
+/* One calm line, only when the field is under 240 px in landscape: 52 % of a
+   461 px page. The poem still renders and scrolls. */
+.page__portrait {
+  display: none;
+  margin: 0 0 1em;
+  padding-block-end: 0.8em;
+  border-block-end: 1px solid var(--rule-paper);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+@media (orientation: landscape) and (max-width: 461px) {
+  .page__portrait {
+    display: block;
+  }
+}
+
+/* Running head: number on its own line in Lalezar, title below, one rule under
+   both. First in the field's flow, so it leaves with the poem. */
 .page__head {
   margin: 0;
+  padding-block-end: 0.6em;
+  border-block-end: 1px solid var(--rule-paper);
+  color: var(--ink-soft);
   font-weight: 300;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   line-height: 1.6;
+  letter-spacing: 0.04em;
 }
 
 .page__number {
@@ -169,24 +215,32 @@
   color: var(--gold-paper);
   font-family: 'Lalezar', 'Vazirmatn', sans-serif;
   font-size: 1.45rem;
+  font-weight: 400;
   line-height: 1.4;
+  letter-spacing: 0;
 }
 
 .page__title {
   display: block;
-  margin-block-start: 0.25em;
-  color: var(--ink-soft);
+  margin-block-start: 0.3em;
   font-size: 0.85rem;
+  letter-spacing: 0;
   text-wrap: balance;
 }
 
 .page__couplets {
-  margin-block-start: 1.1em;
+  margin-block-start: 1.15em;
 }
 
+/* One hemistich per line, never truncated; the 28ch ceiling keeps a desktop
+   line inside the 21–28ch measure, and `break-word` is the guarantee R9 asks
+   for: at 320 px a long word wraps instead of widening the couplet. */
 .couplet {
-  margin: 0;
+  max-inline-size: 28ch;
+  font-size: clamp(1rem, 0.96rem + 0.4vw, 1.2rem);
+  line-height: 1.95;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .couplet + .couplet {
@@ -197,6 +251,11 @@
   display: block;
 }
 
+.couplet__line + .couplet__line {
+  margin-block-start: 0.12em;
+}
+
+/* فال: a hairline, then the text. No panel, no fill, no quotes. */
 .page__faal {
   margin-block-start: 1.6em;
   padding-block-start: 1em;
@@ -205,29 +264,30 @@
 
 .page__faal-text {
   margin: 0;
-  color: var(--ink-brown);
+  max-inline-size: 28ch;
   font-weight: 300;
-  font-size: 1rem;
+  font-size: clamp(1rem, 0.97rem + 0.2vw, 1.05rem);
   line-height: 2;
+  overflow-wrap: break-word;
 }
 
-.page__source {
-  margin: 0.75em 0 0;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  font-weight: 300;
-}
-
+/* Foot: hairline, attribution, source label, then the two controls — all in
+   the field's flow, text-first with a 1.5 px rule, never a filled chip. */
 .page__foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5em 1em;
-  margin-block-start: 1.4em;
-  padding-block-start: 0.9em;
+  margin-block-start: 1.6em;
+  padding-block-start: 1em;
   border-block-start: 1px solid var(--rule-paper);
   color: var(--ink-soft);
   font-size: 0.78rem;
   font-weight: 300;
+  line-height: 1.7;
+}
+
+.page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 1em;
+  margin: 0;
 }
 
 .page__attribution {
@@ -243,6 +303,52 @@
 
 .page__edition {
   font-variant-numeric: tabular-nums;
+}
+
+.page__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em 1.5em;
+  margin-block-start: 1.1em;
+}
+
+.page__control {
+  padding: 0.25em 0.1em;
+  border: 0;
+  border-block-end: 1.5px solid var(--rule-paper);
+  border-radius: 0;
+  background: none;
+  color: var(--ink-brown);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.7;
+  cursor: pointer;
+}
+
+.page__control--primary {
+  border-block-end-color: var(--gold-paper);
+  color: var(--gold-paper);
+  font-weight: 700;
+}
+
+.page__control:focus-visible {
+  outline: 2px solid var(--gold-paper);
+  outline-offset: 3px;
+}
+
+/* One quiet hint, `aria-hidden`, removed on the first scroll and never
+   re-added within the reading (DESIGN.md § The page surface). DESIGN places it
+   at the field's foot; it is the first line of the flow here, because at the
+   foot it would only be visible after the reader had already scrolled, and a
+   sticky overlay would cover the text it points at and need a mask or a
+   background patch, both forbidden inside the field. */
+.page__hint {
+  margin: 0 0 0.9em;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 300;
+  line-height: 1.6;
+  text-align: center;
 }
 
 /* Under `prefers-reduced-motion: reduce` nothing on this surface moves: U1

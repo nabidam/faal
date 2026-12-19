@@ -7,7 +7,7 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | --- | --- | --- | --- |
 | U0 | scaffold, lockfile, fixtures gate, preview server, verify-app | done | 2026-12-19 |
 | U1 | walking skeleton KJ1–KJ3 | done | 2026-12-19 |
-| U2 | manuscript page | pending | — |
+| U2 | manuscript page | done | 2026-12-19 |
 | U3 | reveal | pending | — |
 | U4 | media and doorway motion | pending | — |
 | U5 | draw state machine | pending | — |
