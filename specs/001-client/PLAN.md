@@ -177,6 +177,14 @@ amendment and is out of this cycle. **Verified fake:** `client/test/contract.tes
 suite against fixtures and against the HTTP adapter pointed at a local mock server serving the
 same fixtures.
 
+**Test seams, stated once:** every build installs two documented, same-origin hooks —
+`window.__faalDraw` (override the next draw: a payload, a `{fail}` code, or a pending promise)
+and `window.__faalShare` (`list`, `render`, `download`). They exist so the e2e can reach content
+the shipped fixtures do not carry (the 25-couplet stress record, a contract violation, an
+unavailable draw) and so a failure path can be driven without a network. They are inert: no
+network, no storage, no data of their own, and they are the only way a test can stand in front
+of the adapter. A build flag to strip them in production is not part of this cycle.
+
 ## 5. Stack & dependencies
 
 Astro 5 (`output: 'static'`, `base: '/app'`, `outDir: dist`) with `@astrojs/react` islands,

@@ -92,16 +92,19 @@ this cycle comes first, and the data work continues beside it.
 
 - [x] Astro 5 static shell at `/app/`, app tokens, fixture corpus generated from the reviewed
       pairs, local preview under the production CSP, `make verify-app` (`001-client/U0`)
-- [ ] Doorway: poster, tap, two chained clips, skip from frame one, reduced-motion path
-- [ ] Draw: **dynamic and URL-less** — no `/ghazal/N`, no reload, no history, no storage;
-      «فال دوباره» sends the current number as `exclude`
-- [ ] The manuscript page: the supplied still used whole, the poem scrolling inside its
-      measured field, فال, attribution, both controls at the end of the flow
-- [ ] Share card: 1080×1920 PNG from a runtime template manifest at `/app/templates/`
-- [ ] Corpus boundary: fixtures adapter now, same-origin `/api/v1/draw` later, one contract
-      suite against both; the divan is never shipped as client-side JSON
-- [ ] `/app/` serves `noindex, nofollow` while any published ghazal lacks a reviewed فال
-- [ ] No cookies, no storage, no accounts, no analytics, no نیّت input
+- [x] Doorway: poster, tap, two chained clips, skip from frame one, reduced-motion path
+      (`001-client/U4`)
+- [x] Draw: **dynamic and URL-less** — no `/ghazal/N`, no reload, no history, no storage;
+      «فال دوباره» sends the current number as `exclude` (`001-client/U5`)
+- [x] The manuscript page: the supplied still used whole, the poem scrolling inside its
+      measured field, فال, attribution, both controls at the end of the flow (`001-client/U2`)
+- [x] Share card: 1080×1920 PNG from a runtime template manifest at `/app/templates/`
+      (`001-client/U6`, `U7`)
+- [x] Corpus boundary: fixtures adapter now, same-origin `/api/v1/draw` later, one contract
+      suite against both; the divan is never shipped as client-side JSON (`001-client/U8`)
+- [x] `/app/` serves `noindex, nofollow` while any published ghazal lacks a reviewed فال
+      (`001-client/U1`, `U10`)
+- [x] No cookies, no storage, no accounts, no analytics, no نیّت input (`001-client/U1`, `U5`)
 - [x] Deploy: `client/dist/` → `$DEST/app/` first, then the root sync, which excludes
       `/client/` and `/app/` and protects the published `/app/` from `--delete-excluded`
       (`001-client/U10`)

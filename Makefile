@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-join app-setup app-dev app-build app-fixtures preview verify-app
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -6,7 +6,7 @@ help:
 	@echo "make app-setup   - install the app's dependencies from the lockfile (npm ci)"
 	@echo "make app-dev     - astro dev server for /app/ (http://localhost:4321/app/)"
 	@echo "make app-build   - build the app into client/dist"
-	@echo "make app-fixtures - generate client fixtures from data/ (add --check to verify only)"
+	@echo "make app-fixtures - generate client fixtures from data/ (app-fixtures-check verifies only)"
 	@echo "make preview - repo at http://localhost:8080/ and the built app at /app/ (gzip, real CSP)"
 	@echo "make verify-app - app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
 	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
@@ -113,16 +113,21 @@ app-build:
 	cd $(APP) && npm run build
 
 # `make app-fixtures` regenerates client/src/fixtures/corpus.json and the
-# test-only stress fixture from data/. `make app-fixtures --check` writes
-# nothing and fails if the committed fixture is stale. GNU make reads the
-# `--check` in that command as its own -L (check-symlink-times) option, so the
-# flag arrives in MAKEFLAGS and switches this recipe into check mode.
+# test-only stress fixture from data/. `make app-fixtures-check` writes nothing
+# and fails if the committed fixture is stale — that is the form to use in
+# scripts and docs. `make app-fixtures --check` keeps working because GNU make
+# reads `--check` as its own -L, but that alias is a coincidence of MAKEFLAGS
+# (any `-L`, e.g. `make -L app-fixtures`, lands in the same branch), so the
+# named target is the honest one.
 app-fixtures:
 	@if printf '%s' "$(MAKEFLAGS)" | grep -q L; then \
 		python3 scripts/app_fixtures.py --check; \
 	else \
 		python3 scripts/app_fixtures.py; \
 	fi
+
+app-fixtures-check:
+	python3 scripts/app_fixtures.py --check
 
 preview:
 	python3 scripts/preview.py --compress
