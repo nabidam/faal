@@ -102,9 +102,15 @@ fi
 #    so a candidate that cannot boot is rolled back, not left half-deployed.
 echo "==> keeping the previous api in $HOST:$PREV"
 if [[ "$DRY_RUN" == "1" ]]; then
-  echo "==> would: copy $DEST/server -> $PREV on $HOST"
+  echo "==> would: copy $DEST/server, pyproject.toml and uv.lock -> $PREV on $HOST"
 else
-  ssh "$HOST" "rm -rf '$PREV'; if [ -d '$DEST/server' ]; then cp -a '$DEST/server' '$PREV'; fi"
+  # The whole release the rollback has to put back, not just the package: the
+  # loopback poll below reads a service built from all three.
+  ssh "$HOST" "rm -rf '$PREV'; mkdir -p '$PREV'; \
+    if [ -d '$DEST/server' ]; then cp -a '$DEST/server' '$PREV/server'; fi; \
+    for f in pyproject.toml uv.lock; do \
+      if [ -f '$DEST'/\$f ]; then cp -a '$DEST'/\$f '$PREV'/\$f; fi; \
+    done" || true
 fi
 echo "==> syncing the api -> $HOST:$DEST"
 "${RSYNC[@]}" --delete --delete-excluded \
@@ -114,10 +120,28 @@ echo "==> syncing the api -> $HOST:$DEST"
 "${RSYNC[@]}" "$REPO_ROOT/pyproject.toml" "$REPO_ROOT/uv.lock" "$HOST:$DEST/"
 
 restore_api() {
-  # Put the previous server tree back and restart it; best effort, then exit.
+  # Put the previous release back — package, project file and lockfile, then the
+  # venv those name — restart it, and say out loud whether the draw answers
+  # again. Best effort: a rollback that itself fails must not look like a pass.
   ssh "$HOST" "export XDG_RUNTIME_DIR=\"/run/user/\$(id -u)\"; \
-    if [ -d '$PREV' ]; then rm -rf '$DEST/server'; mv '$PREV' '$DEST/server'; \
-    systemctl --user restart faal-api || true; fi" || true
+    export PATH=\"\$HOME/.local/bin:\$PATH\"; \
+    if [ -d '$PREV/server' ]; then rm -rf '$DEST/server'; mv '$PREV/server' '$DEST/server'; \
+      for f in pyproject.toml uv.lock; do \
+        if [ -f '$PREV'/\$f ]; then mv '$PREV'/\$f '$DEST'/\$f; fi; \
+      done; \
+      cd '$DEST' && uv sync --frozen >/dev/null 2>&1; \
+      systemctl --user restart faal-api || true; fi" || true
+  if ssh "$HOST" "for _ in \$(seq 1 $HEALTH_TRIES); do
+      if curl -fsS --max-time 0.5 --connect-timeout 0.2 '$API_HEALTH' >/dev/null 2>&1; then
+        exit 0
+      fi
+      sleep $HEALTH_SLEEP
+    done
+    exit 1"; then
+    echo "deploy: the previous api is restored and answering" >&2
+  else
+    echo "deploy: the previous api was restored but does not answer; see 'make api-run'" >&2
+  fi
 }
 
 if [[ "$DRY_RUN" == "1" ]]; then
@@ -131,7 +155,11 @@ else
   # resolves a new version. ~/.local/bin is where the host's uv lives and a
   # non-login ssh may not have it on PATH.
   echo "==> uv sync --frozen in $HOST:$DEST"
-  ssh "$HOST" "export PATH=\"\$HOME/.local/bin:\$PATH\"; cd '$DEST' && uv sync --frozen"
+  if ! ssh "$HOST" "export PATH=\"\$HOME/.local/bin:\$PATH\"; cd '$DEST' && uv sync --frozen"; then
+    echo "deploy: uv sync --frozen failed; the running service was not restarted" >&2
+    restore_api
+    exit 1
+  fi
 
   # Prove the candidate before it replaces the running one: a corpus the loader
   # refuses or a module that raises fails here, with the old service untouched.
@@ -145,7 +173,11 @@ else
   echo "==> restarting faal-api on $HOST"
   # A non-login ssh may not have XDG_RUNTIME_DIR set; the user manager's bus
   # lives at /run/user/<uid>/bus, so point systemctl at it explicitly.
-  ssh "$HOST" 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"; systemctl --user restart faal-api'
+  if ! ssh "$HOST" 'export XDG_RUNTIME_DIR="/run/user/$(id -u)"; systemctl --user restart faal-api'; then
+    echo "deploy: systemctl --user restart faal-api failed on $HOST" >&2
+    restore_api
+    exit 1
+  fi
 
   # The health poll gates the app/root syncs: a new app must never be published
   # over a service that did not come back (R11).
@@ -169,8 +201,12 @@ else
   # against it (`make nginx` is the fix, and it needs sudo, so it is the
   # operator's step).
   echo "==> checking the public door $PUBLIC_HEALTH"
-  if ! curl -fsS --max-time 3 "$PUBLIC_HEALTH" >/dev/null 2>&1; then
-    echo "deploy: $PUBLIC_HEALTH did not answer JSON; the vhost does not proxy /api/ yet" >&2
+  # A body check, not a status check: a vhost without the /api/ location serves
+  # the root page's own HTML 404/200 here, and that must not pass. Captured to a
+  # variable so `pipefail` does not read grep's early exit as curl's failure.
+  door_body="$(curl -fsS --max-time 3 "$PUBLIC_HEALTH" 2>/dev/null || true)"
+  if ! printf '%s' "$door_body" | grep -q '"schema"'; then
+    echo "deploy: $PUBLIC_HEALTH did not answer the health JSON; the vhost does not proxy /api/ yet" >&2
     echo "deploy: run 'make nginx' on $HOST, then deploy again" >&2
     exit 1
   fi

@@ -206,8 +206,14 @@ class ApiLocationTest(unittest.TestCase):
         self.assertNotIn("proxy_set_header X-Forwarded-For $remote_addr", self.config)
 
     def test_the_draw_is_not_access_logged(self) -> None:
-        # R12: no stored client address and no `exclude` query.
+        # R12: no stored client address and no `exclude` query. `error_page =
+        # @name` starts a new location that inherits the server-level log, so
+        # the refusals need their own `access_log off` or the 429/503 line
+        # carries the address and the query anyway.
         self.assertIn("access_log off;", self.api)
+        for selector in (RATE_LIMITED, UNAVAILABLE):
+            self.assertIn("access_log off;", block(self.config, selector), selector)
+        self.assertIn("access_log off;", block(self.config, "location ^~ /api/"))
 
 
 class ErrorBodyTest(unittest.TestCase):

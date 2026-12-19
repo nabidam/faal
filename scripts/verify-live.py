@@ -20,6 +20,7 @@ What it asserts, in order:
     /app/      200, `<meta name="robots" content="noindex, nofollow">`, production CSP
     _astro     the page's own CSS and JS are 200, immutable, under the same CSP
     templates  `/app/templates/index.json` parses and its previews are 200 under that CSP
+    api wall   `/server/…` and `/uv.lock` are 403; unknown `/api/` is JSON 404
     app 404    a missing `/app/_astro/…` is a real 404, never the root page as 200
     api health `/api/v1/health` is 200, JSON `{status, schema, corpus, published}`, no-store
     api draw   `/api/v1/draw` is 200, the frozen contract shape, no-store
@@ -374,6 +375,33 @@ def main(argv: list[str]) -> int:
         report.ok("app 404", "missing /app/_astro/… -> 404")
     else:
         report.fail("app 404", f"missing /app/_astro/… answered {status}, expected 404")
+
+    # --- the api wall -------------------------------------------------------
+    # The api trees sit at the web root after a deploy and must never be served,
+    # and every path under /api/ that the contract does not define answers the
+    # contract's JSON 404, not the root page's HTML.
+    wall = []
+    for path in ("server/corpus.json", "uv.lock", "pyproject.toml"):
+        status, _, _, _ = fetch(urljoin(site, path.lstrip("/")))
+        if status != 403:
+            wall.append(f"/{path} answered {status}, expected 403")
+        else:
+            report.ok(f"api wall /{path}", "403")
+    status, wall_headers, wall_body, _ = fetch(urljoin(site, "api/v9/draw"))
+    if status != 404:
+        wall.append(f"/api/v9/draw answered {status}, expected 404")
+    else:
+        payload, why = json_payload(wall_body)
+        code = payload.get("error", {}).get("code") if isinstance(payload, dict) else None
+        if why or code != "unavailable":
+            wall.append(f"/api/v9/draw body is {why or code!r}, expected unavailable")
+        elif "no-store" not in header(wall_headers, "Cache-Control").lower():
+            wall.append("/api/v9/draw is not no-store")
+        else:
+            report.ok("api wall /api/v9/…", "404 unavailable  no-store")
+    if wall:
+        report.fail("api wall", "; ".join(wall))
+        return finish(report)
 
     # --- the api ------------------------------------------------------------
     # The existing checks first, then the draw door (PLAN §7). Each api check
