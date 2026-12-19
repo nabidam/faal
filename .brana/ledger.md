@@ -87,4 +87,5 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
   public door) and `make verify` — every check green, including the api wall, the draw shape
   and the bounded 26-request trip on production (22 × 200, 3 × 429 with `Retry-After: 2`,
   then 200). `/app/` is live and `noindex, nofollow`; the draw serves 168 published records.
-- Remaining: the owner's walkthrough (PLAN §8) and the merge of `cycle/002-server`.
+- Merged into `main` on 2026-12-20 (fast-forward, `cycle/001-client` then `cycle/002-server`);
+  remaining: the owner's walkthrough (PLAN §8).
