@@ -16,7 +16,7 @@ guard in the process, `429`/`503` in the contract's grammar, systemd supervision
 **Kernel journey** — one reader, one pass, 390×844 phone, production build:
 
 - **KJ1** Opens `/app/`, taps, and the draw leaves the browser: one `GET /api/v1/draw`, the
-  page shows a ghazal from the 170-pair pool (the fixtures it replaced had 30), no fixture JSON
+  page shows a ghazal from the 168-pair pool (the fixtures it replaced had 30), no fixture JSON
   in the network log.
 - **KJ2** «فال دوباره» twice: each is one request with `?exclude=<current>`, each returns a
   different number, no reload, no video.
@@ -54,9 +54,9 @@ IDs are local to this cycle; a fix commit cites them as `[002-server/U4]`, not `
 | ID | Requirement — acceptance example |
 | --- | --- |
 | R1 | **The frozen contract, served.** `GET /api/v1/draw` answers 200, `application/json`, `Cache-Control: no-store`, and a body that passes the client's own `assertDrawResponse` (schema 1, non-empty `couplets`, `faal.text`, ISO `faal.reviewed`, `source ∈ {recovered, authored}`). `GET /api/v1/health` answers 200 with `{status, schema, corpus, published}` and the same headers. The client contract suite runs against the real service and is green. |
-| R2 | **`exclude` is honoured.** 60 consecutive draws with `?exclude=12` from a pool of 170 never return 12. A pool of one excluded record answers `404 {"error":{"code":"no_ghazal"}}`. A missing, non-integer or non-positive `exclude` is ignored, not an error. |
+| R2 | **`exclude` is honoured.** 60 consecutive draws with `?exclude=12` from a pool of 168 never return 12. A pool of one excluded record answers `404 {"error":{"code":"no_ghazal"}}`. A missing, non-integer or non-positive `exclude` is ignored, not an error. |
 | R3 | **Only reviewed pairs publish.** The pool is `reviewed` ∩ has a ghazal, and `complete: false` records stay out. 500 draws return only numbers in the generated set. A corpus containing an unreviewed record fails both `make server-corpus` and the loader, and the loader's failure stops the process before it serves. |
-| R4 | **The draw is uniform.** 20 000 draws over the 170-record pool reach every number and every share lands within ±25 % of `1/170` (seeded RNG seam, one test). |
+| R4 | **The draw is uniform.** 20 000 draws over the 168-record pool reach every number and every share lands within ±25 % of `1/168` (seeded RNG seam, one test). |
 | R5 | **The per-IP limit is real.** 25 rapid requests to `/api/v1/draw` from one address: the first 20 pass, at least one `429` follows with numeric `Retry-After ≥ 1` and body `{"error":{"code":"rate_limited",…}}`; one request 2 s later is `200`. Run by `make verify` against production, bounded at 26 requests. |
 | R6 | **A global ceiling exists.** `nginx -T` on the host shows the two `limit_req_zone`s at http level (`$binary_remote_addr` at 60r/m and `$server_name` at 50r/s), the `limit_conn_zone`s (10 per IP, 100 global), and, in the `/api/v1/` location, `limit_req … burst=20 nodelay`, `limit_req … burst=100 nodelay`, `limit_conn` ×2 and `limit_req_status 429`. |
 | R7 | **The process bounds its own concurrency.** With the in-flight cap set to 2 by env, three concurrent draws put the third on `503 {"error":{"code":"unavailable"}}` within the queue deadline; the first two are `200`. |
@@ -185,7 +185,7 @@ and the owner has walked §8 on a phone against production.
 
 Against `https://faal.navidam.ir/`, phone first, after `make deploy`:
 
-1. Open `/app/`, tap, read. Draw until a number above 30 appears: the pool is 170, not the 30
+1. Open `/app/`, tap, read. Draw until a number above 30 appears: the pool is 168, not the 30
    fixtures it replaced. (KJ1)
 2. «فال دوباره» five times: every draw differs from the one on screen, no video replays, URL
    unchanged. (KJ2)
