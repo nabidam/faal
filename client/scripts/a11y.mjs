@@ -293,16 +293,13 @@ state('sheet rendering', async (page, check) => {
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 
-  // «شب» draws from a token ground and lands quickly; going back to «کاغذ»
-  // re-fetches the still, which is held here — so the sheet is genuinely
-  // `rendering` (previous card on screen, radios live) while axe looks.
-  await page.getByRole('radio', { name: 'شب' }).check();
+  await page.getByRole('radio', { name: 'نیمه‌شب' }).check();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
-  await page.route('**/page-still.jpg', async (route) => {
+  await page.route('**/celestial-bg.jpg', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 6_000));
     await route.continue().catch(() => undefined);
   });
-  await page.getByRole('radio', { name: 'کاغذ' }).check();
+  await page.getByRole('radio', { name: 'آسمانی' }).check();
   await page.waitForSelector('.sheet__preview[data-preview="rendering"]');
   await check();
 });
@@ -314,7 +311,7 @@ state('sheet done', async (page, check) => {
   await turnToFaal(page);
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
-  await page.getByRole('button', { name: SAVE }).click();
+  await page.getByRole('button', { name: /ذخیرهٔ/ }).click();
   await page.waitForSelector('.sheet[data-state="done"]', { timeout: 20_000 });
   await check();
 });
@@ -327,11 +324,10 @@ state('sheet failed', async (page, check) => {
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 
-  // The compositor refuses through its documented seam (`src/share/seam.ts`).
   await page.evaluate(() => {
     window.__faalShare.download = () => Promise.reject(new Error('a11y staged save failure'));
   });
-  await page.getByRole('button', { name: SAVE }).click();
+  await page.getByRole('button', { name: /ذخیرهٔ/ }).click();
   await page.waitForSelector('.sheet__failure');
   await check();
 });

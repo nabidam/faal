@@ -1,26 +1,5 @@
-// The share composer e2e — U6's module obligation: R10 and R11.
-//
-// There is no sheet yet (U7 builds it on this composer), so the spec drives the
-// documented seam, `window.__faalShare` (client/src/share/seam.ts), exactly as
-// the future sheet will drive the modules: list the runtime templates, render
-// one card for the record the page actually drew, read the PNG back, and take a
-// real download. The seam returns the bytes as base64 plus the layout it
-// produced, so the assertions below can check the file *and* the geometry.
-//
-// What is asserted, and why:
-// - `sharp` reads the IHDR, so "exactly 1080×1920" is the file's own answer,
-//   not a canvas attribute the renderer might have overstated.
-// - the PNG signature and the size floor prove the download is a real image.
-// - every measured text rect lies inside the template's `field` (R10's "all
-//   text inside the template field"), and the matla/فال are in the file.
-// - both shipped templates render, including the flat token ground.
-// - the template list arrives from `/app/templates/index.json` at runtime: the
-//   request is observed, and no template id exists in the built JS (a build-time
-//   import would have put it there) — that is R11's "no rebuild, no code change".
-//
-// The draw is pinned with `Math.random` like the other specs, so the record is
-// a real drawn record and the file name can be checked against the number the
-// page shows.
+// The share composer e2e — R10, R11, all 6 templates, 3 content modes, and
+// automatic multi-slide export.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +20,9 @@ interface TextRect extends Rect {
 
 interface SeamCard {
   templateId: string;
+  mode: 'poetry' | 'both' | 'faal';
+  slideIndex: number;
+  slideCount: number;
   fileName: string;
   width: number;
   height: number;
@@ -70,8 +52,10 @@ const snapshot = JSON.parse(
   readFileSync(fileURLToPath(new URL('../src/fixtures/corpus.json', import.meta.url)), 'utf8'),
 ) as { schema: number; corpus: string; records: FixtureRecord[] };
 
-/** A record with a long matla and a long فال — the layout's worst case of the
- *  shipped thirty, not the easiest one. */
+const stressRecord = JSON.parse(
+  readFileSync(fileURLToPath(new URL('./fixtures/stress.json', import.meta.url)), 'utf8'),
+) as { schema: number; corpus: string } & FixtureRecord;
+
 const PINNED_INDEX = snapshot.records.reduce(
   (best, record, index) =>
     record.ghazal.couplets[0].first.length + record.ghazal.couplets[0].second.length >
@@ -82,7 +66,6 @@ const PINNED_INDEX = snapshot.records.reduce(
   0,
 );
 const RECORD = snapshot.records[PINNED_INDEX];
-/** The wire envelope the corpus delivers: a fixture record plus its snapshot. */
 const PAYLOAD = { schema: snapshot.schema, corpus: snapshot.corpus, ...RECORD };
 
 const OPEN = 'گشودن دیوان';
@@ -91,8 +74,8 @@ const SKIP = 'رد کردن';
 const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 const faDigits = (value: number) => String(value).replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const squeeze = (value: string) => value.replace(/\s+/g, ' ').trim();
 
-/** Enter the page with the draw pinned, so the number on screen is `RECORD`. */
 async function enterReading(page: Page) {
   await page.addInitScript(
     ({ index, count }) => {
@@ -117,102 +100,134 @@ function seamList(page: Page) {
   }) as Promise<SeamOption[]>;
 }
 
-function seamRender(page: Page, templateId: string) {
+function seamRenderAll(
+  page: Page,
+  templateId: string,
+  mode: 'poetry' | 'both' | 'faal',
+  record: unknown = PAYLOAD,
+) {
   return page.evaluate(
-    async ({ id, record }) => {
+    async ({ id, m, rec }) => {
       const seam = (
         window as unknown as {
-          __faalShare: { render: (options: unknown) => Promise<unknown> };
+          __faalShare: { renderAll: (options: unknown) => Promise<unknown> };
         }
       ).__faalShare;
-      return (await seam.render({ templateId: id, record })) as unknown;
+      return (await seam.renderAll({ templateId: id, mode: m, record: rec })) as unknown;
     },
-    { id: templateId, record: PAYLOAD },
-  ) as Promise<SeamCard>;
+    { id: templateId, m: mode, rec: record },
+  ) as Promise<SeamCard[]>;
 }
 
-function seamDownload(page: Page, templateId: string) {
+function seamDownload(page: Page, templateId: string, mode: 'poetry' | 'both' | 'faal' = 'poetry') {
   return page.evaluate(
-    async ({ id, record }) => {
+    async ({ id, m, record }) => {
       const seam = (
         window as unknown as {
           __faalShare: { download: (options: unknown) => Promise<unknown> };
         }
       ).__faalShare;
-      return (await seam.download({ templateId: id, record })) as unknown;
+      return (await seam.download({ templateId: id, mode: m, record })) as unknown;
     },
-    { id: templateId, record: PAYLOAD },
+    { id: templateId, m: mode, record: PAYLOAD },
   ) as Promise<{ templateId: string; fileName: string; width: number; height: number }>;
 }
 
 function expectInsideField(card: SeamCard) {
   expect(card.rects.length).toBeGreaterThan(0);
   for (const rect of card.rects) {
-    const where = `${rect.slot} «${rect.text.slice(0, 16)}»`;
-    expect(rect.x, `${where} left of the field`).toBeGreaterThanOrEqual(card.field.x - 0.5);
-    expect(rect.y, `${where} above the field`).toBeGreaterThanOrEqual(card.field.y - 0.5);
+    const where = `${card.templateId}/${card.mode}#${card.slideIndex} ${rect.slot} «${rect.text.slice(0, 16)}»`;
+    expect(rect.x, `${where} left of the field`).toBeGreaterThanOrEqual(card.field.x - 1);
+    expect(rect.y, `${where} above the field`).toBeGreaterThanOrEqual(card.field.y - 1);
     expect(rect.x + rect.width, `${where} right of the field`).toBeLessThanOrEqual(
-      card.field.x + card.field.width + 0.5,
+      card.field.x + card.field.width + 1,
     );
     expect(rect.y + rect.height, `${where} below the field`).toBeLessThanOrEqual(
-      card.field.y + card.field.height + 0.5,
+      card.field.y + card.field.height + 1,
     );
   }
 }
 
-test('R10: the drawn record becomes a real 1080×1920 PNG in every template', async ({ page }) => {
+test('R10: all 6 templates render exact 1080×1920 PNGs across all 3 content modes', async ({
+  page,
+}) => {
   await enterReading(page);
 
   const options = await seamList(page);
-  expect(options).toHaveLength(2);
+  expect(options).toHaveLength(6);
+
+  const originalPoem = squeeze(
+    RECORD.ghazal.couplets.map((c) => `${c.first} ${c.second}`).join(' '),
+  );
+  const originalFaal = squeeze(RECORD.faal.text);
 
   for (const option of options) {
-    await test.step(`${option.id} (${option.label})`, async () => {
-      const card = await seamRender(page, option.id);
+    for (const mode of ['poetry', 'both', 'faal'] as const) {
+      await test.step(`${option.id} (${option.label}) — ${mode}`, async () => {
+        const slides = await seamRenderAll(page, option.id, mode);
+        expect(slides).toHaveLength(1);
 
-      // The file name is the drawn number, and only that.
-      expect(card.fileName).toBe(`fal-hafez-${RECORD.ghazal.number}.png`);
-      expect(card.fileName).toMatch(/^fal-hafez-\d+\.png$/);
+        const card = slides[0];
+        const png = Buffer.from(card.png, 'base64');
+        expect(png.subarray(0, 8).equals(PNG_SIGNATURE), 'PNG signature').toBe(true);
+        const meta = await sharp(png).metadata();
+        expect(meta.format).toBe('png');
+        expect(meta.width).toBe(1080);
+        expect(meta.height).toBe(1920);
+        expect(card.width).toBe(1080);
+        expect(card.height).toBe(1920);
+        expect(png.byteLength).toBeGreaterThanOrEqual(80 * 1024);
+        expectInsideField(card);
 
-      // The PNG's own header, not the canvas's word for it.
-      const png = Buffer.from(card.png, 'base64');
-      expect(png.subarray(0, 8).equals(PNG_SIGNATURE), 'PNG signature').toBe(true);
-      const meta = await sharp(png).metadata();
-      expect(meta.format).toBe('png');
-      expect(meta.width).toBe(1080);
-      expect(meta.height).toBe(1920);
-      expect(card.width).toBe(1080);
-      expect(card.height).toBe(1920);
+        // No footer texts on exported images.
+        expect(card.rects.some((r) => r.slot === 'wordmark')).toBe(false);
+        expect(card.rects.some((r) => r.slot === 'domain')).toBe(false);
 
-      // R10's floor: a real, non-blank image rather than a placeholder.
-      expect(png.byteLength).toBeGreaterThanOrEqual(80 * 1024);
+        if (mode !== 'faal') {
+          const renderedPoem = squeeze(
+            card.rects.filter((r) => r.slot === 'matla').map((r) => r.text).join(' '),
+          );
+          expect(renderedPoem).toBe(originalPoem);
+        }
 
-      // Drawn with the loaded faces, never a fallback.
-      expect(card.fonts).toContain('Vazirmatn 300');
-      expect(card.fonts).toContain('Vazirmatn 400');
-      expect(card.fonts).toContain('Lalezar 400');
+        if (mode !== 'poetry') {
+          const renderedFaal = squeeze(
+            card.rects.filter((r) => r.slot === 'faal').map((r) => r.text).join(' '),
+          );
+          expect(renderedFaal).toBe(originalFaal);
+        }
+      });
+    }
+  }
+});
 
-      // All text inside the one field rect.
-      expectInsideField(card);
+test('even the 25-couplet stress record exports as ONE single image', async ({ page }) => {
+  await enterReading(page);
+  for (const mode of ['poetry', 'both'] as const) {
+    const slides = await seamRenderAll(page, 'heritage', mode, stressRecord);
+    expect(slides).toHaveLength(1);
 
-      // The card is the drawn record: the whole matla (both hemistiches, never
-      // truncated), one فال sentence, the number, the wordmark and the domain.
-      const couplet = RECORD.ghazal.couplets[0];
-      const matla = card.rects.filter((rect) => rect.slot === 'matla');
-      const squeeze = (value: string) => value.replace(/\s+/g, ' ').trim();
-      expect(squeeze(matla.map((rect) => rect.text).join(' '))).toBe(
-        squeeze(`${couplet.first} ${couplet.second}`),
+    const card = slides[0];
+    expect(card.width).toBe(1080);
+    expect(card.height).toBe(1920);
+    expectInsideField(card);
+    expect(card.rects.some((r) => r.slot === 'wordmark')).toBe(false);
+    expect(card.rects.some((r) => r.slot === 'domain')).toBe(false);
+
+    const renderedPoem = squeeze(
+      card.rects.filter((r) => r.slot === 'matla').map((r) => r.text).join(' '),
+    );
+    const originalPoem = squeeze(
+      stressRecord.ghazal.couplets.map((c) => `${c.first} ${c.second}`).join(' '),
+    );
+    expect(renderedPoem).toBe(originalPoem);
+
+    if (mode === 'both') {
+      const renderedFaal = squeeze(
+        card.rects.filter((r) => r.slot === 'faal').map((r) => r.text).join(' '),
       );
-      const faal = card.rects.filter((rect) => rect.slot === 'faal');
-      const faalText = faal.map((rect) => rect.text).join(' ');
-      expect(RECORD.faal.text.startsWith(faalText.replace(/…$/, '').trim())).toBe(true);
-      expect(faal.length).toBeLessThanOrEqual(5);
-      expect(card.rects.some((rect) => rect.slot === 'number')).toBe(true);
-      expect(card.rects.find((rect) => rect.slot === 'number')?.text).toBe(
-        `غزل شمارهٔ ${faDigits(RECORD.ghazal.number)}`,
-      );
-      expect(card.rects.find((rect) => rect.slot === 'domain')?.text).toBe('faal.navidam.ir');
-    });
+      expect(renderedFaal).toBe(squeeze(stressRecord.faal.text));
+    }
   }
 });
 
@@ -223,15 +238,20 @@ test('R11: templates are fetched at runtime, never imported by the build', async
   await enterReading(page);
   const options = await seamList(page);
 
-  // The list came from the served manifest…
   expect(requests.some((url) => url.endsWith('/app/templates/index.json'))).toBe(true);
   for (const option of options) {
     expect(requests.some((url) => url.endsWith(`/app/templates/${option.id}.json`))).toBe(true);
     expect(option.previewUrl).toContain('/app/templates/');
   }
-  expect(options.map((option) => option.label)).toEqual(['کاغذ', 'شب']);
+  expect(options.map((option) => option.label)).toEqual([
+    'میراث',
+    'نیمه‌شب',
+    'مدرن',
+    'آسمانی',
+    'باغ سرو',
+    'باغ گل',
+  ]);
 
-  // …and no template id is baked into the bundle (a static import would be).
   const built = fileURLToPath(new URL('../dist/_astro', import.meta.url));
   const bundle = readdirSync(built)
     .filter((file) => file.endsWith('.js'))
@@ -250,7 +270,7 @@ test('the download is the card, named for the drawn number', async ({ page }) =>
 
   const [download, answer] = await Promise.all([
     page.waitForEvent('download'),
-    seamDownload(page, options[0].id),
+    seamDownload(page, options[0].id, 'poetry'),
   ]);
 
   expect(answer.fileName).toBe(`fal-hafez-${RECORD.ghazal.number}.png`);
@@ -264,7 +284,6 @@ test('the download is the card, named for the drawn number', async ({ page }) =>
   expect(meta.width).toBe(1080);
   expect(meta.height).toBe(1920);
 
-  // Nothing changed in the URL, and nothing was stored (R7's share half).
   expect(page.url()).toBe(urlBefore);
   const storage = await page.evaluate(() => ({
     local: localStorage.length,

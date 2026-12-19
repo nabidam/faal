@@ -65,6 +65,7 @@ echo "==> syncing $REPO_ROOT -> $HOST:$DEST"
 "${RSYNC[@]}" --delete --delete-excluded \
   --filter='protect /app/***' \
   --exclude='/app/' \
+  --exclude='/assets/templates/' \
   --exclude='/client/' \
   --exclude='/review/' \
   --exclude='.git/' \

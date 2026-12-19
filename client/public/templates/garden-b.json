@@ -1,0 +1,68 @@
+{
+  "id": "garden-b",
+  "label": "باغ گل",
+  "preview": "garden-b-thumb.jpg",
+  "size": [1080, 1920],
+  "ground": { "kind": "image", "image": "garden-b-bg.jpg" },
+  "field": [0.115, 0.115, 0.885, 0.875],
+  "fonts": {
+    "mirza-400": { "family": "Mirza", "weight": 400 },
+    "vazirmatn-300": { "family": "Vazirmatn", "weight": 300 },
+    "vazirmatn-400": { "family": "Vazirmatn", "weight": 400 },
+    "lalezar-400": { "family": "Lalezar", "weight": 400 }
+  },
+  "wordmark": "فال حافظ",
+  "domain": "faal.navidam.ir",
+  "studio": {
+    "divider": "leaf",
+    "palette": {
+      "text": "--card-garden-text",
+      "soft": "--card-garden-soft",
+      "accent": "--card-garden-accent",
+      "rule": "--card-garden-rule"
+    },
+    "poemFont": "mirza-400",
+    "faalFont": "vazirmatn-300",
+    "headingFont": "lalezar-400",
+    "wordmarkFont": "lalezar-400",
+    "domainFont": "vazirmatn-400"
+  },
+  "slots": {
+    "number": {
+      "box": [0.22, 0.19, 0.56, 0.04],
+      "size": 34,
+      "lineHeight": 1.2,
+      "color": "--card-garden-accent",
+      "font": "lalezar-400"
+    },
+    "matla": {
+      "box": [0.16, 0.25, 0.68, 0.22],
+      "size": 50,
+      "lineHeight": 1.75,
+      "color": "--card-garden-text",
+      "font": "mirza-400"
+    },
+    "faal": {
+      "box": [0.165, 0.49, 0.67, 0.205],
+      "size": 32,
+      "lineHeight": 1.9,
+      "color": "--card-garden-soft",
+      "font": "vazirmatn-300",
+      "maxLines": 5
+    },
+    "wordmark": {
+      "box": [0.22, 0.72, 0.56, 0.045],
+      "size": 42,
+      "lineHeight": 1.1,
+      "color": "--card-garden-accent",
+      "font": "lalezar-400"
+    },
+    "domain": {
+      "box": [0.22, 0.773, 0.56, 0.032],
+      "size": 24,
+      "lineHeight": 1.2,
+      "color": "--card-garden-soft",
+      "font": "vazirmatn-400"
+    }
+  }
+}

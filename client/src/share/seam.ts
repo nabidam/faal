@@ -1,38 +1,33 @@
-// The documented e2e seam for the share composer — U6's test surface.
+// The documented e2e seam for the share composer — U6/Studio test surface.
 //
-// Same pattern as `window.__faalDraw` (client/src/corpus/fixtures.ts): a global
-// installed by the page before the test drives it, read at call time, never
-// stored, and no capability the page does not already have. It exists because
-// U7 owns the sheet: there is no dialog, no radio and no button to press yet,
-// and the card still has to be assertable end to end — bytes, dimensions, the
-// numbers the layout produced.
-//
-// It is also what a preview or an export tool drives, so it stays small:
-//
-//   list()                       → the runtime template options (index.json)
-//   render({ templateId?, record })   → the PNG as base64 + measurements
-//   download({ templateId?, record }) → the real object-URL download
-//
-// `record` is a `DrawResponse` (the same wire shape the draw delivers); it is
-// validated by the shared contract gate, so the seam cannot paint half a page.
-// With no `templateId`, the first template in index.json is used — the same
-// default the chooser will show selected.
-//
-// Bytes cross the evaluate boundary as base64: a Blob is not structured-
-// cloneable out of a page, and the test wants the file itself, not a screenshot.
+//   list()                                         → runtime template options (index.json)
+//   render({ templateId?, record, mode?, slideIndex? }) → PNG base64 + layout measurements
+//   renderAll({ templateId?, record, mode? })      → all generated Story slides
+//   download({ templateId?, record, mode?, slideIndex? }) → real object-URL download
 
 import { assertDrawResponse } from '../corpus/validate';
-import { downloadCard, renderCard, type CardImage } from './render';
-import { loadTemplate, loadTemplates, toOptions, type TemplateOption } from './templates';
+import { downloadCard, downloadCards, renderCard, renderSlides, type CardImage } from './render';
+import {
+  loadTemplate,
+  loadTemplates,
+  toOptions,
+  type ShareMode,
+  type TemplateOption,
+} from './templates';
 
 export interface ShareSeamOptions {
   templateId?: string;
+  mode?: ShareMode;
+  slideIndex?: number;
   /** A DrawResponse-shaped record; validated before it is painted. */
   record?: unknown;
 }
 
 export interface ShareSeamCard {
   templateId: string;
+  mode: ShareMode;
+  slideIndex: number;
+  slideCount: number;
   fileName: string;
   width: number;
   height: number;
@@ -46,6 +41,8 @@ export interface ShareSeamCard {
 
 export interface ShareSeamDownload {
   templateId: string;
+  mode: ShareMode;
+  slideCount: number;
   fileName: string;
   width: number;
   height: number;
@@ -54,6 +51,7 @@ export interface ShareSeamDownload {
 export interface ShareSeam {
   list(): Promise<TemplateOption[]>;
   render(options?: ShareSeamOptions): Promise<ShareSeamCard>;
+  renderAll(options?: ShareSeamOptions): Promise<ShareSeamCard[]>;
   download(options?: ShareSeamOptions): Promise<ShareSeamDownload>;
 }
 
@@ -67,10 +65,24 @@ async function toBase64(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
-async function compose(
-  base: string,
-  options: ShareSeamOptions,
-): Promise<{ card: CardImage; templateId: string }> {
+async function serialize(card: CardImage): Promise<ShareSeamCard> {
+  return {
+    templateId: card.templateId,
+    mode: card.mode,
+    slideIndex: card.slideIndex,
+    slideCount: card.slideCount,
+    fileName: card.fileName,
+    width: card.width,
+    height: card.height,
+    field: card.field,
+    rects: card.rects,
+    fonts: card.fonts,
+    sizes: card.sizes,
+    png: await toBase64(card.blob),
+  };
+}
+
+async function resolveInput(base: string, options: ShareSeamOptions) {
   if (options.record === undefined) {
     throw new Error('the share seam needs a record');
   }
@@ -83,8 +95,8 @@ async function compose(
     id = first.id;
   }
   const template = await loadTemplate({ base, id });
-  const card = await renderCard(record, template, { base });
-  return { card, templateId: template.id };
+  const mode: ShareMode = options.mode ?? 'both';
+  return { record, template, mode };
 }
 
 /** Install `window.__faalShare`. Idempotent; nothing is fetched here. */
@@ -95,27 +107,47 @@ export function installShareSeam(base: string): ShareSeam {
       return toOptions(base, list, document.baseURI);
     },
     async render(options = {}) {
-      const { card, templateId } = await compose(base, options);
-      return {
-        templateId,
-        fileName: card.fileName,
-        width: card.width,
-        height: card.height,
-        field: card.field,
-        rects: card.rects,
-        fonts: card.fonts,
-        sizes: card.sizes,
-        png: await toBase64(card.blob),
-      };
+      const { record, template, mode } = await resolveInput(base, options);
+      const card = await renderCard(record, template, {
+        base,
+        mode,
+        slideIndex: options.slideIndex,
+      });
+      return serialize(card);
+    },
+    async renderAll(options = {}) {
+      const { record, template, mode } = await resolveInput(base, options);
+      const cards = await renderSlides(record, template, { base, mode });
+      return Promise.all(cards.map(serialize));
     },
     async download(options = {}) {
-      const { card, templateId } = await compose(base, options);
-      downloadCard(card);
+      const { record, template, mode } = await resolveInput(base, options);
+      if (options.slideIndex !== undefined) {
+        const card = await renderCard(record, template, {
+          base,
+          mode,
+          slideIndex: options.slideIndex,
+        });
+        downloadCard(card);
+        return {
+          templateId: card.templateId,
+          mode: card.mode,
+          slideCount: card.slideCount,
+          fileName: card.fileName,
+          width: card.width,
+          height: card.height,
+        };
+      }
+      const cards = await renderSlides(record, template, { base, mode });
+      downloadCards(cards);
+      const first = cards[0];
       return {
-        templateId,
-        fileName: card.fileName,
-        width: card.width,
-        height: card.height,
+        templateId: first.templateId,
+        mode: first.mode,
+        slideCount: first.slideCount,
+        fileName: first.fileName,
+        width: first.width,
+        height: first.height,
       };
     },
   };

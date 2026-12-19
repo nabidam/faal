@@ -1,0 +1,68 @@
+{
+  "id": "heritage",
+  "label": "میراث",
+  "preview": "heritage-thumb.jpg",
+  "size": [1080, 1920],
+  "ground": { "kind": "image", "image": "heritage-bg.jpg" },
+  "field": [0.085, 0.115, 0.915, 0.875],
+  "fonts": {
+    "mirza-400": { "family": "Mirza", "weight": 400 },
+    "vazirmatn-300": { "family": "Vazirmatn", "weight": 300 },
+    "vazirmatn-400": { "family": "Vazirmatn", "weight": 400 },
+    "lalezar-400": { "family": "Lalezar", "weight": 400 }
+  },
+  "wordmark": "فال حافظ",
+  "domain": "faal.navidam.ir",
+  "studio": {
+    "divider": "ornate",
+    "palette": {
+      "text": "--ink-brown",
+      "soft": "--ink-soft",
+      "accent": "--gold-paper",
+      "rule": "--rule-paper"
+    },
+    "poemFont": "mirza-400",
+    "faalFont": "vazirmatn-300",
+    "headingFont": "lalezar-400",
+    "wordmarkFont": "lalezar-400",
+    "domainFont": "vazirmatn-400"
+  },
+  "slots": {
+    "number": {
+      "box": [0.22, 0.175, 0.56, 0.04],
+      "size": 34,
+      "lineHeight": 1.2,
+      "color": "--gold-paper",
+      "font": "lalezar-400"
+    },
+    "matla": {
+      "box": [0.14, 0.24, 0.72, 0.22],
+      "size": 52,
+      "lineHeight": 1.75,
+      "color": "--ink-brown",
+      "font": "mirza-400"
+    },
+    "faal": {
+      "box": [0.15, 0.48, 0.7, 0.21],
+      "size": 34,
+      "lineHeight": 1.9,
+      "color": "--ink-soft",
+      "font": "vazirmatn-300",
+      "maxLines": 5
+    },
+    "wordmark": {
+      "box": [0.22, 0.715, 0.56, 0.045],
+      "size": 42,
+      "lineHeight": 1.1,
+      "color": "--gold-paper",
+      "font": "lalezar-400"
+    },
+    "domain": {
+      "box": [0.22, 0.768, 0.56, 0.032],
+      "size": 24,
+      "lineHeight": 1.2,
+      "color": "--ink-soft",
+      "font": "vazirmatn-400"
+    }
+  }
+}

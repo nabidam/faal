@@ -1,0 +1,68 @@
+{
+  "id": "midnight",
+  "label": "نیمه‌شب",
+  "preview": "midnight-thumb.jpg",
+  "size": [1080, 1920],
+  "ground": { "kind": "image", "image": "midnight-bg.jpg" },
+  "field": [0.095, 0.085, 0.905, 0.91],
+  "fonts": {
+    "mirza-400": { "family": "Mirza", "weight": 400 },
+    "vazirmatn-300": { "family": "Vazirmatn", "weight": 300 },
+    "vazirmatn-400": { "family": "Vazirmatn", "weight": 400 },
+    "lalezar-400": { "family": "Lalezar", "weight": 400 }
+  },
+  "wordmark": "فال حافظ",
+  "domain": "faal.navidam.ir",
+  "studio": {
+    "divider": "double-dot",
+    "palette": {
+      "text": "--card-midnight-text",
+      "soft": "--card-midnight-soft",
+      "accent": "--card-midnight-accent",
+      "rule": "--card-midnight-rule"
+    },
+    "poemFont": "mirza-400",
+    "faalFont": "vazirmatn-300",
+    "headingFont": "lalezar-400",
+    "wordmarkFont": "lalezar-400",
+    "domainFont": "vazirmatn-400"
+  },
+  "slots": {
+    "number": {
+      "box": [0.22, 0.16, 0.56, 0.04],
+      "size": 34,
+      "lineHeight": 1.2,
+      "color": "--card-midnight-accent",
+      "font": "lalezar-400"
+    },
+    "matla": {
+      "box": [0.135, 0.23, 0.73, 0.23],
+      "size": 52,
+      "lineHeight": 1.75,
+      "color": "--card-midnight-text",
+      "font": "mirza-400"
+    },
+    "faal": {
+      "box": [0.145, 0.48, 0.71, 0.22],
+      "size": 34,
+      "lineHeight": 1.9,
+      "color": "--card-midnight-soft",
+      "font": "vazirmatn-300",
+      "maxLines": 5
+    },
+    "wordmark": {
+      "box": [0.22, 0.735, 0.56, 0.045],
+      "size": 42,
+      "lineHeight": 1.1,
+      "color": "--card-midnight-accent",
+      "font": "lalezar-400"
+    },
+    "domain": {
+      "box": [0.22, 0.79, 0.56, 0.032],
+      "size": 24,
+      "lineHeight": 1.2,
+      "color": "--card-midnight-soft",
+      "font": "vazirmatn-400"
+    }
+  }
+}

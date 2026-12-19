@@ -177,25 +177,25 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await expect(page.locator('.sheet__preview')).toHaveAttribute('data-preview', 'ready', {
     timeout: 20_000,
   });
-  await expect(page.getByRole('radio', { name: 'کاغذ' })).toBeFocused();
-  expectPainted(await ring(page), GOLD_PAPER);
+  await expect(page.getByRole('radio', { name: 'میراث' })).toBeFocused();
+  expectPainted(await ring(page), GOLD);
 
   // 7. Native radio behaviour: the arrow keys move within the group.
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('radio', { name: 'شب' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'شب' })).toBeFocused();
-  expectPainted(await ring(page), GOLD_PAPER);
+  await expect(page.getByRole('radio', { name: 'نیمه‌شب' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'نیمه‌شب' })).toBeFocused();
+  expectPainted(await ring(page), GOLD);
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'کاغذ' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'میراث' })).toBeChecked();
 
   // 8. Tab reaches «ذخیرهٔ تصویر» and the close control, still inside the sheet.
   await page.keyboard.press('Tab');
   const save = page.getByRole('button', { name: SAVE });
   await expect(save).toBeFocused();
-  expectPainted(await ring(page), GOLD_PAPER);
+  expectPainted(await ring(page), GOLD);
   await page.keyboard.press('Tab');
   expect(await focused(page), 'the close control is on the Tab path').toBe('sheet__close');
-  expectPainted(await ring(page), GOLD_PAPER);
+  expectPainted(await ring(page), GOLD);
 
   // 9. Escape closes it, and focus goes back to the opener (R15/R16).
   await page.keyboard.press('Escape');

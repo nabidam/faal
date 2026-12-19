@@ -1,38 +1,32 @@
-// The card renderer — R10, client/DESIGN.md § Share card contract.
+// The card & Story slide renderer — R10, client/DESIGN.md § Share card contract.
 //
 // 1080×1920, offscreen: the canvas is created, painted and thrown away, and the
-// page's heartbeat is a PNG blob. Nothing here touches the document's markup,
-// so R13 holds without a `style` attribute anywhere — the only write to the DOM
-// is the temporary <a> the download uses, and it carries attributes, not styles.
+// output is a crisp PNG blob matching the live preview byte for byte. Nothing
+// here touches the document's markup with inline styles, so the production CSP
+// (`style-src 'self'`) holds completely.
 //
-// Order matters and is the whole "no fallback-font card" rule: every face the
-// manifest names is awaited through `document.fonts.load(...)` for that slot's
-// own text *before* the first glyph is measured or drawn, and a face that does
-// not arrive is a `CardError`, not Tahoma. Wrapping then measures with the real
-// loaded face, which is why the rects the renderer reports are the rects the
-// pixels occupy.
-//
-// Layout is entirely the manifest's: the ground (a token or a supplied image),
-// one `field` fraction rect that every block must stay inside, and five slot
-// boxes with a font, a size, a line height and a token colour. The code below
-// knows slot *names* (the card's own content roles), never a template id.
-//
-// Safety net for records the manifest did not anticipate: a block whose wrapped
-// lines overrun its box is re-wrapped at a smaller size (2 px steps, floor
-// 20 px) until it fits; a block with `maxLines` is clipped with one ellipsis
-// instead. Either way no line can leave the field.
+// All dynamic fitting, couplet pairing/stacking, and multi-slide pagination live
+// in `./layout.ts`. This module owns:
+// - strict font loading via `document.fonts.load(...)` (never silent Tahoma)
+// - cached ground image decoding (instant template/mode/slide switching)
+// - bespoke procedural divider ornaments matching each template's identity
+// - PNG export, download, and native Web Share API helpers
 
 import type { DrawResponse } from '../corpus/types';
 import {
-  SLOT_ORDER,
+  buildSlidePlans,
+  type CoupletMark,
+  type SlideDivider,
+  type SlidePlan,
+} from './layout';
+import {
+  resolveStudio,
   resolveTemplateAsset,
   type FontSpec,
+  type ShareMode,
   type ShareTemplate,
   type SlotName,
-  type SlotSpec,
 } from './templates';
-import { cardText } from './text';
-import { cardLines } from './wrap';
 
 export interface CardRect {
   x: number;
@@ -50,18 +44,27 @@ export interface TextRect extends CardRect {
 export interface CardImage {
   blob: Blob;
   templateId: string;
-  /** `fal-hafez-<number>.png`, Latin digits: a file name is not UI copy. */
+  mode: ShareMode;
+  slideIndex: number;
+  slideCount: number;
+  /** `fal-hafez-<number>.png`, or `fal-hafez-<number>-<slide>.png` when multi-slide. */
   fileName: string;
   width: number;
   height: number;
   /** The manifest's field, in card pixels. */
   field: CardRect;
-  /** Every line the card painted, with its measured box. */
+  /** Every line the slide painted, with its measured box. */
   rects: TextRect[];
-  /** The faces actually awaited, e.g. `Vazirmatn 300`. */
+  /** The faces actually awaited, e.g. `Mirza 400`, `Vazirmatn 300`. */
   fonts: string[];
-  /** The size each block ended up at (shrink-to-fit may lower it). */
+  /** Summary sizes recorded per slot. */
   sizes: Record<SlotName, number>;
+}
+
+export interface RenderOptions {
+  base: string;
+  mode?: ShareMode;
+  slideIndex?: number;
 }
 
 export type CardErrorCode = 'template' | 'font' | 'ground' | 'canvas';
@@ -76,9 +79,7 @@ export class CardError extends Error {
   }
 }
 
-/** Floor for shrink-to-fit: below this a card is unreadable, so a record that
- *  cannot fit is a render failure instead of a broken card. */
-const MIN_SIZE = 20;
+const groundCache = new Map<string, Promise<HTMLImageElement>>();
 
 function tokenValue(token: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
@@ -93,26 +94,39 @@ function shorthand(font: FontSpec, size: number): string {
 }
 
 /**
- * Await every face the card will use, with the text that face must shape.
- * `load()` resolves with the faces it matched; an empty list or a failing
- * `check()` means the CSS face is missing and the card would be drawn in a
- * fallback — a hard error by design.
+ * Await every face the studio composition may use, with the characters it will
+ * shape. An empty list or failing `check()` is a hard `CardError`, never a
+ * silent fallback face.
  */
-async function loadFonts(
+async function loadStudioFonts(
   template: ShareTemplate,
-  texts: Record<SlotName, string>,
-  sizes: Record<SlotName, number>,
+  record: DrawResponse,
+  mode: ShareMode,
 ): Promise<string[]> {
-  const needed = new Map<string, { font: FontSpec; size: number; text: string }>();
+  const studio = resolveStudio(template);
+  const poemSample =
+    mode === 'faal'
+      ? ''
+      : record.ghazal.couplets
+          .map((c) => `${c.first} ${c.second}`)
+          .join(' ');
+  const faalSample = mode === 'poetry' ? '' : record.faal.text;
+  const headingSample = `غزل شمارهٔ ۰۱۲۳۴۵۶۷۸۹ تعبیر فال حافظ ${record.ghazal.title ?? ''} · /`;
 
-  for (const name of SLOT_ORDER) {
-    const slot = template.slots[name];
-    const font = template.fonts[slot.font];
-    if (!font) throw new CardError('template', `slot ${name} names an undeclared font`);
-    const entry = needed.get(slot.font) ?? { font, size: sizes[name], text: '' };
-    entry.text = `${entry.text} ${texts[name]}`;
-    needed.set(slot.font, entry);
-  }
+  const needed = new Map<string, { font: FontSpec; size: number; text: string }>();
+  const add = (fontKey: string, size: number, text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const font = template.fonts[fontKey];
+    if (!font) throw new CardError('template', `undeclared font ${fontKey}`);
+    const entry = needed.get(fontKey) ?? { font, size, text: '' };
+    entry.text = `${entry.text} ${trimmed}`;
+    needed.set(fontKey, entry);
+  };
+
+  add(studio.headingFont, 34, headingSample);
+  add(studio.faalFont, 28, `${faalSample} ${headingSample}`);
+  if (poemSample) add(studio.poemFont, 36, poemSample);
 
   const fonts = document.fonts;
   if (!fonts || typeof fonts.load !== 'function') {
@@ -131,167 +145,352 @@ async function loadFonts(
   return ready;
 }
 
-/** Paint the manifest's ground across the whole card. */
-async function paintGround(
-  context: CanvasRenderingContext2D,
+function loadGroundImage(src: string): Promise<HTMLImageElement> {
+  const existing = groundCache.get(src);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = src;
+    try {
+      await image.decode();
+    } catch {
+      groundCache.delete(src);
+      throw new CardError('ground', `the ground image ${src} did not decode`);
+    }
+    if (image.naturalWidth === 0 || image.naturalHeight === 0) {
+      groundCache.delete(src);
+      throw new CardError('ground', `the ground image ${src} has no pixels`);
+    }
+    return image;
+  })();
+
+  groundCache.set(src, promise);
+  return promise;
+}
+
+async function resolveGround(
   template: ShareTemplate,
   base: string,
-): Promise<void> {
-  const [width, height] = template.size;
+): Promise<{ kind: 'token'; color: string } | { kind: 'image'; image: HTMLImageElement }> {
   const ground = template.ground;
-
   if (ground.kind === 'token') {
-    context.fillStyle = tokenValue(ground.token);
+    return { kind: 'token', color: tokenValue(ground.token) };
+  }
+  const src = resolveTemplateAsset(base, ground.image, document.baseURI);
+  return { kind: 'image', image: await loadGroundImage(src) };
+}
+
+function paintGround(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  ground: { kind: 'token'; color: string } | { kind: 'image'; image: HTMLImageElement },
+): void {
+  if (ground.kind === 'token') {
+    context.fillStyle = ground.color;
     context.fillRect(0, 0, width, height);
     return;
   }
-
-  const image = new Image();
-  image.decoding = 'async';
-  image.src = resolveTemplateAsset(base, ground.image, document.baseURI);
-  try {
-    await image.decode();
-  } catch {
-    throw new CardError('ground', `the ground image ${ground.image} did not decode`);
-  }
-  if (image.naturalWidth === 0 || image.naturalHeight === 0) {
-    throw new CardError('ground', `the ground image ${ground.image} has no pixels`);
-  }
-
-  // Cover: the supplied assets are 9:16 already, so this scales without a crop;
-  // a non-9:16 ground is centred rather than stretched.
+  const { image } = ground;
   const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
   const drawWidth = image.naturalWidth * scale;
   const drawHeight = image.naturalHeight * scale;
   context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
 }
 
-interface LaidOutSlot {
-  lines: string[];
-  size: number;
-  lineHeight: number;
-}
+/** Paint a subtle, template-matched vector separator between poetry and interpretation. */
+function paintDivider(context: CanvasRenderingContext2D, divider: SlideDivider): void {
+  const { style, x, y, width } = divider;
+  const half = width / 2;
+  const ruleColor = tokenValue(divider.ruleColor);
+  const accentColor = tokenValue(divider.accentColor);
 
-/**
- * Fit one block: wrap at the declared size, and — if a line is wider than the
- * box or the block is taller — retry smaller until it fits or hits the floor.
- * `maxLines` then clips, because a card cannot scroll.
- */
-function layoutSlot(
-  slot: SlotSpec,
-  text: string,
-  context: CanvasRenderingContext2D,
-  font: FontSpec,
-  width: number,
-  height: number,
-): LaidOutSlot {
-  const boxWidth = slot.box[2] * width;
-  const boxHeight = slot.box[3] * height;
+  context.save();
+  context.strokeStyle = ruleColor;
+  context.fillStyle = accentColor;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
 
-  for (let size = slot.size; size >= MIN_SIZE; size -= 2) {
-    const measure = (line: string) => {
-      context.font = shorthand(font, size);
-      return context.measureText(line).width;
-    };
-    const lines = cardLines(text, measure, boxWidth, slot.maxLines);
-    const lineHeight = size * slot.lineHeight;
-    const fitsHeight = lines.length * lineHeight <= boxHeight + 0.5;
-    const fitsWidth = lines.every((line) => measure(line) <= boxWidth + 0.5);
-    if (fitsHeight && fitsWidth) return { lines, size, lineHeight };
+  if (style === 'hairline') {
+    context.globalAlpha = 0.72;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(x - half * 0.65, y);
+    context.lineTo(x + half * 0.65, y);
+    context.stroke();
+    context.restore();
+    return;
   }
 
-  throw new CardError('template', 'a slot cannot fit its own box');
+  if (style === 'double-dot') {
+    context.globalAlpha = 0.6;
+    context.lineWidth = 1.25;
+    context.beginPath();
+    context.moveTo(x - half, y);
+    context.lineTo(x - 28, y);
+    context.moveTo(x + 28, y);
+    context.lineTo(x + half, y);
+    context.stroke();
+    context.globalAlpha = 0.85;
+    for (const dx of [-12, 0, 12]) {
+      context.beginPath();
+      context.arc(x + dx, y, dx === 0 ? 3.2 : 2, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
+    return;
+  }
+
+  if (style === 'star') {
+    context.globalAlpha = 0.52;
+    context.lineWidth = 1.25;
+    context.beginPath();
+    context.moveTo(x - half, y);
+    context.lineTo(x - 22, y);
+    context.moveTo(x + 22, y);
+    context.lineTo(x + half, y);
+    context.stroke();
+    // Subtle 4-point starlight sparkle.
+    context.globalAlpha = 0.9;
+    const outer = 9;
+    const inner = 2.6;
+    context.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const angle = (i * Math.PI) / 4;
+      const r = i % 2 === 0 ? outer : inner;
+      const px = x + Math.cos(angle) * r;
+      const py = y + Math.sin(angle) * r;
+      if (i === 0) context.moveTo(px, py);
+      else context.lineTo(px, py);
+    }
+    context.closePath();
+    context.fill();
+    context.restore();
+    return;
+  }
+
+  if (style === 'leaf') {
+    context.globalAlpha = 0.62;
+    context.lineWidth = 1.3;
+    context.beginPath();
+    context.moveTo(x - half, y);
+    context.lineTo(x - 26, y);
+    context.moveTo(x + 26, y);
+    context.lineTo(x + half, y);
+    context.stroke();
+    // Tiny paired sage leaves flanking a burgundy floral bud.
+    context.fillStyle = ruleColor;
+    context.globalAlpha = 0.72;
+    for (const dir of [-1, 1]) {
+      context.beginPath();
+      context.moveTo(x + dir * 7, y);
+      context.quadraticCurveTo(x + dir * 13, y - 5.5, x + dir * 20, y);
+      context.quadraticCurveTo(x + dir * 13, y + 5.5, x + dir * 7, y);
+      context.fill();
+    }
+    context.fillStyle = accentColor;
+    context.globalAlpha = 0.88;
+    context.beginPath();
+    context.moveTo(x, y - 5);
+    context.lineTo(x + 4.5, y);
+    context.lineTo(x, y + 5);
+    context.lineTo(x - 4.5, y);
+    context.closePath();
+    context.fill();
+    context.restore();
+    return;
+  }
+
+  // `ornate` — classic manuscript rule with hollow antique-gold diamond.
+  context.globalAlpha = 0.62;
+  context.lineWidth = 1.4;
+  context.beginPath();
+  context.moveTo(x - half, y);
+  context.lineTo(x - 22, y);
+  context.moveTo(x + 22, y);
+  context.lineTo(x + half, y);
+  context.stroke();
+  context.strokeStyle = accentColor;
+  context.globalAlpha = 0.82;
+  context.lineWidth = 1.4;
+  context.beginPath();
+  context.moveTo(x, y - 7);
+  context.lineTo(x + 10, y);
+  context.lineTo(x, y + 7);
+  context.lineTo(x - 10, y);
+  context.closePath();
+  context.stroke();
+  context.globalAlpha = 0.9;
+  context.beginPath();
+  context.arc(x, y, 2.2, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
-/** The record as card copy — see text.ts for the sentence and digit rules. */
-function cardStrings(record: DrawResponse, template: ShareTemplate): Record<SlotName, string> {
-  return cardText(record, { wordmark: template.wordmark, domain: template.domain });
+/** Paint the subtle centered 4-petal rosette/diamond between hemistichs (Ganjoor style). */
+function paintCoupletMark(context: CanvasRenderingContext2D, mark: CoupletMark): void {
+  const { x, y, size } = mark;
+  context.save();
+  context.fillStyle = tokenValue(mark.color);
+  context.globalAlpha = 0.78;
+  // Crisp 4-petal Persian rosette (matching the classic Ganjoor `❖` separator).
+  const offset = size * 0.62;
+  const r = size * 0.38;
+  for (const [dx, dy] of [
+    [0, -offset],
+    [offset, 0],
+    [0, offset],
+    [-offset, 0],
+  ]) {
+    context.beginPath();
+    context.arc(x + dx, y + dy, r, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.globalAlpha = 0.92;
+  context.beginPath();
+  context.arc(x, y, r * 0.45, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
-/**
- * Render one card. Throws `CardError` rather than returning a card painted with
- * the wrong ground or a fallback face.
- */
-export async function renderCard(
-  record: DrawResponse,
+async function paintSlidePlan(
+  plan: SlidePlan,
   template: ShareTemplate,
-  options: { base: string },
+  record: DrawResponse,
+  ground: { kind: 'token'; color: string } | { kind: 'image'; image: HTMLImageElement },
+  fonts: string[],
 ): Promise<CardImage> {
-  const [width, height] = template.size;
-  const texts = cardStrings(record, template);
-  const sizes = Object.fromEntries(
-    SLOT_ORDER.map((name) => [name, template.slots[name].size]),
-  ) as Record<SlotName, number>;
-
-  // Faces first: nothing is measured or painted before they resolve (R10).
-  const fonts = await loadFonts(template, texts, sizes);
-
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = plan.width;
+  canvas.height = plan.height;
   const context = canvas.getContext('2d');
   if (!context) throw new CardError('canvas', 'the canvas has no 2d context');
 
-  await paintGround(context, template, options.base);
+  paintGround(context, plan.width, plan.height, ground);
+
+  for (const divider of plan.dividers) {
+    paintDivider(context, divider);
+  }
+
+  for (const mark of plan.coupletMarks) {
+    paintCoupletMark(context, mark);
+  }
+
+  const rects: TextRect[] = [];
+  const sizes: Record<SlotName, number> = {
+    number: 0,
+    matla: plan.poemSize,
+    faal: plan.faalSize,
+    wordmark: 0,
+    domain: 0,
+  };
 
   context.save();
   context.direction = 'rtl';
-  context.textAlign = 'center';
   context.textBaseline = 'middle';
 
-  const rects: TextRect[] = [];
-  const finalSizes = { ...sizes };
+  for (const line of plan.lines) {
+    context.font = shorthand(line.font, line.size);
+    context.fillStyle = tokenValue(line.color);
+    context.textAlign = line.align;
 
-  for (const name of SLOT_ORDER) {
-    const slot = template.slots[name];
-    const font = template.fonts[slot.font];
-    if (!font) throw new CardError('template', `slot ${name} names an undeclared font`);
+    // Subtle visual restraint on secondary brand mark/domain.
+    context.globalAlpha =
+      line.slot === 'domain' ? 0.72 : line.slot === 'wordmark' ? 0.85 : 1;
 
-    const laid = layoutSlot(slot, texts[name], context, font, width, height);
-    finalSizes[name] = laid.size;
+    context.fillText(line.text, line.x, line.y);
 
-    const boxX = slot.box[0] * width;
-    const boxY = slot.box[1] * height;
-    const boxWidth = slot.box[2] * width;
-    const centre = boxX + boxWidth / 2;
+    const measuredW = context.measureText(line.text).width;
+    const leftX =
+      line.align === 'center'
+        ? line.x - measuredW / 2
+        : line.align === 'right'
+          ? line.x - measuredW
+          : line.x;
 
-    context.font = shorthand(font, laid.size);
-    context.fillStyle = tokenValue(slot.color);
-
-    laid.lines.forEach((line, index) => {
-      const top = boxY + index * laid.lineHeight;
-      context.fillText(line, centre, top + laid.lineHeight / 2);
-      rects.push({
-        slot: name,
-        text: line,
-        x: centre - context.measureText(line).width / 2,
-        y: top,
-        width: context.measureText(line).width,
-        height: laid.lineHeight,
-      });
+    rects.push({
+      slot: line.slot,
+      text: line.text,
+      x: leftX,
+      y: line.y - line.lineHeight / 2,
+      width: measuredW,
+      height: line.lineHeight,
     });
+
+    if (sizes[line.slot] === 0) sizes[line.slot] = line.size;
   }
   context.restore();
 
   const blob = await toBlob(canvas);
-  const field = template.field;
+  const fileName =
+    plan.count > 1
+      ? `fal-hafez-${record.ghazal.number}-${plan.index + 1}.png`
+      : `fal-hafez-${record.ghazal.number}.png`;
 
   return {
     blob,
     templateId: template.id,
-    fileName: `fal-hafez-${record.ghazal.number}.png`,
-    width,
-    height,
-    field: {
-      x: field[0] * width,
-      y: field[1] * height,
-      width: (field[2] - field[0]) * width,
-      height: (field[3] - field[1]) * height,
-    },
+    mode: plan.mode,
+    slideIndex: plan.index,
+    slideCount: plan.count,
+    fileName,
+    width: plan.width,
+    height: plan.height,
+    field: plan.field,
     rects,
     fonts,
-    sizes: finalSizes,
+    sizes,
   };
+}
+
+/**
+ * Render ALL slides for a record, template, and content mode.
+ * Returns one PNG per slide (1 slide when content fits comfortably, 2+ for long content).
+ */
+export async function renderSlides(
+  record: DrawResponse,
+  template: ShareTemplate,
+  options: Omit<RenderOptions, 'slideIndex'>,
+): Promise<CardImage[]> {
+  const mode: ShareMode = options.mode ?? 'both';
+  const [fonts, ground] = await Promise.all([
+    loadStudioFonts(template, record, mode),
+    resolveGround(template, options.base),
+  ]);
+
+  const measureCanvas = document.createElement('canvas');
+  const measureCtx = measureCanvas.getContext('2d');
+  if (!measureCtx) throw new CardError('canvas', 'the canvas has no 2d context');
+
+  const measure = (text: string, fontKey: string, size: number) => {
+    const font = template.fonts[fontKey];
+    if (!font) throw new CardError('template', `undeclared font ${fontKey}`);
+    measureCtx.font = shorthand(font, size);
+    return measureCtx.measureText(text).width;
+  };
+
+  const plans = buildSlidePlans(record, template, mode, measure);
+  const results: CardImage[] = [];
+  for (const plan of plans) {
+    results.push(await paintSlidePlan(plan, template, record, ground, fonts));
+  }
+  return results;
+}
+
+/** Render one slide (defaults to slide 0). */
+export async function renderCard(
+  record: DrawResponse,
+  template: ShareTemplate,
+  options: RenderOptions,
+): Promise<CardImage> {
+  const slides = await renderSlides(record, template, {
+    base: options.base,
+    mode: options.mode,
+  });
+  const index = Math.min(slides.length - 1, Math.max(0, options.slideIndex ?? 0));
+  return slides[index];
 }
 
 function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -303,11 +502,7 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-/**
- * Save the rendered card: object URL + a temporary `<a download>`, revoked
- * after the download has been handed to the browser. No storage, no new tab,
- * no URL change (R7).
- */
+/** Save one rendered card via temporary `<a download>` and object URL. */
 export function downloadCard(card: CardImage): void {
   const url = URL.createObjectURL(card.blob);
   const anchor = document.createElement('a');
@@ -318,7 +513,51 @@ export function downloadCard(card: CardImage): void {
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  // The click has started the download; the blob stays valid long enough for
-  // the browser to read it before the URL is released.
   window.setTimeout(() => URL.revokeObjectURL(url), 1_500);
+}
+
+/** Save one or more slides cleanly. */
+export function downloadCards(cards: CardImage[]): void {
+  cards.forEach((card, index) => {
+    if (index === 0) downloadCard(card);
+    else window.setTimeout(() => downloadCard(card), index * 280);
+  });
+}
+
+/** True when the browser can share PNG File objects through the native Share API. */
+export function canNativeShareFiles(): boolean {
+  if (
+    typeof navigator === 'undefined' ||
+    typeof navigator.share !== 'function' ||
+    typeof navigator.canShare !== 'function' ||
+    typeof File === 'undefined'
+  ) {
+    return false;
+  }
+  try {
+    const probe = new File([new Uint8Array([0])], 'probe.png', { type: 'image/png' });
+    return navigator.canShare({ files: [probe] });
+  } catch {
+    return false;
+  }
+}
+
+/** Share one or more PNG cards using the native Share API. */
+export async function shareCardsNative(
+  cards: CardImage[],
+  title: string,
+): Promise<'shared' | 'cancelled' | 'unsupported'> {
+  if (!canNativeShareFiles() || cards.length === 0) return 'unsupported';
+  const files = cards.map(
+    (card) => new File([card.blob], card.fileName, { type: 'image/png' }),
+  );
+  const canAll = navigator.canShare({ files });
+  const payload = canAll ? { files, title } : { files: [files[0]], title };
+  try {
+    await navigator.share(payload);
+    return 'shared';
+  } catch (reason) {
+    if (reason instanceof Error && reason.name === 'AbortError') return 'cancelled';
+    throw reason;
+  }
 }

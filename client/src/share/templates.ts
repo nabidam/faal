@@ -34,6 +34,39 @@
 
 export type SlotName = 'number' | 'matla' | 'faal' | 'wordmark' | 'domain';
 
+/** Content modes supported by the sharing studio. */
+export type ShareMode = 'poetry' | 'both' | 'faal';
+
+export type DividerStyle = 'ornate' | 'double-dot' | 'hairline' | 'star' | 'leaf';
+
+export interface StudioPalette {
+  text: string;
+  soft: string;
+  accent: string;
+  rule: string;
+}
+
+/** Optional studio styling metadata declared in a template manifest. */
+export interface StudioConfig {
+  divider: DividerStyle;
+  palette: StudioPalette;
+  poemFont: string;
+  faalFont: string;
+  headingFont: string;
+  wordmarkFont: string;
+  domainFont: string;
+  /** Optional [y0, y1] fraction inside `field` reserving a separated brand footer band. */
+  brandBand?: [number, number];
+}
+
+const DIVIDER_STYLES: readonly DividerStyle[] = [
+  'ornate',
+  'double-dot',
+  'hairline',
+  'star',
+  'leaf',
+];
+
 /** Draw order, top to bottom. Fixed because it is the card's layout, not the
  *  template's: a template describes boxes, not a z-order. */
 export const SLOT_ORDER: readonly SlotName[] = [
@@ -83,6 +116,8 @@ export interface ShareTemplate {
   wordmark: string;
   domain: string;
   slots: Record<SlotName, SlotSpec>;
+  /** Optional studio composition hints; defaults derive from `slots`. */
+  studio?: StudioConfig;
 }
 
 /** What the chooser needs to list a template: no layout, no colours. */
@@ -275,6 +310,55 @@ export function parseTemplate(value: unknown, expectedId: string): ShareTemplate
     slots[name] = spec;
   }
 
+  let studio: StudioConfig | undefined;
+  if (root.studio !== undefined) {
+    const rawStudio = record(root.studio, `${expectedId}.json studio`);
+    const divider = text(rawStudio.divider, `${expectedId}.json studio.divider`);
+    if (!(DIVIDER_STYLES as readonly string[]).includes(divider)) {
+      throw new TemplateError(
+        `${expectedId}.json studio.divider must be one of ${DIVIDER_STYLES.join(', ')}`,
+      );
+    }
+    const rawPalette = record(rawStudio.palette, `${expectedId}.json studio.palette`);
+    const palette: StudioPalette = {
+      text: token(rawPalette.text, `${expectedId}.json studio.palette.text`),
+      soft: token(rawPalette.soft, `${expectedId}.json studio.palette.soft`),
+      accent: token(rawPalette.accent, `${expectedId}.json studio.palette.accent`),
+      rule: token(rawPalette.rule, `${expectedId}.json studio.palette.rule`),
+    };
+    const pickFont = (key: string) => {
+      const name = text(rawStudio[key], `${expectedId}.json studio.${key}`);
+      if (!(name in fonts)) {
+        throw new TemplateError(
+          `${expectedId}.json studio.${key} is not declared in fonts`,
+        );
+      }
+      return name;
+    };
+    studio = {
+      divider: divider as DividerStyle,
+      palette,
+      poemFont: pickFont('poemFont'),
+      faalFont: pickFont('faalFont'),
+      headingFont: pickFont('headingFont'),
+      wordmarkFont: pickFont('wordmarkFont'),
+      domainFont: pickFont('domainFont'),
+    };
+    if (rawStudio.brandBand !== undefined) {
+      const band = tuple(rawStudio.brandBand, `${expectedId}.json studio.brandBand`, 2) as [
+        number,
+        number,
+      ];
+      if (band[1] <= band[0]) {
+        throw new TemplateError(`${expectedId}.json studio.brandBand is inverted`);
+      }
+      if (band[0] < field[1] - EPSILON || band[1] > field[3] + EPSILON) {
+        throw new TemplateError(`${expectedId}.json studio.brandBand escapes the field`);
+      }
+      studio.brandBand = band;
+    }
+  }
+
   return {
     id,
     label,
@@ -286,6 +370,26 @@ export function parseTemplate(value: unknown, expectedId: string): ShareTemplate
     wordmark: text(root.wordmark, `${expectedId}.json wordmark`),
     domain: text(root.domain, `${expectedId}.json domain`),
     slots,
+    ...(studio ? { studio } : {}),
+  };
+}
+
+/** Resolve studio config for any manifest, deriving sane defaults for legacy manifests. */
+export function resolveStudio(template: ShareTemplate): StudioConfig {
+  if (template.studio) return template.studio;
+  return {
+    divider: 'hairline',
+    palette: {
+      text: template.slots.matla.color,
+      soft: template.slots.faal.color,
+      accent: template.slots.number.color,
+      rule: template.slots.number.color,
+    },
+    poemFont: template.slots.matla.font,
+    faalFont: template.slots.faal.font,
+    headingFont: template.slots.number.font,
+    wordmarkFont: template.slots.wordmark.font,
+    domainFont: template.slots.domain.font,
   };
 }
 

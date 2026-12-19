@@ -15,4 +15,25 @@
   --gold-paper: #725019;
   --rule-paper: #a87f36;
   --radius-sheet: 20px;
+
+  /* Export template palettes (all >= 5.2:1 text contrast on their grounds). */
+  --card-midnight-text: #f3ead6;
+  --card-midnight-soft: #d5c7ad;
+  --card-midnight-accent: #d8b56b;
+  --card-midnight-rule: #8c703c;
+
+  --card-modern-text: #1f1e1b;
+  --card-modern-soft: #57544d;
+  --card-modern-accent: #7b6130;
+  --card-modern-rule: #b8b2a4;
+
+  --card-celestial-text: #f0eadc;
+  --card-celestial-soft: #c7d0dc;
+  --card-celestial-accent: #e0c383;
+  --card-celestial-rule: #7e8fa3;
+
+  --card-garden-text: #2a3328;
+  --card-garden-soft: #54604f;
+  --card-garden-accent: #7a363f;
+  --card-garden-rule: #94a18a;
 }

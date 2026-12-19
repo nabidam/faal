@@ -1,0 +1,67 @@
+{
+  "id": "modern",
+  "label": "مدرن",
+  "preview": "modern-thumb.jpg",
+  "size": [1080, 1920],
+  "ground": { "kind": "image", "image": "modern-bg.jpg" },
+  "field": [0.165, 0.185, 0.885, 0.775],
+  "fonts": {
+    "vazirmatn-300": { "family": "Vazirmatn", "weight": 300 },
+    "vazirmatn-400": { "family": "Vazirmatn", "weight": 400 },
+    "vazirmatn-700": { "family": "Vazirmatn", "weight": 700 }
+  },
+  "wordmark": "فال حافظ",
+  "domain": "faal.navidam.ir",
+  "studio": {
+    "divider": "hairline",
+    "palette": {
+      "text": "--card-modern-text",
+      "soft": "--card-modern-soft",
+      "accent": "--card-modern-accent",
+      "rule": "--card-modern-rule"
+    },
+    "poemFont": "vazirmatn-400",
+    "faalFont": "vazirmatn-300",
+    "headingFont": "vazirmatn-700",
+    "wordmarkFont": "vazirmatn-700",
+    "domainFont": "vazirmatn-300"
+  },
+  "slots": {
+    "number": {
+      "box": [0.22, 0.215, 0.61, 0.04],
+      "size": 30,
+      "lineHeight": 1.3,
+      "color": "--card-modern-accent",
+      "font": "vazirmatn-700"
+    },
+    "matla": {
+      "box": [0.2, 0.275, 0.65, 0.22],
+      "size": 44,
+      "lineHeight": 1.85,
+      "color": "--card-modern-text",
+      "font": "vazirmatn-400"
+    },
+    "faal": {
+      "box": [0.2, 0.515, 0.65, 0.17],
+      "size": 32,
+      "lineHeight": 1.9,
+      "color": "--card-modern-soft",
+      "font": "vazirmatn-300",
+      "maxLines": 5
+    },
+    "wordmark": {
+      "box": [0.22, 0.7, 0.61, 0.032],
+      "size": 30,
+      "lineHeight": 1.15,
+      "color": "--card-modern-accent",
+      "font": "vazirmatn-700"
+    },
+    "domain": {
+      "box": [0.22, 0.735, 0.61, 0.025],
+      "size": 22,
+      "lineHeight": 1.15,
+      "color": "--card-modern-soft",
+      "font": "vazirmatn-300"
+    }
+  }
+}

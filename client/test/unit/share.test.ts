@@ -1,22 +1,20 @@
-// Unit suite — U6. Two obligations, both pure enough to run in Node:
+// Unit suite — share composer & dynamic layout engine.
 //
-// 1. **RTL wrapping with ZWNJ** (R10): no word is broken, a ZWNJ cluster stays
-//    one token, a paragraph break is a hard break, and the only truncation is
-//    the declared `maxLines` ellipsis.
-// 2. **Templates are data** (R11): the loader reads `index.json` at runtime, so
-//    a third manifest dropped beside the shipped two appears as a third option
-//    with no code change; a manifest missing a required field, or whose slot
-//    escapes its field, is rejected instead of painted.
-//
-// The loader is exercised against a temp directory served by a fetch stub —
-// the same call shape the browser makes against `/app/templates/`, so the test
-// covers the real parse path rather than a hand-fed object.
+// 1. RTL wrapping with ZWNJ (R10): no word is broken, ZWNJ stays intact.
+// 2. Templates are data (R11): runtime index + manifest validation for all 6
+//    shipped templates plus optional `studio` metadata.
+// 3. Dynamic layout & multi-slide pagination (`layout.ts`): preserves all
+//    couplets in order, never splits a couplet across slides, never drops
+//    interpretation text, keeps every line inside `template.field`, supports all
+//    3 content modes (`poetry`, `both`, `faal`).
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { DrawResponse } from '../../src/corpus/types';
+import { buildSlidePlans, type FontMeasure } from '../../src/share/layout';
 import {
   TemplateError,
   loadTemplates,
@@ -26,8 +24,8 @@ import {
 } from '../../src/share/templates';
 import { cardLines, ellipsize, wrapText } from '../../src/share/wrap';
 
-/** A deterministic stand-in for `ctx.measureText`: 10 px a character. */
-const measure = (text: string) => text.length * 10;
+const measure: FontMeasure = (text, _fontKey, size) => text.length * size * 0.48;
+const simpleMeasure = (text: string) => text.length * 10;
 
 describe('wrapText', () => {
   const ZWNJ = '\u200c';
@@ -35,10 +33,8 @@ describe('wrapText', () => {
   it('keeps a ZWNJ cluster whole and never breaks a word', () => {
     const line = `دل من ${`می${ZWNJ}شود`} ${`بی${ZWNJ}قرار`} و ${`جانم${ZWNJ}فدا`} تو ${`نیست${ZWNJ}جز`} تو`;
     const words = line.split(/\s+/);
-    const lines = wrapText(line, measure, 100);
+    const lines = wrapText(line, simpleMeasure, 100);
 
-    // Every output token is one of the input tokens: nothing was cut mid-word,
-    // and no ZWNJ was turned into a break opportunity.
     for (const wrapped of lines) {
       for (const word of wrapped.split(/\s+/)) {
         expect(words).toContain(word);
@@ -50,7 +46,7 @@ describe('wrapText', () => {
   });
 
   it('breaks a paragraph on its own newline before wrapping', () => {
-    const lines = wrapText('کوتاه\nبلندتر از آن که در یک خط جا شود', measure, 100);
+    const lines = wrapText('کوتاه\nبلندتر از آن که در یک خط جا شود', simpleMeasure, 100);
     expect(lines[0]).toBe('کوتاه');
     expect(lines[1].startsWith('بلندتر')).toBe(true);
     expect(lines.length).toBeGreaterThan(2);
@@ -58,35 +54,51 @@ describe('wrapText', () => {
 
   it('keeps an unbreakable word on its own line instead of cutting it', () => {
     const long = `یک${ZWNJ}واژهٔ${ZWNJ}بسیار${ZWNJ}بلند`;
-    expect(wrapText(long, measure, 10)).toEqual([long]);
+    expect(wrapText(long, simpleMeasure, 10)).toEqual([long]);
   });
 
   it('ellipsises whole words only, and still fits the width', () => {
-    const clipped = ellipsize('ای صاحب فال دل پاکی داری', measure, 120);
+    const clipped = ellipsize('ای صاحب فال دل پاکی داری', simpleMeasure, 120);
     expect(clipped.endsWith('…')).toBe(true);
-    expect(measure(clipped)).toBeLessThanOrEqual(120);
+    expect(simpleMeasure(clipped)).toBeLessThanOrEqual(120);
     expect(clipped).not.toContain('دا…');
   });
 
   it('clips to maxLines with one ellipsis and leaves an unbounded block alone', () => {
     const text = 'ای صاحب فال کاری را که در نظر داری و در پیش گرفته‌ای کاری بسیار دشوار است';
-    const clipped = cardLines(text, measure, 200, 2);
+    const clipped = cardLines(text, simpleMeasure, 200, 2);
     expect(clipped).toHaveLength(2);
     expect(clipped[1].endsWith('…')).toBe(true);
-    expect(clipped.every((line) => measure(line) <= 200)).toBe(true);
-    expect(cardLines(text, measure, 200).length).toBeGreaterThan(2);
+    expect(clipped.every((line) => simpleMeasure(line) <= 200)).toBe(true);
+    expect(cardLines(text, simpleMeasure, 200).length).toBeGreaterThan(2);
   });
 });
 
 const here = fileURLToPath(new URL('../..', import.meta.url));
 const TEMPLATES = join(here, 'public', 'templates');
-const SHIPPED = ['kaghaz', 'shab'];
+const SHIPPED = ['heritage', 'midnight', 'modern', 'celestial', 'garden-a', 'garden-b'];
+const SHIPPED_LABELS = ['میراث', 'نیمه‌شب', 'مدرن', 'آسمانی', 'باغ سرو', 'باغ گل'];
 
 function shipped(id: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(TEMPLATES, `${id}.json`), 'utf8')) as Record<string, unknown>;
 }
 
-/** A fetch that answers `/app/templates/<file>` out of a directory. */
+const corpusSnapshot = JSON.parse(
+  readFileSync(join(here, 'src', 'fixtures', 'corpus.json'), 'utf8'),
+) as { schema: 1; corpus: string; records: Omit<DrawResponse, 'schema' | 'corpus'>[] };
+
+const stressRecord = JSON.parse(
+  readFileSync(join(here, 'test', 'fixtures', 'stress.json'), 'utf8'),
+) as DrawResponse;
+
+function makeRecord(index = 0): DrawResponse {
+  return {
+    schema: corpusSnapshot.schema,
+    corpus: corpusSnapshot.corpus,
+    ...corpusSnapshot.records[index],
+  };
+}
+
 function serve(directory: string): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://faal.test');
@@ -108,17 +120,15 @@ describe('template loader', () => {
 
     for (const id of SHIPPED) {
       writeFileSync(join(directory, `${id}.json`), JSON.stringify(shipped(id)), 'utf8');
-      writeFileSync(join(directory, `${id}.png`), 'preview', 'utf8');
+      writeFileSync(join(directory, `${id}-thumb.jpg`), 'preview', 'utf8');
     }
 
-    // The third template: a copy of a shipped manifest under a new id/label and
-    // token ground — exactly the files a designer would drop in, nothing else.
-    const third = shipped('shab');
-    third.id = 'sabz';
-    third.label = 'سبز';
-    third.preview = 'sabz.png';
-    third.ground = { kind: 'token', token: '--ink-800' };
-    writeFileSync(join(directory, 'sabz.json'), JSON.stringify(third), 'utf8');
+    const extra = shipped('midnight');
+    extra.id = 'sabz';
+    extra.label = 'سبز';
+    extra.preview = 'sabz.png';
+    extra.ground = { kind: 'token', token: '--ink-800' };
+    writeFileSync(join(directory, 'sabz.json'), JSON.stringify(extra), 'utf8');
     writeFileSync(join(directory, 'sabz.png'), 'preview', 'utf8');
 
     writeFileSync(
@@ -132,32 +142,29 @@ describe('template loader', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  it('offers a third template installed as files, with no code change (R11)', async () => {
+  it('offers a seventh template installed as files, with no code change (R11)', async () => {
     const list = await loadTemplates({ base: '/app/', fetch: serve(directory) });
     expect(list.rejected).toEqual([]);
-    expect(list.templates.map((template: ShareTemplate) => template.id)).toEqual([
-      'kaghaz',
-      'shab',
-      'sabz',
-    ]);
-    expect(list.templates.map((template) => template.label)).toEqual(['کاغذ', 'شب', 'سبز']);
-    expect(list.templates[2].ground).toEqual({ kind: 'token', token: '--ink-800' });
+    expect(list.templates.map((t: ShareTemplate) => t.id)).toEqual([...SHIPPED, 'sabz']);
+    expect(list.templates.map((t) => t.label)).toEqual([...SHIPPED_LABELS, 'سبز']);
+    expect(list.templates[6].ground).toEqual({ kind: 'token', token: '--ink-800' });
   });
 
   it('drops only the manifest that does not validate', async () => {
-    const broken = shipped('shab');
+    const broken = shipped('midnight');
     delete (broken.slots as Record<string, unknown>).faal;
     writeFileSync(join(directory, 'sabz.json'), JSON.stringify(broken), 'utf8');
 
     const list = await loadTemplates({ base: '/app/', fetch: serve(directory) });
-    expect(list.templates.map((template) => template.id)).toEqual(['kaghaz', 'shab']);
+    expect(list.templates.map((t) => t.id)).toEqual(SHIPPED);
     expect(list.rejected.map((entry) => entry.id)).toEqual(['sabz']);
   });
 
-  it('accepts the shipped manifests as they are', () => {
+  it('accepts all 6 shipped manifests with valid studio metadata', () => {
     for (const id of SHIPPED) {
       const template = parseTemplate(shipped(id), id);
       expect(template.size).toEqual([1080, 1920]);
+      expect(template.studio).toBeDefined();
       expect(Object.keys(template.slots)).toEqual([
         'number',
         'matla',
@@ -168,38 +175,46 @@ describe('template loader', () => {
       for (const slot of Object.values(template.slots)) {
         expect(slot.color.startsWith('--')).toBe(true);
       }
+      const p = template.studio!.palette;
+      expect(p.text.startsWith('--')).toBe(true);
+      expect(p.soft.startsWith('--')).toBe(true);
+      expect(p.accent.startsWith('--')).toBe(true);
+      expect(p.rule.startsWith('--')).toBe(true);
     }
   });
 
   it('rejects a manifest missing a required field', () => {
-    const noField = shipped('kaghaz');
+    const noField = shipped('heritage');
     delete noField.field;
-    expect(() => parseTemplate(noField, 'kaghaz')).toThrow(TemplateError);
+    expect(() => parseTemplate(noField, 'heritage')).toThrow(TemplateError);
 
-    const noWordmark = shipped('kaghaz');
+    const noWordmark = shipped('heritage');
     delete noWordmark.wordmark;
-    expect(() => parseTemplate(noWordmark, 'kaghaz')).toThrow(TemplateError);
+    expect(() => parseTemplate(noWordmark, 'heritage')).toThrow(TemplateError);
 
-    const noFont = shipped('kaghaz');
+    const noFont = shipped('heritage');
     delete (noFont.slots as Record<string, Record<string, unknown>>).matla.font;
-    expect(() => parseTemplate(noFont, 'kaghaz')).toThrow(TemplateError);
+    expect(() => parseTemplate(noFont, 'heritage')).toThrow(TemplateError);
 
-    const badGround = shipped('kaghaz');
+    const badGround = shipped('heritage');
     badGround.ground = { kind: 'gradient' };
-    expect(() => parseTemplate(badGround, 'kaghaz')).toThrow(TemplateError);
+    expect(() => parseTemplate(badGround, 'heritage')).toThrow(TemplateError);
 
-    // R10 fixes the card at 1080×1920; a manifest cannot resize the product.
-    const badSize = shipped('kaghaz');
+    const badSize = shipped('heritage');
     badSize.size = [900, 1600];
-    expect(() => parseTemplate(badSize, 'kaghaz')).toThrow(/1080.*1920/);
+    expect(() => parseTemplate(badSize, 'heritage')).toThrow(/1080.*1920/);
   });
 
-  it('rejects a slot that escapes its field, and an id that disagrees with its file', () => {
-    const escaped = shipped('kaghaz');
+  it('rejects a slot or brandBand that escapes its field, and mismatched ids', () => {
+    const escaped = shipped('heritage');
     (escaped.slots as Record<string, Record<string, unknown>>).faal.box = [0.9, 0.5, 0.2, 0.1];
-    expect(() => parseTemplate(escaped, 'kaghaz')).toThrow(/escapes the field/);
+    expect(() => parseTemplate(escaped, 'heritage')).toThrow(/escapes the field/);
 
-    expect(() => parseTemplate(shipped('kaghaz'), 'shab')).toThrow(/declares the id/);
+    const badBand = shipped('modern');
+    (badBand.studio as Record<string, unknown>).brandBand = [0.82, 0.99];
+    expect(() => parseTemplate(badBand, 'modern')).toThrow(/brandBand escapes the field/);
+
+    expect(() => parseTemplate(shipped('heritage'), 'midnight')).toThrow(/declares the id/);
   });
 
   it('rejects an index with no ids or a repeated id', () => {
@@ -207,5 +222,84 @@ describe('template loader', () => {
     expect(() => parseIndex({ templates: ['a', 'a'] })).toThrow(TemplateError);
     expect(() => parseIndex({ templates: [1] })).toThrow(TemplateError);
     expect(parseIndex({ templates: ['a'] })).toEqual(['a']);
+  });
+});
+
+describe('dynamic layout engine', () => {
+  const templates = SHIPPED.map((id) => parseTemplate(shipped(id), id));
+  const record = makeRecord(0);
+
+  it('always produces one single image, removes footer texts, uses Ganjoor style, and preserves exact text', () => {
+    for (const template of templates) {
+      for (const mode of ['poetry', 'both', 'faal'] as const) {
+        const plans = buildSlidePlans(record, template, mode, measure);
+        expect(plans).toHaveLength(1);
+
+        const plan = plans[0];
+        expect(plan.width).toBe(1080);
+        expect(plan.height).toBe(1920);
+        expect(plan.lines.filter((l) => l.slot === 'wordmark')).toHaveLength(0);
+        expect(plan.lines.filter((l) => l.slot === 'domain')).toHaveLength(0);
+
+        for (const line of plan.lines) {
+          expect(line.y - line.lineHeight / 2).toBeGreaterThanOrEqual(plan.field.y - 1);
+          expect(line.y + line.lineHeight / 2).toBeLessThanOrEqual(
+            plan.field.y + plan.field.height + 1,
+          );
+        }
+
+        if (mode !== 'faal') {
+          expect(plan.coupletIndices).toEqual(record.ghazal.couplets.map((_, i) => i));
+          expect(plan.poemLayout).toBe('paired');
+          expect(plan.coupletMarks).toHaveLength(record.ghazal.couplets.length);
+          const firstMarkX = plan.coupletMarks[0].x;
+          for (const mark of plan.coupletMarks) {
+            expect(Math.abs(mark.x - firstMarkX)).toBeLessThanOrEqual(0.5);
+          }
+          const drawnPoem = plan.lines
+            .filter((l) => l.slot === 'matla')
+            .map((l) => l.text)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          const originalPoem = record.ghazal.couplets
+            .map((c) => `${c.first} ${c.second}`)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          expect(drawnPoem).toBe(originalPoem);
+        }
+
+        if (mode !== 'poetry') {
+          expect(plan.hasFaal).toBe(true);
+          const drawnFaal = plan.lines
+            .filter((l) => l.slot === 'faal')
+            .map((l) => l.text)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          const originalFaal = record.faal.text.replace(/\s+/g, ' ').trim();
+          expect(drawnFaal).toBe(originalFaal);
+        }
+
+        if (mode === 'both') {
+          expect(plan.poemSize).toBeGreaterThanOrEqual(plan.faalSize);
+          expect(plan.dividers.length).toBe(1);
+        }
+      }
+    }
+  });
+
+  it('fits even the 25-couplet stress poem onto ONE single image without dropping a verse', () => {
+    const template = parseTemplate(shipped('heritage'), 'heritage');
+    for (const mode of ['poetry', 'both'] as const) {
+      const plans = buildSlidePlans(stressRecord, template, mode, measure);
+      expect(plans).toHaveLength(1);
+      const plan = plans[0];
+      expect(plan.coupletIndices).toEqual(stressRecord.ghazal.couplets.map((_, i) => i));
+      if (mode === 'both') expect(plan.hasFaal).toBe(true);
+      expect(plan.lines.filter((l) => l.slot === 'wordmark')).toHaveLength(0);
+      expect(plan.lines.filter((l) => l.slot === 'domain')).toHaveLength(0);
+    }
   });
 });

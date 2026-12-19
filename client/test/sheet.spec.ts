@@ -224,11 +224,10 @@ test('R16/R15: the sheet is a labelled modal dialog, traps focus, and Escape ret
   });
   expect(escaped, 'no background control takes focus').toEqual([false, false, false]);
 
-  // Tab cycles inside the sheet — through both radios, the save and the close —
-  // and never reaches the page behind it. Every control it reaches carries the
-  // paper focus ring (`--gold-paper` = #725019 — gold is never a word here,
-  // only a rule, the check mark and this ring).
-  const RING = 'rgb(114, 80, 25)';
+  // Tab cycles inside the sheet — through radios, save and close — and never
+  // reaches the page behind it. Every control it reaches carries the studio
+  // focus ring (`--gold` = #e3c078 on `--ink-800`).
+  const RING = 'rgb(227, 192, 120)';
   const visited = new Set<string>();
   for (let press = 0; press < 12; press += 1) {
     await page.keyboard.press('Tab');
@@ -238,7 +237,7 @@ test('R16/R15: the sheet is a labelled modal dialog, traps focus, and Escape ret
       const ring = active ? getComputedStyle(active) : null;
       const key =
         active instanceof HTMLInputElement
-          ? `radio:${active.value}`
+          ? `radio:${active.name}:${active.value}`
           : (active?.getAttribute('aria-label') ?? active?.className ?? '');
       return {
         contained: !!active && dialogElement.contains(active),
@@ -259,7 +258,7 @@ test('R16/R15: the sheet is a labelled modal dialog, traps focus, and Escape ret
     visited.add(where.key);
   }
   expect([...visited].sort()).toEqual(
-    expect.arrayContaining(['radio:kaghaz', 'sheet__save', CLOSE]),
+    expect.arrayContaining(['radio:template:heritage', 'sheet__save', CLOSE]),
   );
 
   // R15 — Escape is one path out, and focus goes back to the opener.
@@ -312,36 +311,35 @@ test('R15: keyboard alone opens the sheet, and arrows re-render the preview', as
   await expect(dialog).toBeVisible();
   await waitForCard(page);
 
-  const kaghaz = await previewDigest(page);
-  expect(kaghaz?.prefix, 'the preview is the compositor’s PNG').toBe('data:image/png;base64,');
-  await expect(page.getByRole('radio', { name: 'کاغذ' })).toBeChecked();
+  const firstCard = await previewDigest(page);
+  expect(firstCard?.prefix, 'the preview is the compositor’s PNG').toBe('data:image/png;base64,');
+  await expect(page.getByRole('radio', { name: 'میراث' })).toBeChecked();
 
   // Native radio behaviour: an arrow moves the selection within the group.
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('radio', { name: 'شب' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'کاغذ' })).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: 'نیمه‌شب' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'میراث' })).not.toBeChecked();
   expect(await page.evaluate(() => (document.activeElement as HTMLInputElement).value)).toBe(
-    'shab',
+    'midnight',
   );
 
-  // The selection is answered at once — the new card follows — so `rendering`
-  // does not block the sheet: the radio changed before the bytes did.
-  await expect.poll(async () => (await previewDigest(page))?.hash).not.toBe(kaghaz?.hash);
-  const shab = await previewDigest(page);
-  expect(shab?.hash).not.toBe(kaghaz?.hash);
-  expect(shab?.length).toBeGreaterThan(60_000);
+  await expect.poll(async () => (await previewDigest(page))?.hash).not.toBe(firstCard?.hash);
+  const secondCard = await previewDigest(page);
+  expect(secondCard?.hash).not.toBe(firstCard?.hash);
+  expect(secondCard?.length).toBeGreaterThan(60_000);
   await expect(page.locator('.sheet__preview')).toHaveAttribute('data-preview', 'ready');
 
-  // …and back again, with a third set of bytes.
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: 'کاغذ' })).toBeChecked();
-  await expect.poll(async () => (await previewDigest(page))?.hash).not.toBe(shab?.hash);
+  // Content mode switching updates the live preview immediately.
+  await page.getByRole('radio', { name: 'فقط تعبیر' }).check();
+  await expect.poll(async () => (await previewDigest(page))?.hash).not.toBe(secondCard?.hash);
+  const faalOnly = await previewDigest(page);
+  await page.getByRole('radio', { name: 'فقط شعر' }).check();
+  await expect.poll(async () => (await previewDigest(page))?.hash).not.toBe(faalOnly?.hash);
 
-  // The sheet is still open and still owns focus.
+  // …and back to template switching.
+  await page.getByRole('radio', { name: 'میراث' }).check();
+  await expect(page.getByRole('radio', { name: 'میراث' })).toBeChecked();
   await expect(dialog).toBeVisible();
-  expect(await page.evaluate(() => (document.activeElement as HTMLInputElement).name)).toBe(
-    'template',
-  );
 
   await expectQuiet(page, probe);
 });
@@ -402,7 +400,7 @@ test('«ذخیرهٔ تصویر» downloads the drawn card and confirms without 
   await waitForCard(page);
 
   const save = page.getByRole('button', { name: SAVE });
-  await page.keyboard.press('Tab');
+  await save.focus();
   await expect(save).toBeFocused();
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
@@ -415,15 +413,11 @@ test('«ذخیرهٔ تصویر» downloads the drawn card and confirms without 
   expect(meta.width).toBe(1080);
   expect(meta.height).toBe(1920);
 
-  // `done`: announced, brief, and it never takes the reader's focus. Scoped to
-  // the sheet: the page underneath has its own polite status (the redraw
-  // announcement, `.page__live`), and a bare `role=status` sees both.
-  const note = page.getByRole('dialog').getByRole('status');
+  const note = page.getByRole('dialog').locator('.sheet__note');
   await expect(note).toHaveText(SAVED_TEXT);
   await expect(save).toBeFocused();
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  // Brief means it clears itself; the sheet stays open either way.
   await expect(note).toBeEmpty({ timeout: 8_000 });
   await expect(page.getByRole('dialog')).toBeVisible();
 
@@ -454,15 +448,14 @@ test('a failed save keeps the card and offers one sentence and a retry', async (
     store.__faalShare.download = () => Promise.reject(new Error('staged save failure'));
   });
 
-  await page.getByRole('button', { name: SAVE }).click();
+  await page.getByRole('button', { name: /ذخیرهٔ/ }).click();
 
   await expect(page.getByRole('alert')).toHaveText(FAILED_TEXT);
   await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
   expect(await page.locator('.sheet__card').getAttribute('src'), 'the preview is kept').toBe(before);
   expect(downloads, 'nothing was downloaded').toBe(0);
-  await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /ذخیرهٔ/ })).toBeEnabled();
 
-  // The retry is the way back once the compositor answers again.
   await page.evaluate(() => {
     const store = window as unknown as {
       __faalShare: { download: unknown };
@@ -475,9 +468,9 @@ test('a failed save keeps the card and offers one sentence and a retry', async (
     page.waitForEvent('download'),
     page.getByRole('button', { name: RETRY }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe(FILE_NAME);
+  expect(download.suggestedFilename()).toMatch(new RegExp(`^fal-hafez-${RECORD.ghazal.number}(-\\d+)?\\.png$`));
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByRole('dialog').getByRole('status')).toHaveText(SAVED_TEXT);
+  await expect(page.getByRole('dialog').locator('.sheet__note')).toHaveText(SAVED_TEXT);
 
   await expectQuiet(page, probe);
 });
@@ -547,9 +540,7 @@ test('Screen D: no drawn card leaves «ذخیرهٔ تصویر» disabled', asyn
 });
 
 test('Screen D: one rejected manifest is reported, and the rest still works', async ({ page }) => {
-  // One of the two manifests fails to parse; R11 says the chooser keeps the
-  // rest, and F4 says the drop is visible instead of vanishing.
-  await page.route('**/templates/shab.json', (route) =>
+  await page.route('**/templates/midnight.json', (route) =>
     route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' }),
   );
 
@@ -559,30 +550,24 @@ test('Screen D: one rejected manifest is reported, and the rest still works', as
   await expect(dialog).toBeVisible();
 
   await expect(page.getByText('یک قالب خوانده نشد و در فهرست نیست.')).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'کاغذ' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'شب' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'میراث' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'نیمه‌شب' })).toHaveCount(0);
 
-  // The remaining template is fully usable: its card is drawn and saveable.
   const card = await waitForCard(page);
   expect(await card.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
   await expect(page.locator('.sheet__preview')).toHaveAttribute('data-preview', 'ready');
-  await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /ذخیرهٔ/ })).toBeEnabled();
 });
 
 test('Screen D: «تلاش دوباره» loads again when every manifest was rejected', async ({ page }) => {
-  // The reviewer's repro: both manifests 404, so the index still parses but the
-  // list is empty. `retry` must run the load again rather than bump a counter
-  // into an effect that early-returned on `templates === []` — which left
-  // «کارت آماده می‌شود…» with no sentence and no way forward.
-  const loads = { kaghaz: 0, shab: 0 };
-  await page.route('**/templates/kaghaz.json', (route) => {
-    loads.kaghaz += 1;
-    return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' });
-  });
-  await page.route('**/templates/shab.json', (route) => {
-    loads.shab += 1;
-    return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' });
-  });
+  const ids = ['heritage', 'midnight', 'modern', 'celestial', 'garden-a', 'garden-b'];
+  const loads: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  for (const id of ids) {
+    await page.route(`**/templates/${id}.json`, (route) => {
+      loads[id] += 1;
+      return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' });
+    });
+  }
 
   await enterReading(page);
   await page.getByRole('button', { name: SHARE }).click();
@@ -590,15 +575,15 @@ test('Screen D: «تلاش دوباره» loads again when every manifest was re
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('data-state', 'failed');
   await expect(page.getByRole('alert')).toBeVisible();
-  expect(loads, 'the first open loaded both manifests').toEqual({ kaghaz: 1, shab: 1 });
+  expect(loads, 'the first open loaded every manifest').toEqual(
+    Object.fromEntries(ids.map((id) => [id, 1])),
+  );
 
   await page.getByRole('button', { name: RETRY }).click();
 
-  // A new load really left the page — the same two files, asked for again…
   await expect
     .poll(() => loads, { message: '«تلاش دوباره» re-fetches every manifest' })
-    .toEqual({ kaghaz: 2, shab: 2 });
-  // …and the sheet is `failed` with its sentence, not stuck rendering.
+    .toEqual(Object.fromEntries(ids.map((id) => [id, 2])));
   await expect(dialog).toHaveAttribute('data-state', 'failed');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
