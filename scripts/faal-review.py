@@ -74,10 +74,16 @@ def main() -> int:
             lines.append(f"> ویرایش: {e['note']}")
             lines.append("")
         bits = [str(len(e["text"])).translate(FA_DIGITS) + " نویسه"]
+        if e.get("page"):
+            bits.append("صفحهٔ چاپی " + str(e["page"] + 1).translate(FA_DIGITS))
         if e["reviewed"]:
             bits.append(f"بازبینی‌شده {e['reviewed'].translate(FA_DIGITS)}")
         if "[نامعلوم]" in e["text"]:
-            bits.append("جای ناخوانا دارد")
+            bits.append("جای ناخوانا دارد — به تصویر صفحه نگاه کنید")
+        if e.get("doubt"):
+            bits.append("خواندن نخستین واژه‌ها مردد است")
+        if not e.get("complete"):
+            bits.append("بی‌نقطه پایان")
         lines.append(f"<sub>{' · '.join(bits)}</sub>")
         lines.append("")
 

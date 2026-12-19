@@ -131,12 +131,6 @@ function faDigits(value: number | string): string {
   return String(value).replace(/\d/g, (digit) => FA_DIGITS[Number(digit)]);
 }
 
-/** One label per `faal.source` — «روایت کهن» is the term docs/SOURCES.md uses. */
-const SOURCE_LABELS: Record<DrawResponse['faal']['source'], string> = {
-  recovered: 'روایت کهن',
-  authored: 'نگارش تازه',
-};
-
 /** The plan's default when the wire sent no usable `Retry-After` (1.5 s). */
 const DEFAULT_RETRY_MS = 1_500;
 
@@ -145,67 +139,98 @@ const DEFAULT_RETRY_MS = 1_500;
  * the field, never in an inline `style` attribute: CSSOM is what the production
  * CSP allows.
  *
- * `VERSE_FLOOR` is the owner's fit-wins floor (2026-12-19); `VERSE_CEILING` is
- * the app's reading size, so a wide desktop field never sets the poem larger
- * than the text around it. Between them each page is set as large as its own
- * longest bayt allows — one size for the whole ghazal, since bayts of different
- * sizes on one page would read as a mistake.
+ * `VERSE_FLOOR` is the readable floor; `VERSE_CEILING` is the app's reading
+ * size, so a wide desktop field never sets the poem larger than the text around
+ * it. Between them a page is set as large as it allows — one size for the whole
+ * ghazal, since bayts of different sizes on one page would read as a mistake.
  */
-const VERSE_FLOOR = 8;
+const VERSE_FLOOR = 9;
 const VERSE_CEILING = 16;
 
 /**
- * Fit the ghazal to its page. A bayt is one unwrapped line (DESIGN § Couplets),
- * so the page's size is decided by its widest bayt: measure each couplet's
- * natural em width, take the largest size that keeps every one inside the
- * column, then shrink if the resulting block is taller than the band — a short
- * ghazal with long bayts can hit the width limit before the height one.
+ * Fit the ghazal to its page. There are two settings for a bayt — its two
+ * hemistiches stacked on separate lines (the owner's default, 2026-12-19) or
+ * paired on one line — and they are limited by different things: stacking
+ * halves a line's width, pairing halves the block's height. `fitVerse()`
+ * measures both at paint time and keeps whichever allows the larger type, so a
+ * page never shrinks just to honour a setting it cannot afford. The width pass
+ * uses a Range over each hemistich's text: a line's own box is the column, so
+ * only the text's natural advance can bound the size.
  */
 function fitVerse(field: HTMLElement): void {
   const couplets = Array.from(field.querySelectorAll<HTMLElement>('.couplet'));
-  if (couplets.length === 0) {
+  const page = field.querySelector<HTMLElement>('.page__couplets');
+  if (couplets.length === 0 || !page) {
     // The فال page has no bayts; its prose has its own size.
     field.style.removeProperty('--verse-size');
     return;
   }
 
-  // The stylesheet's own clamp, read back before the property is set: 2.85 vw
-  // is the size at which the widest corpus bayt fits at any width, so it is
-  // both the first-paint size and the size a page never drops below. Without
-  // that floor a 25-bayt page would shrink to the 8 px floor to avoid a scroll
-  // instead of scrolling, which is the worse answer for a reader.
+  // The stylesheet's clamp, read before the property is set: it is the
+  // first-paint size, and the measurement reference for every cap below.
   field.style.removeProperty('--verse-size');
-  const fallback = Number.parseFloat(getComputedStyle(couplets[0]).fontSize) || VERSE_FLOOR;
+  const fallback =
+    Number.parseFloat(getComputedStyle(couplets[0]).fontSize) || VERSE_FLOOR;
 
-  let size = VERSE_CEILING;
-  for (const couplet of couplets) {
-    const style = getComputedStyle(couplet);
-    const current = Number.parseFloat(style.fontSize);
-    const gap = Number.parseFloat(style.columnGap) || 0;
-    if (!current) continue;
-    let width = gap;
-    for (const line of couplet.querySelectorAll<HTMLElement>('.couplet__line')) {
-      // A flex item may be shrunk below its text; `scrollWidth` is the natural
-      // advance, so a measurement taken at an over-large size still tells the
-      // truth instead of reporting the column width back.
-      width += Math.max(line.scrollWidth, line.getBoundingClientRect().width);
+  // Each hemistich's natural advance, in em of the current size.
+  const emWidths = couplets.map((couplet) => {
+    const range = document.createRange();
+    const widths = [...couplet.querySelectorAll<HTMLElement>('.couplet__line')].map((line) => {
+      range.selectNodeContents(line);
+      return range.getBoundingClientRect().width / fallback;
+    });
+    range.detach();
+    return { widths, available: couplet.clientWidth };
+  });
+
+  const gapEm = () => {
+    const css = getComputedStyle(couplets[0]).columnGap;
+    return (Number.parseFloat(css) || 0) / fallback;
+  };
+
+  /** The largest size this setting allows, at the column's width and height. */
+  const cap = (layout: 'stacked' | 'paired'): number => {
+    page.setAttribute('data-layout', layout);
+    // Force the setting's own layout before its height is read.
+    void field.offsetHeight;
+    const gap = gapEm();
+    let size = VERSE_CEILING;
+    for (const { widths, available } of emWidths) {
+      const need =
+        layout === 'paired'
+          ? widths.reduce((sum, width) => sum + width, 0) + gap
+          : Math.max(...widths);
+      if (need <= 0 || available <= 0) continue;
+      // 0.5 % of slack: sub-pixel side bearings differ from the printed advance.
+      size = Math.min(size, available / (need * 1.005));
     }
-    const available = couplet.clientWidth;
-    if (width <= 0 || available <= 0) continue;
-    // 0.5 % of slack: sub-pixel side bearings differ from the printed advance.
-    size = Math.min(size, available / ((width / current) * 1.005));
-  }
+    // The couplets block has no minimum height, unlike the scroll container:
+    // its own height is the text's, so it is the honest em budget at `fallback`.
+    const style = getComputedStyle(field);
+    const padding =
+      Number.parseFloat(style.paddingBlockStart) + Number.parseFloat(style.paddingBlockEnd);
+    const emHeight = page.getBoundingClientRect().height / fallback;
+    if (emHeight > 0) size = Math.min(size, (field.clientHeight - padding) / emHeight);
+    return size;
+  };
 
-  size = Math.max(fallback, Math.min(VERSE_CEILING, size));
+  const stacked = cap('stacked');
+  const paired = cap('paired');
+  const layout = stacked >= paired ? 'stacked' : 'paired';
+  page.setAttribute('data-layout', layout);
+  let size = Math.max(VERSE_FLOOR, Math.min(VERSE_CEILING, Math.max(stacked, paired)));
   field.style.setProperty('--verse-size', `${size.toFixed(2)}px`);
 
   // Height is the second limit: leading and the 0.3 em gaps scale with the
   // type, so one proportional correction is enough — the loop is a guard, not
-  // a search. It can never take the page under the stylesheet's own size.
-  for (let pass = 0; pass < 3; pass += 1) {
+  // a search. It can never take the page under the readable floor.
+  for (let pass = 0; pass < 4; pass += 1) {
     const over = field.scrollHeight - field.clientHeight;
     if (over <= 0) break;
-    const next = Math.max(fallback, size * (field.clientHeight / field.scrollHeight) * 0.995);
+    const next = Math.max(
+      VERSE_FLOOR,
+      size * (field.clientHeight / field.scrollHeight) * 0.995,
+    );
     if (next >= size) break;
     size = next;
     field.style.setProperty('--verse-size', `${size.toFixed(2)}px`);
@@ -1010,22 +1035,14 @@ function Page({
             </div>
           </div>
           {/* The foot is the fixed colophon in the clear band above the bottom
-              sprays: attribution, then the controls. It is the reveal's only
-              focusable step. `inert` is the gate — not `visibility`, which used
-              to make the step appear fully painted at the last frame instead of
-              fading (DESIGN.md § Reveal step 6). Until the surface is `settled`
-              the foot cannot take focus or a press, so no ring can paint on an
-              ancestor that is invisible or half-faded (R15). */}
+              sprays: the controls only, no caption (owner, 2026-12-19). It is
+              the reveal's only focusable step. `inert` is the gate — not
+              `visibility`, which used to make the step appear fully painted at
+              the last frame instead of fading (DESIGN.md § Reveal step 6).
+              Until the surface is `settled` the foot cannot take focus or a
+              press, so no ring can paint on an ancestor that is invisible or
+              half-faded (R15). */}
           <footer className="page__foot" inert={reveal !== 'settled'}>
-            <p className="page__meta">
-              <a className="page__attribution" href={ghazal.attribution.url}>
-                متن از گنجور
-              </a>
-              <span className="page__source">{SOURCE_LABELS[faal.source]}</span>
-              <span className="page__edition" dir="ltr">
-                {ghazal.attribution.edition}
-              </span>
-            </p>
             <div className="page__controls">
               {view === 'ghazal' ? (
                 <button

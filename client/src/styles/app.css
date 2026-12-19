@@ -376,22 +376,17 @@
    The row is `space-between`, so the bayt stays centred as a whole and the
    outer edges of the poem are a clean margin.
 
-   Mirza sets the verse (owner decision, 2026-12-19). The size is measured per
-   page by `fitVerse()`: each ghazal is set as large as its own longest bayt
-   allows, between 8 px and the app's 16 px reading size. The clamp below is
-   only the fallback for the first frame — 2.85 vw is the largest size at which
-   the widest corpus bayt (30.4 em) fits the field at any width, so the measured
-   size can only grow from it on a page with shorter bayts. Leading is 1.6 em,
-   enough for the Nastaliq stack, and the bayts sit 0.3 em apart in a block
-   centred in the band. */
+   Mirza sets the verse (owner decision, 2026-12-19). Two hemistiches, two
+   lines (owner, 2026-12-19): the first line is set flush right, the second
+   flush left, both nowrap. Splitting the bayt in two halves the width a line
+   needs, so the page's size is decided by the column's height, not by the
+   longest bayt, and `fitVerse()` measures each page between the clamp below —
+   the first-frame size and the floor, 9 px at 320 — and the app's 16 px
+   reading size. Leading is 1.6 em, enough for the Nastaliq stack, and the
+   bayts sit 0.3 em apart in a block centred in the band. */
 .couplet {
-  display: flex;
-  justify-content: space-between;
-  /* The caesura of paper stays visible even when a bayt runs to the column's
-     full width: a proportional gap alone collapses to 4–5 px at phone sizes. */
-  column-gap: clamp(8px, 0.9em, 22px);
   font-family: 'Mirza', 'Vazirmatn', serif;
-  font-size: var(--verse-size, clamp(0.5rem, 2.85vw, 1rem));
+  font-size: var(--verse-size, clamp(9px, 2.4vw, 1rem));
   font-weight: 400;
   line-height: 1.6;
 }
@@ -408,6 +403,15 @@
 
 .couplet__line + .couplet__line {
   text-align: left;
+}
+
+/* The paired setting: both hemistiches on one line, first flush right, second
+   flush left. `fitVerse()` keeps this for the pages where it allows the larger
+   type (a ghazal with many bayts, where stacking halves the type's height). */
+.page__couplets[data-layout='paired'] .couplet {
+  display: flex;
+  justify-content: space-between;
+  column-gap: clamp(8px, 0.9em, 22px);
 }
 
 /* فال, on its own page: the ghazal is hidden so the interpretation gets the
@@ -433,9 +437,10 @@
 
 /* Foot: the fixed colophon in the measured clear band above the bottom sprays
    (x 14–86 %, y 79.5–88 %, top 80 %), not in the field's flow. It is the page's only
-   focusable region besides the field. On the ghazal page it carries the way to
-   the interpretation; the redraw and share controls live on the فال page, so
-   the poem's page stays quiet. Text and a 1.5 px rule, never a filled chip. */
+   focusable region besides the field. On the ghazal page it carries one thing,
+   the way to the interpretation — no caption (owner, 2026-12-19); the redraw and
+   share controls live on the فال page. Text and a 1.5 px rule, never a filled
+   chip. */
 .page__foot {
   position: absolute;
   top: 80%;
@@ -447,35 +452,11 @@
   line-height: 1.4;
 }
 
-.page__meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.2em 0.8em;
-  margin: 0;
-}
-
-.page__attribution {
-  color: var(--gold-paper);
-  text-decoration: none;
-  border-block-end: 1px solid var(--rule-paper);
-}
-
-.page__attribution:focus-visible {
-  outline: 2px solid var(--gold-paper);
-  outline-offset: 2px;
-}
-
-.page__edition {
-  font-variant-numeric: tabular-nums;
-}
-
 .page__controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.2em 1em;
-  margin-block-start: 0.35em;
 }
 
 .page__control {
