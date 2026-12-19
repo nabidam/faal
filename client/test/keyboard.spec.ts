@@ -114,7 +114,12 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await expect(page.locator('.page__hint')).toHaveCount(0);
 
   // 5. Tab leaves the field — the poem is not a keyboard prison — and walks the
-  //    foot's own controls in reading order.
+  //    foot's own controls in reading order. The foot is only on the Tab path
+  //    once the reveal has painted it (R15: it is `visibility: hidden` while it
+  //    is unseen, so the ring can never paint on an invisible ancestor).
+  await expect(page.locator('.page__foot')).toHaveCSS('visibility', 'visible', {
+    timeout: 10_000,
+  });
   await page.keyboard.press('Tab');
   expect(await focused(page), 'Tab leaves the field').toBe('page__attribution');
 

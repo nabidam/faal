@@ -554,6 +554,28 @@
   }
 }
 
+/* The foot is the only reveal step that carries focusable content. It stays
+   `visibility: hidden` (out of the tab order) for every frame before it is
+   fully painted, then flips to visible on the last frame of its fade — the
+   same 300 ms, the same delay, and not a pixel of geometry moved. Because
+   `visibility` is discrete, `hidden → visible` counts as visible for every
+   frame after the keyframe boundary, which is why the boundary sits at 99.9%
+   rather than part-way through the fade. */
+@keyframes reveal-foot {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  99.9% {
+    opacity: 1;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
 /* Steps 1–2 — the identifier. The two selectors carry identical declarations
    so advancing the state from `preparing` to `revealing` does not restart the
    animation (a changed animation-name would).
@@ -584,6 +606,17 @@
 .reading[data-reveal='preparing'] .page__faal,
 .reading[data-reveal='preparing'] .page__foot {
   opacity: 0;
+}
+
+/* The foot carries the attribution link and the two controls, so hiding it by
+   opacity alone would leave an invisible link and two invisible buttons on the
+   Tab path — and the focus ring would paint on an invisible ancestor (R15).
+   `visibility` removes the whole foot from the tab order until its own reveal
+   animation actually makes it visible, and, unlike `display: none`, it keeps
+   every box in place: the reveal's geometry and CLS are unchanged. */
+.reading[data-reveal='preparing'] .page__foot,
+.reading[data-reveal='revealing'] .page__foot {
+  visibility: hidden;
 }
 
 /* Steps 3–4 — the couplets. The delay grows by 140 ms per couplet and stops at
@@ -676,7 +709,7 @@
 }
 
 .reading[data-reveal='revealing'] .page__foot {
-  animation: reveal-fade 300ms ease-out both;
+  animation: reveal-foot 300ms ease-out both;
   animation-delay: calc(var(--after-poem) + 480ms);
 }
 
@@ -693,6 +726,7 @@
   .reading[data-reveal] .page__foot {
     animation: none;
     opacity: 1;
+    visibility: visible;
     transform: none;
   }
 }
@@ -1002,6 +1036,16 @@
   min-height: 1.7em;
   color: var(--ink-soft);
   font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+/* A manifest that did not validate: one quiet line under the chooser, so the
+   dropped template is visible rather than silently missing. */
+.sheet__rejected {
+  margin: 0.6rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 300;
   line-height: 1.7;
 }
 

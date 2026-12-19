@@ -237,9 +237,14 @@ state('screen C error', async (page, check) => {
 
 // --- Screen D -------------------------------------------------------------
 
-/** Screen D's `fonts`: the platform's own promise is what the save waits for. */
+/** Screen D's `fonts`: the platform's own promise is what the save waits for.
+ *  The promise is held after the page has revealed (the page's own gate needs
+ *  the real one) and before the sheet opens. */
 state('sheet fonts', async (page, check) => {
-  await page.addInitScript(() => {
+  await openDoorway(page);
+  await enterReading(page);
+  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
+  await page.evaluate(() => {
     const gate = { release: () => {} };
     const pending = new Promise((resolve) => {
       gate.release = () => resolve();
@@ -247,8 +252,6 @@ state('sheet fonts', async (page, check) => {
     Object.defineProperty(document.fonts, 'ready', { configurable: true, get: () => pending });
     window.__a11yFonts = gate;
   });
-  await openDoorway(page);
-  await enterReading(page);
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet[data-state="fonts"]');
   await check();
@@ -257,6 +260,7 @@ state('sheet fonts', async (page, check) => {
 state('sheet ready', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
+  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
   await check();
@@ -265,6 +269,7 @@ state('sheet ready', async (page, check) => {
 state('sheet rendering', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
+  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 
@@ -285,6 +290,7 @@ state('sheet rendering', async (page, check) => {
 state('sheet done', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
+  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
   await page.getByRole('button', { name: SAVE }).click();
@@ -295,6 +301,7 @@ state('sheet done', async (page, check) => {
 state('sheet failed', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
+  await page.waitForSelector('.page__foot', { state: 'visible', timeout: 30_000 });
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 
