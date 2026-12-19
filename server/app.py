@@ -1,4 +1,14 @@
-"""The فال حافظ service: one plain ASGI callable, uvicorn only, no framework."""
+"""The فال حافظ service: one plain ASGI callable, uvicorn only, no framework.
+
+Two routes, both `GET`, both `application/json` + `Cache-Control: no-store`:
+
+    /api/v1/draw    the frozen draw payload (001-client PLAN §4), `exclude` honoured
+    /api/v1/health  the operator's boot line, `{status, schema, corpus, published}`
+
+Everything else is a contract-shaped JSON 404. The service never logs a request,
+never reads the client address, sets no cookie, writes no file and keeps no draw
+history (R12); the draw is one `random.choice` over the corpus already in memory.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +17,9 @@ import json
 import os
 from pathlib import Path
 from typing import Any, Mapping
+from urllib.parse import parse_qs
+
+from server.corpus import Corpus
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_CORPUS = HERE / "corpus.json"
@@ -18,6 +31,9 @@ DEFAULT_INFLIGHT = 8
 DEFAULT_QUEUE_MS = 250
 
 JSON_TYPE = "application/json; charset=utf-8"
+
+DRAW_PATH = "/api/v1/draw"
+HEALTH_PATH = "/api/v1/health"
 
 
 def _int_env(environ: Mapping[str, str], name: str, default: int, minimum: int) -> int:
@@ -52,10 +68,10 @@ class Settings:
         )
 
 
-# Read once at import: a malformed env value stops the process before uvicorn
-# accepts a connection. The corpus itself is loaded (and validated) by
-# server.corpus, the next unit's work.
+# Read once at import: a malformed env value or a corpus the loader refuses stops
+# the process before uvicorn accepts a connection. Nothing is read per request.
 settings = Settings.from_env()
+CORPUS = Corpus.load(settings.corpus)
 
 
 def error_body(code: str, message: str) -> bytes:
@@ -63,6 +79,10 @@ def error_body(code: str, message: str) -> bytes:
     return json.dumps(
         {"error": {"code": code, "message": message}}, ensure_ascii=False
     ).encode("utf-8")
+
+
+def _json_body(payload: Any) -> bytes:
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 def _headers(body: bytes) -> list[tuple[bytes, bytes]]:
@@ -73,14 +93,47 @@ def _headers(body: bytes) -> list[tuple[bytes, bytes]]:
     ]
 
 
-async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
-    """The ASGI callable.
+def excluded_number(query_string: bytes) -> int | None:
+    """`exclude` as a positive integer, or `None` when malformed/absent.
 
-    U0 is the scaffold: the callable boots, accepts uvicorn's lifespan, and
-    answers every path as a contract-shaped 404 — the draw and health routes
-    are the next unit's work. Nothing is logged, no client address is read, no
-    cookie is set, no file is written.
+    A malformed value is ignored, not an error (R2): the draw simply answers as
+    if the reader had asked for nothing.
     """
+    if not query_string:
+        return None
+    values = parse_qs(query_string.decode("latin-1"), keep_blank_values=True).get("exclude")
+    if not values:
+        return None
+    raw = values[0]
+    if not raw.isdigit():
+        return None
+    number = int(raw)
+    return number if number > 0 else None
+
+
+def route(path: str, query_string: bytes) -> tuple[int, bytes]:
+    """The whole routing table: a status and a JSON body."""
+    if path == DRAW_PATH:
+        draw = CORPUS.draw(excluded_number(query_string))
+        if draw is None:
+            return 404, error_body("no_ghazal", "the pool holds no ghazal besides the excluded one")
+        return 200, _json_body(draw)
+
+    if path == HEALTH_PATH:
+        return 200, _json_body(
+            {
+                "status": "ok",
+                "schema": CORPUS.schema,
+                "corpus": CORPUS.corpus,
+                "published": CORPUS.published,
+            }
+        )
+
+    return 404, error_body("unavailable", "no route is open here")
+
+
+async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
+    """The ASGI callable. GET/HEAD only; nothing is logged or remembered."""
     if scope["type"] == "lifespan":
         while True:
             message = await receive()
@@ -95,12 +148,30 @@ async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
     if scope["type"] != "http":
         raise ValueError(f"unsupported scope type: {scope['type']!r}")
 
-    body = error_body("unavailable", "no route is open yet; the draw endpoint lands in U1")
+    method = scope.get("method")
+    if method not in ("GET", "HEAD"):
+        status, body = 405, error_body("unavailable", "only GET is open here")
+    else:
+        status, body = route(scope["path"], scope.get("query_string") or b"")
     await send(
         {
             "type": "http.response.start",
-            "status": 404,
+            "status": status,
             "headers": _headers(body),
         }
     )
+    if scope.get("method") == "HEAD":
+        await send({"type": "http.response.body", "body": b""})
+        return
     await send({"type": "http.response.body", "body": body})
+
+
+__all__ = [
+    "CORPUS",
+    "DEFAULT_CORPUS",
+    "Corpus",
+    "Settings",
+    "app",
+    "error_body",
+    "excluded_number",
+]

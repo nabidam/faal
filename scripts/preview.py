@@ -14,6 +14,12 @@ The point is to reproduce, locally and with no nginx, the two things that make
    `deploy/nginx/faal.navidam.ir.conf`, so inline `<style>` and markup `style`
    attributes fail here exactly as they fail in production.
 
+3. **The API door.** `/api/v1/*` is proxied to the draw service (the systemd
+   unit's `127.0.0.1:8091`, or `FAAL_API_ORIGIN` for `make verify-server`), with
+   `Cache-Control: no-store`, the same security headers and the contract's JSON
+   `503 {"error":{"code":"unavailable"}}` when nothing is listening. Nothing
+   outside `/api/v1/` is proxied.
+
 Deviation, on purpose: `upgrade-insecure-requests` is left out. Production is
 HTTPS; this server is plain HTTP on localhost, where that directive would
 rewrite every relative subresource to https and break the page. Everything else
@@ -28,8 +34,12 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import json
 import mimetypes
+import os
 import sys
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -37,6 +47,15 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = ROOT / "client" / "dist"
 APP_PREFIX = "/app"
+
+# The draw service, proxied exactly as nginx proxies it in production: same
+# origin, `/api/v1/*` only, `Cache-Control: no-store`, and the contract's
+# `503 {"error":{"code":"unavailable"}}` JSON when nothing is listening.
+# `FAAL_API_ORIGIN` lets `make verify-server` point the preview at the
+# ephemeral uvicorn it started; the default is the systemd unit's port.
+API_PREFIX = "/api/v1"
+DEFAULT_API_ORIGIN = "http://127.0.0.1:8091"
+API_TIMEOUT = 5.0
 
 CSP = (
     "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; "
@@ -87,6 +106,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
     sys_version = ""
 
     compress = False
+    api_origin = DEFAULT_API_ORIGIN
 
     def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
         self.respond(send_body=True)
@@ -100,6 +120,10 @@ class PreviewHandler(BaseHTTPRequestHandler):
         split = urlsplit(self.path)
         path = unquote(split.path)
         query = f"?{split.query}" if split.query else ""
+
+        if path == API_PREFIX or path.startswith(f"{API_PREFIX}/"):
+            self.proxy(split, send_body)
+            return
 
         if path == APP_PREFIX:
             self.redirect(f"{APP_PREFIX}/{query}")
@@ -130,6 +154,52 @@ class PreviewHandler(BaseHTTPRequestHandler):
             headers["Vary"] = "Accept-Encoding"
 
         self.write(200, headers, body, send_body)
+
+    def proxy(self, split, send_body: bool) -> None:
+        """Forward one `/api/v1/*` request to the service (R10).
+
+        Path and query go through untouched, the service's status and content
+        type come back, and `Cache-Control: no-store` is set here whatever the
+        upstream said. A dead or unreachable service is the contract's 503 JSON,
+        never HTML and never a stack trace.
+        """
+        target = f"{self.api_origin}{split.path}"
+        if split.query:
+            target = f"{target}?{split.query}"
+
+        try:
+            request = urllib.request.Request(
+                target, method="GET", headers={"Accept": "application/json"}
+            )
+            with urllib.request.urlopen(request, timeout=API_TIMEOUT) as upstream:
+                status = upstream.status
+                body = upstream.read()
+                ctype = upstream.headers.get("Content-Type") or "application/json; charset=utf-8"
+                retry_after = upstream.headers.get("Retry-After")
+        except urllib.error.HTTPError as exc:
+            # A 404/429/503 the service produced is the service's body, intact.
+            status = exc.code
+            body = exc.read()
+            ctype = exc.headers.get("Content-Type") or "application/json; charset=utf-8"
+            retry_after = exc.headers.get("Retry-After")
+        except (urllib.error.URLError, TimeoutError, OSError):
+            status = 503
+            body = json.dumps(
+                {
+                    "error": {
+                        "code": "unavailable",
+                        "message": "the draw service is not listening",
+                    }
+                },
+                ensure_ascii=False,
+            ).encode("utf-8")
+            ctype = "application/json; charset=utf-8"
+            retry_after = None
+
+        headers = {"Content-Type": ctype, "Cache-Control": "no-store"}
+        if retry_after:
+            headers["Retry-After"] = retry_after
+        self.write(status, headers, body, send_body)
 
     def resolve(self, base: Path, rel: str) -> Path | None:
         """Join `rel` under `base`, refusing anything that escapes it."""
@@ -211,9 +281,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"preview: {APP_DIR.relative_to(ROOT)}/index.html is missing; run `make app-build`", file=sys.stderr)
 
     PreviewHandler.compress = args.compress
+    PreviewHandler.api_origin = (
+        os.environ.get("FAAL_API_ORIGIN") or DEFAULT_API_ORIGIN
+    ).rstrip("/")
     server = ThreadingHTTPServer((args.host, args.port), PreviewHandler)
     gzip_note = "gzip on" if args.compress else "gzip off"
     print(f"preview: http://{args.host}:{args.port}/  and  /app/  ({gzip_note}, production CSP)", flush=True)
+    print(f"preview: /api/v1/* -> {PreviewHandler.api_origin} (no-store, JSON 503 when down)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

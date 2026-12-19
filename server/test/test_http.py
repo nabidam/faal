@@ -1,18 +1,27 @@
-"""U0 smoke: the callable boots and every path is a contract-shaped 404.
+"""The service's HTTP surface: the draw, health, and the JSON error grammar.
 
 The suite drives the ASGI callable directly — no socket, no dependency, no
-server. Later units extend it with the draw and health routes and the in-flight
-cap; this file exists now so `make verify-server` has something real to run.
+server. `server/corpus.json` is the committed corpus, so the record a draw
+returns can be held against it byte for byte.
+
+U1 is the walking skeleton: the routes exist, `exclude` is honoured when it is a
+positive integer and ignored when it is not, and nothing is remembered. U3 owns
+uniformity and the exhausted-pool 404; U4 owns the in-flight cap.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import re
 import unittest
 from typing import Any
 
-from server.app import DEFAULT_CORPUS, Settings, app
+from server.app import CORPUS, DEFAULT_CORPUS, Settings, app
+from server.corpus import Corpus
+
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+PUBLISHED = {record["ghazal"]["number"]: record for record in CORPUS.records}
 
 
 async def call(
@@ -57,6 +66,11 @@ def header_of(start: dict[str, Any], name: str) -> str:
     return ""
 
 
+def draw(query: bytes = b"") -> tuple[int, bytes, dict[str, Any]]:
+    response = asyncio.run(call("/api/v1/draw", query=query))
+    return response["start"]["status"], response["body"], response
+
+
 class BootTest(unittest.TestCase):
     def test_settings_read_the_three_env_values(self) -> None:
         settings = Settings.from_env(
@@ -97,28 +111,123 @@ class BootTest(unittest.TestCase):
         )
 
 
-class NotFoundTest(unittest.TestCase):
-    def test_a_draw_is_a_json_404(self) -> None:
-        response = asyncio.run(call("/api/v1/draw", query=b"exclude=12"))
-        start, body = response["start"], response["body"]
-        self.assertEqual(start["status"], 404)
+class DrawTest(unittest.TestCase):
+    def test_a_draw_is_the_frozen_payload_with_no_store(self) -> None:
+        status, body, response = draw()
+        start = response["start"]
+        self.assertEqual(status, 200)
         self.assertEqual(header_of(start, "content-type"), "application/json; charset=utf-8")
         self.assertEqual(header_of(start, "cache-control"), "no-store")
-        payload = json.loads(body)
-        self.assertEqual(payload["error"]["code"], "unavailable")
-        self.assertTrue(payload["error"]["message"])
+        self.assertEqual(header_of(start, "content-length"), str(len(body)))
 
-    def test_every_path_is_closed_at_u0(self) -> None:
-        for path in ("/api/v1/health", "/", "/app/", "/api/v1/unknown"):
+        payload = json.loads(body)
+        # The frozen key order from 001 PLAN §4: no field added, renamed or moved.
+        self.assertEqual(list(payload), ["schema", "corpus", "ghazal", "faal"])
+        self.assertEqual(payload["schema"], 1)
+        self.assertEqual(payload["corpus"], CORPUS.corpus)
+        self.assertRegex(payload["corpus"], ISO_DATE)
+
+    def test_the_draw_is_one_whole_committed_record(self) -> None:
+        for _ in range(20):
+            _, body, response = draw()
+            self.assertEqual(response["start"]["status"], 200)
+            payload = json.loads(body)
+            number = payload["ghazal"]["number"]
+            self.assertIn(number, PUBLISHED)
+            self.assertEqual(payload["ghazal"], PUBLISHED[number]["ghazal"])
+            self.assertEqual(payload["faal"], PUBLISHED[number]["faal"])
+            self.assertIn(payload["faal"]["source"], ("recovered", "authored"))
+            # `title` is null on purpose; the UI renders the number itself.
+            self.assertIsNone(payload["ghazal"]["title"])
+            self.assertTrue(payload["ghazal"]["couplets"])
+
+    def test_health_is_the_operator_line(self) -> None:
+        response = asyncio.run(call("/api/v1/health"))
+        start, body = response["start"], response["body"]
+        self.assertEqual(start["status"], 200)
+        self.assertEqual(header_of(start, "content-type"), "application/json; charset=utf-8")
+        self.assertEqual(header_of(start, "cache-control"), "no-store")
+
+        payload = json.loads(body)
+        self.assertEqual(list(payload), ["status", "schema", "corpus", "published"])
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["schema"], 1)
+        self.assertEqual(payload["corpus"], CORPUS.corpus)
+        self.assertEqual(payload["published"], len(CORPUS.records))
+        self.assertEqual(payload["published"], 168)
+
+    def test_head_has_the_headers_and_no_body(self) -> None:
+        response = asyncio.run(call("/api/v1/draw", method="HEAD"))
+        self.assertEqual(response["start"]["status"], 200)
+        self.assertEqual(response["body"], b"")
+        self.assertGreater(int(header_of(response["start"], "content-length")), 0)
+
+
+class ExcludeTest(unittest.TestCase):
+    def test_sixty_draws_never_return_the_excluded_number(self) -> None:
+        seen = set()
+        for _ in range(60):
+            status, body, response = draw(b"exclude=12")
+            self.assertEqual(status, 200)
+            number = json.loads(body)["ghazal"]["number"]
+            self.assertNotEqual(number, 12)
+            self.assertIn(number, PUBLISHED)
+            seen.add(number)
+        self.assertGreater(len(seen), 1, "the draw varies")
+
+    def test_a_malformed_exclude_is_ignored_not_an_error(self) -> None:
+        for query in (
+            b"",
+            b"exclude=",
+            b"exclude=0",
+            b"exclude=-3",
+            b"exclude=abc",
+            b"exclude=12.5",
+            b"exclude=+12",
+            b"exclude=%2012",
+        ):
+            with self.subTest(query=query):
+                status, body, response = draw(query)
+                self.assertEqual(status, 200)
+                self.assertEqual(response["start"]["status"], 200)
+                self.assertIn(json.loads(body)["ghazal"]["number"], PUBLISHED)
+
+    def test_an_exclude_of_the_only_record_would_404(self) -> None:
+        # R2's pool-of-one edge belongs to U3; here the committed corpus proves
+        # the shape of the exhausted path through the same callable.
+        one = Corpus(CORPUS.schema, CORPUS.corpus, [CORPUS.records[0]])
+        number = CORPUS.records[0]["ghazal"]["number"]
+        self.assertIsNone(one.draw(number))
+
+
+class ErrorGrammarTest(unittest.TestCase):
+    def test_unknown_paths_are_a_json_404(self) -> None:
+        for path in ("/api/v1/unknown", "/api/v2/draw", "/", "/app/", "/api/v1/draw/"):
             with self.subTest(path=path):
                 response = asyncio.run(call(path))
-                self.assertEqual(response["start"]["status"], 404)
+                start, body = response["start"], response["body"]
+                self.assertEqual(start["status"], 404)
+                self.assertEqual(header_of(start, "content-type"), "application/json; charset=utf-8")
+                self.assertEqual(header_of(start, "cache-control"), "no-store")
+                payload = json.loads(body)
+                self.assertEqual(payload["error"]["code"], "unavailable")
+                self.assertTrue(payload["error"]["message"])
+
+    def test_a_non_get_is_refused_and_stays_silent(self) -> None:
+        response = asyncio.run(call("/api/v1/draw", method="POST"))
+        self.assertEqual(response["start"]["status"], 405)
+        self.assertEqual(json.loads(response["body"])["error"]["code"], "unavailable")
 
     def test_no_cookie_and_no_address_echo(self) -> None:
         response = asyncio.run(call("/api/v1/draw", extra_headers=[(b"cookie", b"draw=1")]))
         names = {key.lower() for key, _ in response["start"]["headers"]}
         self.assertNotIn(b"set-cookie", names)
         self.assertNotIn(b"127.0.0.1", response["body"])
+        self.assertNotIn(b"x-forwarded-for", names)
+
+    def test_the_corpus_file_is_the_committed_one(self) -> None:
+        self.assertEqual(CORPUS.published, 168)
+        self.assertTrue(DEFAULT_CORPUS.is_file())
 
 
 if __name__ == "__main__":

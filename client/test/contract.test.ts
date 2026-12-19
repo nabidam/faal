@@ -325,6 +325,56 @@ const httpAdapter: ContractAdapter = {
 
 runContract(httpAdapter);
 
+// --- the real service, when make verify-server hands over its origin -------
+
+// `FAAL_API_ORIGIN` is exported by `make verify-server` only: it starts the
+// production callable (`uv run uvicorn server.app:app`) on an ephemeral port
+// with the committed corpus and runs `npm run test:contract:service`. The full
+// `runContract` needs fault control the real service does not expose, so this
+// third run holds the obligations a healthy server must meet: the plan's shape,
+// schema + reviewed date on every draw, `exclude` never returned, and the wire
+// headers. Without the env the run is absent, exactly as before U1.
+
+const serviceOrigin = process.env.FAAL_API_ORIGIN;
+
+if (serviceOrigin) {
+  const service = createHttpCorpus({ origin: serviceOrigin });
+
+  describe('contract: the real service', () => {
+    it('answers the plan’s shape, with paired couplets and an ISO reviewed date', async () => {
+      expectShape(await service.draw());
+    });
+
+    it('carries schema 1 and a reviewed date on every draw', async () => {
+      for (let index = 0; index < 20; index += 1) {
+        const draw = await service.draw();
+        expect(draw.schema).toBe(1);
+        expect(draw.faal.reviewed).toMatch(ISO_DATE);
+      }
+    });
+
+    it(`never returns the excluded number over ${DRAWS} draws`, async () => {
+      const numbers = new Set<number>();
+      for (let index = 0; index < DRAWS; index += 1) {
+        const draw = await service.draw({ exclude: EXCLUDED });
+        expect(draw.ghazal.number, `draw ${index + 1} honoured exclude`).not.toBe(EXCLUDED);
+        numbers.add(draw.ghazal.number);
+      }
+      expect(numbers.size, 'the draw varies').toBeGreaterThan(1);
+    });
+
+    it('answers 200 application/json with no-store', async () => {
+      const response = await fetch(`${serviceOrigin}/api/v1/draw?exclude=${EXCLUDED}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('Content-Type') ?? '').toContain('application/json');
+      expect(response.headers.get('Cache-Control') ?? '').toContain('no-store');
+      const body = (await response.json()) as DrawResponse;
+      expectShape(body);
+      expect(body.ghazal.number).not.toBe(EXCLUDED);
+    });
+  });
+}
+
 beforeAll(async () => {
   api = await startMockApi({ state: mockState() });
   httpOptions.origin = api.origin;

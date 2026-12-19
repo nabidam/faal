@@ -212,29 +212,13 @@ server-corpus:
 server-corpus-check:
 	python3 scripts/server_corpus.py --check
 
-# The service's verification contract, honest about what exists: the corpus is
-# checked, the venv is frozen, and the server unittest suite runs. The two
-# suites that need a served draw (the client's contract run against the real
-# service, and the api e2e) are reported as skips until their files or npm
-# scripts land — never as a pass.
+# The service's verification contract: the corpus is current, the venv is
+# frozen, the unittest suite runs, then a real uvicorn on an ephemeral port with
+# the committed corpus backs the client's contract suite and the api e2e
+# (`scripts/verify_server.py` exports FAAL_API_ORIGIN for both). Nothing skips:
+# U1 landed the served draw and both suites.
 verify-server:
 	python3 scripts/server_corpus.py --check
 	uv sync --frozen
-	@if ls server/test/test_*.py >/dev/null 2>&1; then \
-		echo "run:  server unittest"; \
-		uv run python -m unittest discover -s server/test -t .; \
-	else \
-		echo "skip: server unittest (server/test/test_*.py not written yet)"; \
-	fi
-	@if test -f $(APP)/test/api.spec.ts; then \
-		echo "run:  api e2e"; \
-		(cd $(APP) && npx playwright test test/api.spec.ts); \
-	else \
-		echo "skip: api e2e ($(APP)/test/api.spec.ts not written yet)"; \
-	fi
-	@if (cd $(APP) && node -e "process.exit((require('./package.json').scripts || {})['test:contract:service'] ? 0 : 1)"); then \
-		echo "run:  contract against the service"; \
-		(cd $(APP) && npm run test:contract:service); \
-	else \
-		echo "skip: contract against the service (no test:contract:service script yet)"; \
-	fi
+	uv run python -m unittest discover -s server/test -t .
+	python3 scripts/verify_server.py

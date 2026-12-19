@@ -12,6 +12,7 @@
     "a11y": "node scripts/a11y.mjs",
     "test:unit": "vitest run --exclude test/contract.test.ts",
     "test:contract": "vitest run test/contract.test.ts",
+    "test:contract:service": "vitest run test/contract.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

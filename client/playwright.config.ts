@@ -9,11 +9,18 @@
 // `channel: 'chrome'` rather than the bundled Chromium: the app plays H.264,
 // and the installed stable Chrome guarantees the codecs and the pinned
 // browser revision the same way without a second download.
+//
+// `FAAL_API_ORIGIN` changes two things, and only for `make verify-server`
+// (002-server U1): the app is built with `PUBLIC_CORPUS=http` so its draws leave
+// the browser, and a preview already listening on the port is not reused — the
+// suite must run against the build and the service it was told to use.
 
 import { defineConfig, devices } from 'playwright/test';
 
 const PORT = 4321;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
+const SERVICE = process.env.FAAL_API_ORIGIN;
+const BUILD = SERVICE ? 'PUBLIC_CORPUS=http npm run build' : 'npm run build';
 
 export default defineConfig({
   testDir: './test',
@@ -38,9 +45,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && python3 ../scripts/preview.py --compress --port ${PORT}`,
+    command: `${BUILD} && python3 ../scripts/preview.py --compress --port ${PORT}`,
     url: `${ORIGIN}/app/`,
-    reuseExistingServer: true,
+    reuseExistingServer: !SERVICE,
     timeout: 180_000,
   },
 });
