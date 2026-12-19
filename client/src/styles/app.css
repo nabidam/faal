@@ -376,19 +376,22 @@
    The row is `space-between`, so the bayt stays centred as a whole and the
    outer edges of the poem are a clean margin.
 
-   Mirza sets the verse (owner decision, 2026-12-19) and decides the size: the
-   widest corpus bayt is 30.4 em including its caesura, where Vazirmatn needs
-   36.5, so 2.85 vw — 9.1 px at 320, 11.1 at 390, the 16 px cap from 562 px up
-   — keeps the longest bayt on one line inside the field at every width (282 of
-   286 px at 320). Leading is 1.6 em, enough for the Nastaliq stack without the
-   airy crawl the first pass had, and the bayts sit 0.3 em apart in a block
-   centred in the band, not stretched down it. */
+   Mirza sets the verse (owner decision, 2026-12-19). The size is measured per
+   page by `fitVerse()`: each ghazal is set as large as its own longest bayt
+   allows, between 8 px and the app's 16 px reading size. The clamp below is
+   only the fallback for the first frame — 2.85 vw is the largest size at which
+   the widest corpus bayt (30.4 em) fits the field at any width, so the measured
+   size can only grow from it on a page with shorter bayts. Leading is 1.6 em,
+   enough for the Nastaliq stack, and the bayts sit 0.3 em apart in a block
+   centred in the band. */
 .couplet {
   display: flex;
   justify-content: space-between;
-  column-gap: 0.4em;
+  /* The caesura of paper stays visible even when a bayt runs to the column's
+     full width: a proportional gap alone collapses to 4–5 px at phone sizes. */
+  column-gap: clamp(8px, 0.9em, 22px);
   font-family: 'Mirza', 'Vazirmatn', serif;
-  font-size: clamp(0.5rem, 2.85vw, 1rem);
+  font-size: var(--verse-size, clamp(0.5rem, 2.85vw, 1rem));
   font-weight: 400;
   line-height: 1.6;
 }

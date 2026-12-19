@@ -57,8 +57,8 @@ owner holds the licence for every face shipped (`LICENSES.md`).
 
 | Role | Family / weight | Size | Notes |
 | --- | --- | --- | --- |
-| Couplet | Mirza 400 | clamp(0.5rem, 2.85vw, 1rem) | line-height 1.6, both hemistiches on one line, never wrapped |
-| Couplet gap | — | 0.3em | bayts sit close; the block is centred in the band, not stretched down it |
+| Couplet | Mirza 400 | fitted per page, clamp floor–16 px | `clamp(0.5rem, 2.85vw, 1rem)` is the first-paint/floor size; `fitVerse()` sets the largest size the page's own widest bayt allows, up to 16 px; line-height 1.6, both hemistiches on one line, never wrapped |
+| Couplet gap | — | 0.3em between bayts, `clamp(8px, 0.9em, 22px)` caesura | bayts sit close; the block is centred in the band, not stretched down it |
 | Title | Vazirmatn 300 | 0.85rem | `--ink-soft`, at most one line, `text-wrap: balance` |
 | فال body | Vazirmatn 300 | clamp(0.72rem, 3.9vw, 1.1rem) | line-height 1.9, centred in its own page's field |
 | Running head | Vazirmatn 300 | 0.78rem | letterspacing 0.04em, `--ink-soft` |
@@ -99,20 +99,29 @@ geometry, they scale with the image, and they cannot drift at another viewport.
 | page width | page height | body field | note |
 | --- | --- | --- | --- |
 | 240 | 427 | 218 × 176 | under the 240 px narrow threshold; portrait asked for |
-| 320 | 569 | 291 × 302 | phone: every bayt on one line, every ghazal fits, 9.1 px poem type |
+| 320 | 569 | 291 × 302 | phone: every bayt on one line, every ghazal fits, 9.1–14.3 px poem type |
 | 360 | 640 | 328 × 339 | |
-| 390 | 693 | 355 × 368 | phone: every ghazal fits, 11.1 px poem type |
+| 390 | 693 | 355 × 368 | phone: every ghazal fits, 11.1–16 px poem type |
 | 640 (desktop cap) | 1138 | 582 × 603 | document also scrolls 238 px |
 
 At 390 px the column is 355 px, and the bayt is set the way a divan sets it: the first
 hemistich flush right, the second flush left, both `nowrap` on one line, so the two halves meet
 nearer the caesura when a bayt runs long instead of splitting into a ragged second line (the
-Ganjoor setting the owner asked for). Mirza decides the size: the widest corpus bayt is 30.4 em
-including its caesura, so the type is 2.85vw — 9.1 px at 320, 11.1 px at 390, the 16 px cap from
-562 up — and the longest bayt still fits the field at every width. Every one of the 30 corpus
-ghazals (6–11 bayts) fits on one page at 320, 360, 390, 640, 768 and 1440: no scroll, no hint.
-The bayts sit 0.3em apart in a block centred in the band, so a six-bayt ghazal does not have to
-open out into the airy crawl of the first pass.
+Ganjoor setting the owner asked for).
+
+**The size is fitted per page, not per stylesheet.** `fitVerse()` measures each couplet's
+natural width at paint time and sets `--verse-size` on the field (CSSOM, never an inline style
+attribute), so every ghazal is set as large as its own widest bayt allows: 9.1–14.3 px at 320,
+11.1–16 px at 390, a median of 10.4 px and 12.6 px across the corpus. `clamp(0.5rem, 2.85vw,
+1rem)` is only the first-paint size and the page's floor — 2.85 vw is where the widest corpus
+bayt (30.4 em) fits at any width — and `1rem` is the ceiling, so a wide desktop field never sets
+the poem larger than the text around it. A height pass only ever corrects that growth, never goes
+under the stylesheet's size, so the 25-couplet stress record scrolls at the size it deserves
+instead of shrinking below the stylesheet's size to avoid one.
+
+Every one of the 30 corpus ghazals (6–11 bayts) fits on one page at 320, 360, 390, 640, 768 and
+1440: no scroll, no hint. The bayts sit 0.3em apart in a block centred in the band, so a six-bayt
+ghazal does not have to open out into the airy crawl of the first pass.
 
 **The scroll case is the stress record only.** A 25-couplet ghazal (twice the corpus maximum)
 cannot fit without going below the type floor the owner accepted for fit; the field scrolls, the

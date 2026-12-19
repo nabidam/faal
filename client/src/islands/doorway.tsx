@@ -141,6 +141,78 @@ const SOURCE_LABELS: Record<DrawResponse['faal']['source'], string> = {
 const DEFAULT_RETRY_MS = 1_500;
 
 /**
+ * The poem's own type limits (DESIGN.md § Typography). `--verse-size` is set on
+ * the field, never in an inline `style` attribute: CSSOM is what the production
+ * CSP allows.
+ *
+ * `VERSE_FLOOR` is the owner's fit-wins floor (2026-12-19); `VERSE_CEILING` is
+ * the app's reading size, so a wide desktop field never sets the poem larger
+ * than the text around it. Between them each page is set as large as its own
+ * longest bayt allows — one size for the whole ghazal, since bayts of different
+ * sizes on one page would read as a mistake.
+ */
+const VERSE_FLOOR = 8;
+const VERSE_CEILING = 16;
+
+/**
+ * Fit the ghazal to its page. A bayt is one unwrapped line (DESIGN § Couplets),
+ * so the page's size is decided by its widest bayt: measure each couplet's
+ * natural em width, take the largest size that keeps every one inside the
+ * column, then shrink if the resulting block is taller than the band — a short
+ * ghazal with long bayts can hit the width limit before the height one.
+ */
+function fitVerse(field: HTMLElement): void {
+  const couplets = Array.from(field.querySelectorAll<HTMLElement>('.couplet'));
+  if (couplets.length === 0) {
+    // The فال page has no bayts; its prose has its own size.
+    field.style.removeProperty('--verse-size');
+    return;
+  }
+
+  // The stylesheet's own clamp, read back before the property is set: 2.85 vw
+  // is the size at which the widest corpus bayt fits at any width, so it is
+  // both the first-paint size and the size a page never drops below. Without
+  // that floor a 25-bayt page would shrink to the 8 px floor to avoid a scroll
+  // instead of scrolling, which is the worse answer for a reader.
+  field.style.removeProperty('--verse-size');
+  const fallback = Number.parseFloat(getComputedStyle(couplets[0]).fontSize) || VERSE_FLOOR;
+
+  let size = VERSE_CEILING;
+  for (const couplet of couplets) {
+    const style = getComputedStyle(couplet);
+    const current = Number.parseFloat(style.fontSize);
+    const gap = Number.parseFloat(style.columnGap) || 0;
+    if (!current) continue;
+    let width = gap;
+    for (const line of couplet.querySelectorAll<HTMLElement>('.couplet__line')) {
+      // A flex item may be shrunk below its text; `scrollWidth` is the natural
+      // advance, so a measurement taken at an over-large size still tells the
+      // truth instead of reporting the column width back.
+      width += Math.max(line.scrollWidth, line.getBoundingClientRect().width);
+    }
+    const available = couplet.clientWidth;
+    if (width <= 0 || available <= 0) continue;
+    // 0.5 % of slack: sub-pixel side bearings differ from the printed advance.
+    size = Math.min(size, available / ((width / current) * 1.005));
+  }
+
+  size = Math.max(fallback, Math.min(VERSE_CEILING, size));
+  field.style.setProperty('--verse-size', `${size.toFixed(2)}px`);
+
+  // Height is the second limit: leading and the 0.3 em gaps scale with the
+  // type, so one proportional correction is enough — the loop is a guard, not
+  // a search. It can never take the page under the stylesheet's own size.
+  for (let pass = 0; pass < 3; pass += 1) {
+    const over = field.scrollHeight - field.clientHeight;
+    if (over <= 0) break;
+    const next = Math.max(fallback, size * (field.clientHeight / field.scrollHeight) * 0.995);
+    if (next >= size) break;
+    size = next;
+    field.style.setProperty('--verse-size', `${size.toFixed(2)}px`);
+  }
+}
+
+/**
  * One sentence per canonical code (CONVENTIONS.md § Error style): cause and
  * recovery in the reader's own language. The adapter's `message` is diagnostic
  * and never rendered, and no code or English ever reaches the DOM.
@@ -811,6 +883,7 @@ function Page({
   const measure = useCallback(() => {
     const field = fieldRef.current;
     if (!field) return;
+    fitVerse(field);
     // A few pixels of slack: sub-pixel line boxes are not a scroll affordance.
     setOverflow(field.scrollHeight - field.clientHeight > 4);
   }, []);

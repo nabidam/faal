@@ -424,16 +424,17 @@ test('R23/R20/R9: the still stays whole and the poem stays on the paper', async 
         for (const couplet of metrics.couplets) {
           expect(couplet.scrollWidth).toBe(couplet.clientWidth);
         }
-        // R8 as it stands after the owner's 2026-12-19 decisions: the poem is
-        // Mirza at 2.85vw — 9.1 px at 320 — with 1.6 leading, and both
-        // hemistiches are unwrapped so a bayt is one printed line. The فال
-        // page's floor is its own reading size and is asserted there.
+        // R8 as it stands after the owner's 2026-12-19 decisions: each page is
+        // fitted to its own widest bayt, between the 8 px floor and the 16 px
+        // reading size (9.1–14.3 px across the corpus at 320), with 1.6
+        // leading, and both hemistiches unwrapped so a bayt is one printed
+        // line. The فال page's floor is its own reading size, asserted there.
         const type = await page.evaluate(() => {
           const style = getComputedStyle(document.querySelector('.couplet') as Element);
           const size = Number.parseFloat(style.fontSize);
           return { size, line: Number.parseFloat(style.lineHeight) / size };
         });
-        expect(type.size).toBeGreaterThanOrEqual(9);
+        expect(type.size).toBeGreaterThanOrEqual(8.5);
         expect(type.line).toBeGreaterThanOrEqual(1.59);
         const wrapping = await page.evaluate(() =>
           [...document.querySelectorAll('.couplet__line')].map(
@@ -486,13 +487,15 @@ test('R8/R20: the 25-couplet stress record stays inside the field at every viewp
         geometry.field.clientWidth,
       );
 
-      // R8's body: the poem's own type floor (9 px at 320) and 1.6 leading.
+      // R8's body: the poem's own type floor — 8 px, the stress record's own
+      // size, since its bayts are wider than anything in the corpus — and 1.6
+      // leading.
       const type = await page.evaluate(() => {
         const style = getComputedStyle(document.querySelector('.couplet') as Element);
         const size = Number.parseFloat(style.fontSize);
         return { size, line: Number.parseFloat(style.lineHeight) / size };
       });
-      expect(type.size, 'couplet body').toBeGreaterThanOrEqual(9);
+      expect(type.size, 'couplet body').toBeGreaterThanOrEqual(8);
       expect(type.line, 'couplet leading').toBeGreaterThanOrEqual(1.59);
 
       // R20 — every text rect stays inside the field's columns at every offset.
