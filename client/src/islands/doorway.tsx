@@ -579,6 +579,11 @@ function Page({
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const stillRef = useRef<HTMLImageElement | null>(null);
   const surfaceRef = useRef<HTMLElement | null>(null);
+  const headRef = useRef<HTMLHeadingElement | null>(null);
+  // The entry is not a redraw: the page has just moved under the reader, and
+  // taking focus again at that moment would only interrupt them.
+  const entryDraw = useRef(true);
+  const [announcement, setAnnouncement] = useState('');
   const [overflow, setOverflow] = useState(false);
   const [hinted, setHinted] = useState(false);
   // The sheet is a sibling of the page, not a child of the field: a modal
@@ -597,6 +602,21 @@ function Page({
     if (fieldRef.current) fieldRef.current.scrollTop = 0;
     setHinted(false);
   }, [draw]);
+
+  // R15 and DESIGN.md § Accessibility decisions: «فال دوباره» is an event the
+  // reader cannot see the edge of — the poem changes in place, with no reload
+  // and no new page — so the new فال is announced politely and focus moves to
+  // the ghazal heading. `preventScroll` keeps the document where the reader
+  // left it; the field's own reset above is what puts the poem back at its top.
+  // The first draw is skipped: that one is the entry into the page.
+  useEffect(() => {
+    if (entryDraw.current) {
+      entryDraw.current = false;
+      return;
+    }
+    setAnnouncement(`فال تازه، غزل شمارهٔ ${faDigits(ghazal.number)}`);
+    headRef.current?.focus({ preventScroll: true });
+  }, [draw, ghazal.number]);
 
   // R18 — the gate. `img.decode()` waits for the still (a still that fails
   // resolves and reveals on the `--paper` ground); `document.fonts.ready`
@@ -700,6 +720,11 @@ function Page({
       data-retry={retries}
       data-retry-wait={retryWait}
     >
+      {/* Always present and always empty on entry, so a redraw is a text change
+          inside one live region rather than a node the reader never hears. */}
+      <p className="page__live" role="status" aria-live="polite">
+        {announcement}
+      </p>
       <main className="reading" data-reveal={reveal} ref={surfaceRef}>
         <article className="page">
           <img
@@ -727,7 +752,7 @@ function Page({
                   برای خواندن، درون صفحه بکشید
                 </p>
               ) : null}
-              <h1 className="page__head">
+              <h1 className="page__head" ref={headRef} tabIndex={-1}>
                 <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
                 {ghazal.title ? <span className="page__title">{ghazal.title}</span> : null}
               </h1>

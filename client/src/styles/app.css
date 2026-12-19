@@ -472,6 +472,23 @@
   color: var(--gold-paper);
 }
 
+/* The redraw announcement (DESIGN.md § Accessibility decisions): in the DOM
+   from the page's first paint, empty until «فال دوباره» replaces the poem, and
+   never painted — a status line is for the screen reader, not a second caption
+   on the manuscript. Out of the field's flow on purpose, so it can never shift
+   a line of the poem or sit in the way of a focus ring. */
+.page__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* One quiet hint, `aria-hidden`, removed on the first scroll and never
    re-added within the reading (DESIGN.md § The page surface). DESIGN places it
    at the field's foot; it is the first line of the flow here, because at the
@@ -539,10 +556,19 @@
 
 /* Steps 1–2 — the identifier. The two selectors carry identical declarations
    so advancing the state from `preparing` to `revealing` does not restart the
-   animation (a changed animation-name would). */
+   animation (a changed animation-name would).
+
+   The fade is 220 ms against R21's 350 ms budget, not the 300 ms an unhurried
+   fade would like: the budget is measured from the page entering the document
+   to the number being fully visible, and it contains two costs the animation
+   cannot see — the page's own first layout (≈40 ms before the animation's clock
+   starts, on the frame that inserts the whole poem) and a frame of sampling.
+   At 300 ms that arithmetic lands at ≈330 ms measured and ≈365 ms when the
+   machine is loaded, which is the 364 ms this unit was filed for. 220 ms keeps
+   the same "the number arrives first" read with room to spare. */
 .reading[data-reveal='preparing'] .page__number,
 .reading[data-reveal='revealing'] .page__number {
-  animation: reveal-fade 300ms ease-out both;
+  animation: reveal-fade 220ms ease-out both;
 }
 
 .reading[data-reveal='preparing'] .page__title,

@@ -148,14 +148,18 @@ resize and any re-render do not replay it (a boolean lives in the island, not in
 | Step | Element | Motion | Start | Duration |
 | --- | --- | --- | --- | --- |
 | 0 | still + paper | none — already painted | — | — |
-| 1 | number | opacity 0→1 | 0 ms | 300 ms |
+| 1 | number | opacity 0→1 | 0 ms | 220 ms |
 | 2 | title | opacity 0→1, Y 6→0 | 220 ms | 320 ms |
 | 3 | couplet 0 | opacity 0→1, Y 8→0 | 500 ms | 420 ms |
 | 4 | couplet i | same | 500 + min(i × 140, 1100) ms | 420 ms |
 | 5 | فال | opacity 0→1 | after the last couplet, +120 ms | 360 ms |
 | 6 | foot | opacity 0→1 | +120 ms | 300 ms |
 
-The delay cap is deliberate: without it a 25-couplet ghazal takes 4 s to finish revealing. With
+The identifier's fade is 220 ms, not 300, because R21's 350 ms budget is measured from entry
+to *fully* visible: it also contains the page's first layout (≈40 ms before the animation's
+clock starts) and a frame of sampling. At 300 ms that arithmetic measured 329 ms normally
+and 364 ms on a loaded machine. The delay cap is deliberate: without it a 25-couplet ghazal
+takes 4 s to finish revealing. With
 it, the last verse starts at 1.6 s at worst and the poem is fully readable before 2 s. Every
 element occupies its final box from the first frame, so nothing reflows (CLS 0 from the reveal).
 
@@ -250,7 +254,8 @@ ornament-free rectangle, `[279, 445, 836, 1509]` in card pixels, and the slots a
 - The field is a scroll region and therefore focusable with an accessible name; the reading
   order is field, then the foot's controls. It must not trap the keyboard: Tab leaves it.
 - After a draw, focus moves to the ghazal heading (`tabindex="-1"`) and a polite live region
-  announces «فال تازه». Focus movement does not scroll the page under the reader.
+  announces «فال تازه» with the new number, so a repeated «فال تازه» is still a change. Focus
+  movement does not scroll the page under the reader.
 - Every reveal element's first paint is its final state for assistive tech: opacity animation
   only, `animation-fill-mode: backwards`, no `visibility: hidden` on paragraphs that a screen
   reader should read immediately.

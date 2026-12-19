@@ -241,11 +241,29 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   });
   await expect.poll(() => field.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 
+  expect(
+    await page.locator('.page__live').textContent(),
+    'the live region is empty until a draw is an event',
+  ).toBe('');
+
   await page.getByRole('button', { name: REDRAW }).click();
   await expect.poll(() => numberText(page)).not.toBe(firstNumber);
 
   // The new record is whole and the old one is gone (R22).
   const second = await recordOnPage(page);
+
+  // R15 / DESIGN.md § Accessibility decisions — a redraw is announced politely
+  // and hands focus to the ghazal heading, without moving the document under
+  // the reader. The announcement is the DESIGN wording plus the new number, so
+  // two redraws are two changes rather than one repeated sentence.
+  const announcement = (await page.locator('.page__live').textContent())?.trim() ?? '';
+  expect(announcement, '«فال تازه» is what the reader hears').toContain('فال تازه');
+  expect(announcement, 'and it names the فال it is about').toContain(
+    (await numberText(page))?.trim() ?? '',
+  );
+  await expect(page.locator('.page__live')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.locator('.page__head')).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY), 'focus does not scroll the page').toBe(0);
   expect(second.ghazal.number).not.toBe(first.ghazal.number);
   await expect(page.locator('.couplet')).toHaveCount(second.ghazal.couplets.length);
   const body = (await page.locator('[data-phase="reading"]').textContent()) ?? '';

@@ -404,8 +404,10 @@ test('«ذخیرهٔ تصویر» downloads the drawn card and confirms without 
   expect(meta.width).toBe(1080);
   expect(meta.height).toBe(1920);
 
-  // `done`: announced, brief, and it never takes the reader's focus.
-  const note = page.getByRole('status');
+  // `done`: announced, brief, and it never takes the reader's focus. Scoped to
+  // the sheet: the page underneath has its own polite status (the redraw
+  // announcement, `.page__live`), and a bare `role=status` sees both.
+  const note = page.getByRole('dialog').getByRole('status');
   await expect(note).toHaveText(SAVED_TEXT);
   await expect(save).toBeFocused();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -464,7 +466,7 @@ test('a failed save keeps the card and offers one sentence and a retry', async (
   ]);
   expect(download.suggestedFilename()).toBe(FILE_NAME);
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByRole('status')).toHaveText(SAVED_TEXT);
+  await expect(page.getByRole('dialog').getByRole('status')).toHaveText(SAVED_TEXT);
 
   await expectQuiet(page, probe);
 });

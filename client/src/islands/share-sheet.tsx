@@ -255,9 +255,16 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
   const onDialogClose = useCallback(() => {
     const opener = openerRef.current;
     onClose();
-    // Returning focus is the contract (R15/R16). Native `close()` already
-    // restores it; this covers a close whose opener was re-rendered meanwhile.
-    if (opener && opener.isConnected) opener.focus();
+    // Returning focus is the contract (R15/R16). Native `close()` already does
+    // it, synchronously, and the `close` event arrives a task later — so a
+    // blind `opener.focus()` here can land *after* the reader has already moved
+    // on (Tab past the opener; the sheet then swallows their next Space), which
+    // is the one failure mode a focus restore must not have. Focus the opener
+    // only when focus was actually lost: the close button, or a previous node
+    // the opener's re-render replaced, both leave `body` or the dialog itself.
+    const active = document.activeElement;
+    const lost = !active || active === document.body || active === dialogRef.current;
+    if (lost && opener && opener.isConnected) opener.focus();
   }, [onClose]);
 
   // Tab must not walk out of a modal sheet into the browser chrome.
