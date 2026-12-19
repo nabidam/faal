@@ -9,7 +9,8 @@
     "build": "astro build",
     "size": "node scripts/size.mjs",
     "measure": "node scripts/measure.mjs",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --exclude test/contract.test.ts",
+    "test:contract": "vitest run test/contract.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

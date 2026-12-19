@@ -13,6 +13,6 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | U5 | draw state machine | done | 2026-12-19 |
 | U6 | share composer | done | 2026-12-19 |
 | U7 | share sheet | done | 2026-12-19 |
-| U8 | HTTP adapter and contract suite | pending | — |
+| U8 | HTTP adapter and contract suite | done | 2026-12-19 |
 | U9 | a11y and performance pass | pending | — |
 | U10 | perimeter, docs, deploy | pending | — |

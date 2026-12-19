@@ -45,6 +45,8 @@ the console is a failing test, not a warning.
 - Unit (Vitest): fixtures gate, manifest parsing, RTL wrapping, error mapping.
 - Contract (Vitest): one suite runs against both the fixtures and HTTP adapters; the HTTP run
   uses a local mock server serving the same fixtures.
+- Adapter mode: the default build draws from fixtures and never requests `/api/v1`; only
+  `PUBLIC_CORPUS=http npm run build` selects `src/corpus/http.ts` (same origin, `/api/v1/draw`).
 - E2E (Playwright): `test/kernel.spec.ts` is the kernel journey, written once and run on every
   unit. Add specs only for module obligations or a bug the walkthrough found.
 - Accessibility: `@axe-core/playwright`, zero violations per screen state.

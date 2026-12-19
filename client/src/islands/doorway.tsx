@@ -69,7 +69,7 @@ import {
   useState,
   type SyntheticEvent,
 } from 'react';
-import { fixturesCorpus } from '../corpus/fixtures';
+import { corpus } from '../corpus/index';
 import {
   CorpusError,
   type CorpusErrorCode,
@@ -181,7 +181,7 @@ async function requestDraw(
   onRetry: (waitMs: number) => void,
 ): Promise<DrawResponse> {
   try {
-    return await fixturesCorpus.draw({ exclude, signal });
+    return await corpus.draw({ exclude, signal });
   } catch (reason) {
     const failure =
       reason instanceof CorpusError ? reason : new CorpusError('unavailable', 'the draw failed');
@@ -192,7 +192,7 @@ async function requestDraw(
     onRetry(waitMs);
     await sleep(waitMs, signal);
     // Exactly one automatic retry: a second failure is the UI's to narrate.
-    return await fixturesCorpus.draw({ exclude, signal });
+    return await corpus.draw({ exclude, signal });
   }
 }
 
