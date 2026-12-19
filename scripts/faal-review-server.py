@@ -40,12 +40,20 @@ QAZ = pathlib.Path("/tmp/opencode/qaz.xml")
 FAAL = ROOT / "data" / "faal.json"
 POEMS = ROOT / "data" / "hafez.json"
 DECISIONS = ROOT / "data" / "review-decisions.json"
+LAYOUT = ROOT / "data" / "import" / "scan-layout.json"
 
 LOCK = threading.Lock()
 
 spec = importlib.util.spec_from_file_location("fv", ROOT / "scripts" / "faal-vision.py")
 fv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fv)
+
+spec = importlib.util.spec_from_file_location("fc", ROOT / "scripts" / "faal-conflicts.py")
+fc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fc)
+
+OCR: dict[int, str] = {}
+OCR_STAMP = 0.0
 
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
@@ -85,6 +93,19 @@ def fold() -> tuple[bool, str]:
     return True, ""
 
 
+def ocr_blocks() -> dict[int, str]:
+    """The OCR text of every cut فال block, reloaded when the layout file changes."""
+    global OCR, OCR_STAMP
+    try:
+        stamp = LAYOUT.stat().st_mtime
+    except OSError:
+        return {}
+    if stamp != OCR_STAMP:
+        OCR = {r["page"]: r.get("fal") or "" for r in load(LAYOUT, [])}
+        OCR_STAMP = stamp
+    return OCR
+
+
 def session() -> dict:
     faal = load(FAAL, [])
     poems = {
@@ -93,6 +114,7 @@ def session() -> dict:
         if p.get("collection") == "ghazal"
     }
     decisions = {int(k): v for k, v in load(DECISIONS, {}).items()}
+    ocr = ocr_blocks()
     records = []
     for e in faal:
         n = e["order"]
@@ -101,6 +123,7 @@ def session() -> dict:
         couplets = [[verses[i], verses[i + 1] if i + 1 < len(verses) else ""]
                     for i in range(0, len(verses), 2)]
         d = decisions.get(n)
+        sites = fc.conflicts(e["text"], ocr.get(e.get("page"), "")) if ocr.get(e.get("page")) else []
         records.append(
             {
                 "order": n,
@@ -113,6 +136,7 @@ def session() -> dict:
                 "doubt": bool(e.get("doubt")),
                 "complete": bool(e.get("complete", True)),
                 "gap": "[نامعلوم]" in e["text"],
+                "conflicts": sites,
                 "couplets": couplets,
                 "metre": poem.get("metre") or "",
                 "verdict": d.get("verdict") if d else None,

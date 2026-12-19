@@ -315,6 +315,72 @@ body {
   text-wrap: pretty;
 }
 
+.fal mark.conflict {
+  background: color-mix(in oklab, var(--gold) 14%, transparent);
+  border: 0;
+  border-bottom: 2px dotted color-mix(in oklab, var(--gold) 75%, transparent);
+  border-radius: 3px;
+  padding: 0 0.1em;
+  font-size: 1em;
+  color: var(--text);
+}
+
+.conflicts {
+  margin: 0 0 1rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: #100d18;
+}
+
+.conflicts summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--warn);
+  list-style: none;
+}
+
+.conflicts summary::-webkit-details-marker {
+  display: none;
+}
+
+.conflicts summary::before {
+  content: "▸";
+  flex: none;
+  transition: transform var(--dur) ease;
+}
+
+.conflicts[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.conflicts ul {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.6rem 0 0.1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.conflicts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 0.8rem;
+  font-size: 0.8rem;
+  line-height: 1.9;
+}
+
+.conflicts .ours {
+  color: var(--text-soft);
+}
+
+.conflicts .theirs {
+  color: var(--text-muted);
+}
+
 .fal mark {
   background: color-mix(in oklab, var(--bad) 22%, transparent);
   color: var(--text);

@@ -258,6 +258,15 @@ The 30 dates above were given to the older OCR text, not to the vision transcrip
 the draft, so they are provisional until the console records a decision on the same entry —
 the console shows those records as «تاریخ بازبینی کهنه».
 
+The console also marks **words where the vision read and the OCR disagree**
+(`scripts/faal-conflicts.py`: both texts folded to one orthography, diffed, differences
+mapped back to words). A mark is a word to look at on the page, not a defect — either
+reading can be wrong. This exists because the first ten reviews showed the failure mode:
+the OCR had the right word and the vision pass replaced it (`پاکی → باکی`,
+`جستی → جنتی`, `برابرت → برابر`). Those are single-glyph misreads; a language model cannot
+repair them from the text — it "fixes" idiom instead and can invert a clause (one test
+turned «نداری» into «داری»). `make fal-conflicts` prints the same list, worst records first.
+
 Known limits of that draft:
 
 - **The binding is positional, not thematic.** A model asked to match فال↔غزل by theme was

@@ -95,20 +95,61 @@ function renderPoem(r) {
   }
 }
 
+function renderConflicts(r) {
+  const details = $("conflicts");
+  const list = $("conflictsList");
+  const sites = r.conflicts || [];
+  list.textContent = "";
+  details.hidden = sites.length === 0;
+  details.open = false;
+  if (!sites.length) return;
+  $("conflictsSummary").textContent = `${fa(sites.length)} واژه با خواندن OCR اختلاف دارد`;
+  for (const site of sites) {
+    const li = document.createElement("li");
+    const ours = document.createElement("span");
+    ours.className = "ours";
+    ours.textContent = site.vision || "—";
+    const theirs = document.createElement("span");
+    theirs.className = "theirs";
+    theirs.textContent = site.ocr ? `OCR: ${site.ocr}` : "OCR: —";
+    li.append(ours, theirs);
+    list.append(li);
+  }
+}
+
 function renderFal(r) {
   const box = $("falText");
   box.textContent = "";
-  const parts = String(r.text).split(GAP);
-  parts.forEach((part, i) => {
-    if (i) {
+  const tokens = String(r.text).split(/\s+/).filter(Boolean);
+  const byWord = new Map((r.conflicts || []).map((c) => [c.word, c]));
+  tokens.forEach((tok, i) => {
+    if (i) box.append(document.createTextNode(" "));
+    if (tok === GAP) {
       const mark = document.createElement("mark");
       mark.textContent = "نامعلوم";
       mark.title = "جای ناخوانا";
       mark.setAttribute("aria-label", "جای ناخوانا");
       box.append(mark);
+      return;
     }
-    if (part) box.append(document.createTextNode(part));
+    const site = byWord.get(i);
+    if (site) {
+      const edge = tok.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
+      const lead = edge ? edge[1] : "";
+      const core = edge ? edge[2] : tok;
+      const tail = edge ? edge[3] : "";
+      if (lead) box.append(document.createTextNode(lead));
+      const mark = document.createElement("mark");
+      mark.className = "conflict";
+      mark.textContent = core;
+      mark.title = site.ocr ? `OCR: ${site.ocr}` : "OCR واژه را ندارد";
+      box.append(mark);
+      if (tail) box.append(document.createTextNode(tail));
+      return;
+    }
+    box.append(document.createTextNode(tok));
   });
+  renderConflicts(r);
   $("scan").hidden = true;
   $("image").setAttribute("aria-pressed", "false");
 }
