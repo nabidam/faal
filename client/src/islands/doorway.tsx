@@ -50,7 +50,9 @@
 // - **the contract gate** — every record, from any adapter or from the test
 //   seam, passes `assertDrawResponse` before it can reach the page.
 //
-// Still not owned here: the share surface (U6/U7).
+// U7 adds the share surface: «ساخت تصویر» opens `islands/share-sheet.tsx`, a
+// native modal `<dialog>` over the U6 composer, mounted beside the page so the
+// poem's tree, its scroll offset and its reveal are untouched by it.
 //
 // Media derivatives are committed artifacts, never built at runtime; the exact
 // encode commands are recorded in CONVENTIONS.md § Media.
@@ -75,6 +77,7 @@ import {
   type DrawResponse,
 } from '../corpus/types';
 import { assertDrawResponse } from '../corpus/validate';
+import ShareSheet from './share-sheet.tsx';
 
 type Phase = 'idle' | 'loading' | 'clip1' | 'clip2' | 'reading';
 
@@ -399,6 +402,7 @@ export default function Doorway({ base }: { base: string }) {
       <Page
         draw={draw}
         media={media}
+        base={base}
         drawing={drawing}
         failure={failure}
         retries={retries}
@@ -541,18 +545,17 @@ export default function Doorway({ base }: { base: string }) {
  * only animates in `preparing`/`revealing`.
  *
  * The two controls are in the flow. «فال دوباره» is U5's and runs `onRedraw`;
- * «ساخت تصویر» is U7's — named and focusable, deliberately without a handler,
- * so it promises nothing it cannot do (the composer U6 shipped behind
- * `window.__faalShare` is what that sheet will call). While a draw is in flight
- * both carry `aria-disabled` (rather than `disabled`, which would blur the
- * control the reader just pressed and drop their focus mid-flow). The error
- * sentence and «تلاش دوباره» join the same flow, below the controls, so the
- * page keeps its content and never becomes a skeleton (Screen C `drawing` /
- * `error`).
+ * «ساخت تصویر» is U7's and opens the share sheet (islands/share-sheet.tsx,
+ * a native `<dialog>` over the U6 composer). While a draw is in flight both
+ * carry `aria-disabled` (rather than `disabled`, which would blur the control
+ * the reader just pressed and drop their focus mid-flow). The error sentence
+ * and «تلاش دوباره» join the same flow, below the controls, so the page keeps
+ * its content and never becomes a skeleton (Screen C `drawing` / `error`).
  */
 interface PageProps {
   draw: DrawResponse;
   media: Media;
+  base: string;
   drawing: boolean;
   failure: CorpusErrorCode | null;
   retries: number;
@@ -561,13 +564,27 @@ interface PageProps {
   onRetry: () => void;
 }
 
-function Page({ draw, media, drawing, failure, retries, retryWait, onRedraw, onRetry }: PageProps) {
+function Page({
+  draw,
+  media,
+  base,
+  drawing,
+  failure,
+  retries,
+  retryWait,
+  onRedraw,
+  onRetry,
+}: PageProps) {
   const { ghazal, faal } = draw;
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const stillRef = useRef<HTMLImageElement | null>(null);
   const surfaceRef = useRef<HTMLElement | null>(null);
   const [overflow, setOverflow] = useState(false);
   const [hinted, setHinted] = useState(false);
+  // The sheet is a sibling of the page, not a child of the field: a modal
+  // `<dialog>` lives in the top layer, and its state is the island's, so
+  // opening it re-renders the foot without touching the poem or the reveal.
+  const [sharing, setSharing] = useState(false);
 
   // Reduced motion is settled *before* the poetry's first paint: no gate, no
   // keyframes, no attribute change to observe (R4, DESIGN § Reveal).
@@ -748,6 +765,10 @@ function Page({ draw, media, drawing, failure, retries, retryWait, onRedraw, onR
                     type="button"
                     className="page__control page__control--primary"
                     aria-disabled={drawing ? 'true' : undefined}
+                    onClick={() => {
+                      if (drawing) return;
+                      setSharing(true);
+                    }}
                   >
                     ساخت تصویر
                   </button>
@@ -773,6 +794,12 @@ function Page({ draw, media, drawing, failure, retries, retryWait, onRedraw, onR
           </div>
         </article>
       </main>
+      <ShareSheet
+        open={sharing}
+        record={draw}
+        base={base}
+        onClose={() => setSharing(false)}
+      />
     </div>
   );
 }

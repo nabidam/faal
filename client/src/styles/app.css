@@ -670,3 +670,337 @@
     transform: none;
   }
 }
+
+/* --- share sheet -------------------------------------------------------- */
+/* Screen D (PLAN § 4; client/DESIGN.md § Share sheet): a bottom sheet on a
+   phone, a centred 720 px panel on a desktop, on the paper ground with ink
+   type. Gold is never a word in here — only a rule, the check mark on the
+   chosen template and the focus ring (`--gold-paper`, 5.13:1 on paper).
+
+   The sheet draws no motion of its own: it appears where it is, so nothing
+   needs disabling under `prefers-reduced-motion`. */
+
+.sheet {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 88svh;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule-paper);
+  border-block-end: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--paper);
+  color: var(--ink-brown);
+  /* The native radios and scrollbar are drawn light, on paper. */
+  color-scheme: light;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* DESIGN.md: backdrop rgba(7,6,11,0.62) — the ink token at 62 %, never a
+   literal, so the night ground stays the only night. */
+.sheet::backdrop {
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+@media (min-width: 640px) {
+  .sheet {
+    inset: 0;
+    width: min(720px, calc(100% - 3rem));
+    max-height: min(88vh, 860px);
+    margin: auto;
+    border-block-end: 1px solid var(--rule-paper);
+    border-radius: var(--radius-sheet);
+  }
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.sheet__title {
+  margin: 0;
+  color: var(--ink-brown);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.sheet__close {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.sheet__close svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.sheet__close:hover {
+  color: var(--ink-brown);
+}
+
+/* One ring for every control in the sheet; `--gold-paper` because the ground
+   is paper. */
+.sheet :is(button, input, a):focus-visible {
+  outline: 2px solid var(--gold-paper);
+  outline-offset: 3px;
+}
+
+.sheet__body {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: center;
+  padding: 0.5rem 1.25rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .sheet__body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    justify-items: stretch;
+  }
+}
+
+.sheet__templates {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sheet__legend {
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.sheet__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  .sheet__options {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+}
+
+.sheet__option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .sheet__option {
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 0.75rem;
+    justify-content: flex-end;
+  }
+}
+
+.sheet__choice {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sheet__choice input {
+  margin: 0;
+  accent-color: var(--gold-paper);
+}
+
+.sheet__name {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.sheet__option:has(input:checked) .sheet__name {
+  color: var(--ink-brown);
+  font-weight: 700;
+}
+
+.sheet__thumb {
+  position: relative;
+  display: block;
+  width: clamp(52px, 18vw, 76px);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid var(--rule-paper);
+  border-radius: 6px;
+  background: var(--ink-800);
+}
+
+.sheet__option:has(input:checked) .sheet__thumb {
+  border-color: var(--gold-paper);
+}
+
+.sheet__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The chosen template is a check mark, not a gold border alone (DESIGN.md
+   § Accessibility decisions). */
+.sheet__check {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  display: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--gold-paper);
+}
+
+.sheet__option:has(input:checked) .sheet__check {
+  display: grid;
+}
+
+.sheet__check svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+/* The live 9:16 card. It keeps the card's ratio exactly at every width, so the
+   reader judges the composition they will save. */
+.sheet__preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(46vw, 168px);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid var(--rule-paper);
+  border-radius: 8px;
+  background: var(--ink-800);
+}
+
+@media (min-width: 640px) {
+  .sheet__preview {
+    width: min(40vw, 300px);
+  }
+}
+
+.sheet__card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sheet__pending {
+  margin: 0;
+  padding: 0 1rem;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 300;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.sheet__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.75rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--rule-paper);
+}
+
+.sheet__save {
+  min-height: 48px;
+  padding: 0.65rem 1.5rem;
+  border: 1px solid var(--rule-paper);
+  border-radius: 3px;
+  background: none;
+  color: var(--ink-brown);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet__save:hover:not([disabled]) {
+  border-color: var(--gold-paper);
+}
+
+/* Screen D `fonts`: the card cannot be drawn yet, so the control that takes the
+   card away is not offered. */
+.sheet__save[disabled] {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+/* Screen D `saving`: busy, but still focusable and never blurred mid-press. */
+.sheet__save[aria-disabled='true'] {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+/* The polite live region is always in the flow, so `done` is a text change
+   rather than an inserted node, and its line never makes the footer jump. */
+.sheet__note {
+  margin: 0;
+  min-height: 1.7em;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.sheet__failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.sheet__error {
+  margin: 0;
+  color: var(--ink-brown);
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.sheet__retry {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--gold-paper);
+  border-radius: 3px;
+  background: none;
+  color: var(--ink-brown);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
