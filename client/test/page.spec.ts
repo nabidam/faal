@@ -129,6 +129,11 @@ async function enterReading(page: Page, viewport: { width: number; height: numbe
   await expect(field).toBeVisible();
   await page.locator('.page__still').evaluate((still) => (still as HTMLImageElement).decode());
   await expect(page.locator('.couplet')).toHaveCount(LONGEST.ghazal.couplets.length);
+  // The reveal fits the poem to its page while it settles; every measurement
+  // below must read the settled layout, not a frame of the fit.
+  await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
+    timeout: 10_000,
+  });
   return field;
 }
 
@@ -155,6 +160,12 @@ async function enterStressReading(
   await expect(field).toBeVisible();
   await page.locator('.page__still').evaluate((still) => (still as HTMLImageElement).decode());
   await expect(page.locator('.couplet')).toHaveCount(record.ghazal.couplets.length);
+  // The reveal fits the poem to the page while it settles; measuring (or
+  // asserting the scroll hint) before that lands races the layout and made
+  // this spec flake on every viewport.
+  await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
+    timeout: 10_000,
+  });
   return field;
 }
 
