@@ -274,6 +274,12 @@ async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
         while True:
             message = await receive()
             if message["type"] == "lifespan.startup":
+                # R12's one journal line: the corpus date and the published count,
+                # nothing about a client, no query string, no per-request logging.
+                print(
+                    f"faal-api: corpus {CORPUS.corpus}, {CORPUS.published} published",
+                    flush=True,
+                )
                 await send({"type": "lifespan.startup.complete"})
             elif message["type"] == "lifespan.shutdown":
                 await send({"type": "lifespan.shutdown.complete"})

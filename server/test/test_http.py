@@ -12,6 +12,8 @@ uniformity and the exhausted-pool 404; U4 owns the in-flight cap.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import io
 import json
 import re
 import time
@@ -118,6 +120,27 @@ class BootTest(unittest.TestCase):
             [message["type"] for message in sent],
             ["lifespan.startup.complete", "lifespan.shutdown.complete"],
         )
+
+    def test_boot_prints_one_line_with_the_corpus_and_count(self) -> None:
+        """R12: the journal's one line names the corpus date and the published count."""
+        messages = iter([{"type": "lifespan.startup"}, {"type": "lifespan.shutdown"}])
+
+        async def receive() -> dict[str, Any]:
+            return next(messages)
+
+        async def send(message: dict[str, Any]) -> None:
+            pass
+
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            asyncio.run(app({"type": "lifespan", "asgi": {"version": "3.0"}}, receive, send))
+        lines = [line for line in output.getvalue().splitlines() if line.strip()]
+        self.assertEqual(
+            lines,
+            [f"faal-api: corpus {CORPUS.corpus}, {CORPUS.published} published"],
+        )
+        self.assertNotIn("exclude", lines[0])
+        self.assertNotIn("127.0.0.1", lines[0])
 
 
 class DrawTest(unittest.TestCase):

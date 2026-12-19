@@ -93,15 +93,16 @@ Operator surface:
 
 ```bash
 systemctl --user {status,restart,stop} faal-api
-journalctl --user -u faal-api -n 50           # startup and errors; no client address, no query
+journalctl --user -u faal-api -n 50           # one boot line: corpus date, published count; no client address, no query
 curl -s http://127.0.0.1:8091/api/v1/health   # {"status":"ok","schema":1,"corpus":"…","published":N}
 make api-install                              # unit to ~/.config/systemd/user, linger once (sudo)
 make api-run                                  # the same entry point in the foreground
 ```
 
-The service's only log is its journal, and it carries no client address and no query string
-(`--no-access-log`; nginx sends no `X-Forwarded-For`). `make verify-server` is the local
-gate; `make verify` checks the deployed door.
+The service's only log is its journal: one boot line names the corpus date and the published
+count, and nothing carries a client address or a query string (`--no-access-log`; nginx sends
+no `X-Forwarded-For`). `make verify-server` is the local gate; `make verify` checks the
+deployed door.
 
 nginx is the public door and the first limit: `api_ip` 60r/m per address (burst 20) and
 `api_global` 50r/s (burst 100); `limit_conn` 10 per address / 100 overall. A refused request
