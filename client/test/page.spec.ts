@@ -77,12 +77,19 @@ const LONGEST = snapshot.records[LONGEST_INDEX];
 /** The still's own ratio — 1280×2276 recompressed from a 9:16 sheet. */
 const PAGE_RATIO = 0.5625;
 /** The body field's rect as a percentage of the page box (PLAN § 4, Screen C). */
-const FIELD = { x0: 4, x1: 96, y0: 29, y1: 70.2 };
-/** The rectangle measured on the still itself (DESIGN.md § The page surface). */
-const MEASURED = { x0: 3.8, x1: 96.8, y0: 28.8, y1: 70.4 };
+const FIELD = { x0: 4.5, x1: 95.5, y0: 24.5, y1: 77.5 };
+/** The rectangle sampled on the still itself: the clear band between the four
+ *  corner sprays (row-by-row scan, x 3–97 %, y 24–78 %). */
+const MEASURED = { x0: 3, x1: 97, y0: 24, y1: 78 };
 /** The running head's own clear gap between the two top sprays. */
 const FOLIO = { x0: 24, x1: 76, y0: 8.5, y1: 23 };
-const FOLIO_MEASURED = { x0: 23.5, x1: 76.5, y0: 8, y1: 24 };
+const FOLIO_MEASURED = { x0: 19.8, x1: 77, y0: 8, y1: 24 };
+/** The colophon: the fixed foot in the clear band above the bottom sprays. At
+ *  320 the meta row and the control row stack, so the box runs to 87.2 % of the
+ *  page; the visible type stays centred and clear of the sprays that pinch in
+ *  below 88 %. */
+const FOOT = { x0: 16, x1: 84, y0: 80, y1: 87.5 };
+const FOOT_MEASURED = { x0: 14, x1: 86, y0: 79.5, y1: 88 };
 /** R23's tolerance: half a percent of the page box in either direction. */
 const TOLERANCE = 0.5;
 
@@ -169,6 +176,7 @@ async function measure(page: Page) {
     const field = document.querySelector('.page__field') as HTMLElement;
     const folio = document.querySelector('.page__folio') as HTMLElement;
     const head = document.querySelector('.page__head') as HTMLElement;
+    const foot = document.querySelector('.page__foot') as HTMLElement;
     const documentElement = document.documentElement;
 
     return {
@@ -188,6 +196,7 @@ async function measure(page: Page) {
         objectFit: getComputedStyle(still).objectFit,
       },
       folio: { ...box(folio), head: box(head) },
+      foot: box(foot),
       field: {
         ...box(field),
         scrollWidth: field.scrollWidth,
@@ -346,25 +355,67 @@ test('R23/R20/R9: the still stays whole and the poem stays on the paper', async 
       expect(metrics.folio.head.left).toBeGreaterThanOrEqual(metrics.folio.left - 1);
       expect(metrics.folio.head.right).toBeLessThanOrEqual(metrics.folio.right + 1);
 
+      // R20 — the fixed colophon uses the clear band above the bottom sprays.
+      const footPercent = {
+        x0: ((metrics.foot.left - pageBox.left) / pageBox.width) * 100,
+        x1: ((metrics.foot.right - pageBox.left) / pageBox.width) * 100,
+        y0: ((metrics.foot.top - pageBox.top) / pageBox.height) * 100,
+        y1: ((metrics.foot.bottom - pageBox.top) / pageBox.height) * 100,
+      };
+      expect(footPercent.x0).toBeGreaterThanOrEqual(FOOT.x0 - TOLERANCE);
+      expect(footPercent.x1).toBeLessThanOrEqual(FOOT.x1 + TOLERANCE);
+      expect(footPercent.y0).toBeGreaterThanOrEqual(FOOT.y0 - TOLERANCE);
+      expect(footPercent.y1).toBeLessThanOrEqual(FOOT.y1 + TOLERANCE);
+      expect(footPercent.x0).toBeGreaterThanOrEqual(FOOT_MEASURED.x0 - TOLERANCE);
+      expect(footPercent.x1).toBeLessThanOrEqual(FOOT_MEASURED.x1 + TOLERANCE);
+      expect(footPercent.y0).toBeGreaterThanOrEqual(FOOT_MEASURED.y0 - TOLERANCE);
+      expect(footPercent.y1).toBeLessThanOrEqual(FOOT_MEASURED.y1 + TOLERANCE);
+
+      // The head has no rule under it any more (the owner asked for the
+      // underline to go): no border, no padding that would paint one.
+      const headStyle = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector('.page__head') as Element);
+        return {
+          border: style.borderBlockEndStyle,
+          padding: Number.parseFloat(style.paddingBlockEnd),
+        };
+      });
+      expect(headStyle.border).toBe('none');
+      expect(headStyle.padding).toBe(0);
+
       // R20 — no text rect leaves the field sideways, at any scroll offset.
       const sweep = await sweepText(page);
       expect(sweep.counted, 'the sweep saw the text').toBeGreaterThan(0);
       expect(sweep.spilled, 'text horizontally outside the field').toEqual([]);
 
-      // …and the two vertical ends sit inside: the head at rest, the tail when
-      // it is brought to the field's foot (the field clips what lies between).
+      // …and the poem's own ends sit inside: every corpus ghazal fits the band,
+      // so the last bayt is inside the field at rest, and the fixed colophon is
+      // inside the page box, above the bottom sprays.
       await page.evaluate(() => {
         (document.querySelector('.page__field') as HTMLElement).scrollTop = 0;
       });
-      for (const selector of ['.couplet:last-of-type', '.page__control--primary']) {
-        await bringIntoField(page, selector);
-        expect(await insideField(page, selector), selector).toEqual({
-          top: true,
-          bottom: true,
-          left: true,
-          right: true,
-        });
-      }
+      expect(await insideField(page, '.couplet:last-of-type')).toEqual({
+        top: true,
+        bottom: true,
+        left: true,
+        right: true,
+      });
+      const footInsidePage = await page.evaluate(() => {
+        const pageBox = document.querySelector('.page')!.getBoundingClientRect();
+        const foot = document.querySelector('.page__foot')!.getBoundingClientRect();
+        return {
+          top: foot.top >= pageBox.top - 1,
+          bottom: foot.bottom <= pageBox.bottom + 1,
+          left: foot.left >= pageBox.left - 1,
+          right: foot.right <= pageBox.right + 1,
+        };
+      });
+      expect(footInsidePage).toEqual({ top: true, bottom: true, left: true, right: true });
+      // On the five named viewports the sheet can be taller than a short
+      // landscape window; the colophon is on the sheet, and the page scrolls
+      // to it rather than the field carrying it.
+      await page.locator('.page__foot').scrollIntoViewIfNeeded();
+      await expect(page.getByRole('button', { name: SHARE })).toBeInViewport();
 
       if (viewport.width === 320) {
         // R9 — nothing is clipped or spilled at the narrowest phone.
@@ -372,18 +423,16 @@ test('R23/R20/R9: the still stays whole and the poem stays on the paper', async 
         for (const couplet of metrics.couplets) {
           expect(couplet.scrollWidth).toBe(couplet.clientWidth);
         }
+        // R8, as the owner amended it on 2026-12-19: the poem's own type floor
+        // is 0.55 rem (8.8 px at 320) and its leading is 1.7. The فال page's
+        // floor is its own reading size and is asserted there.
         const type = await page.evaluate(() => {
-          const read = (selector: string) => {
-            const style = getComputedStyle(document.querySelector(selector) as Element);
-            const size = Number.parseFloat(style.fontSize);
-            return { size, line: Number.parseFloat(style.lineHeight) / size };
-          };
-          return { couplet: read('.couplet'), faal: read('.page__faal-text') };
+          const style = getComputedStyle(document.querySelector('.couplet') as Element);
+          const size = Number.parseFloat(style.fontSize);
+          return { size, line: Number.parseFloat(style.lineHeight) / size };
         });
-        expect(type.couplet.size).toBeGreaterThanOrEqual(16);
-        expect(type.couplet.line).toBeGreaterThanOrEqual(1.7);
-        expect(type.faal.size).toBeGreaterThanOrEqual(16);
-        expect(type.faal.line).toBeGreaterThanOrEqual(1.7);
+        expect(type.size).toBeGreaterThanOrEqual(8.8);
+        expect(type.line).toBeGreaterThanOrEqual(1.7);
       }
 
       if (viewport.width <= 400 && viewport.height > viewport.width) {
@@ -429,19 +478,14 @@ test('R8/R20: the 25-couplet stress record stays inside the field at every viewp
         geometry.field.clientWidth,
       );
 
-      // R8's body: at least 16 px on a line-height of at least 1.7.
+      // R8's body: the poem's own type floor (0.55 rem) and a 1.7 leading.
       const type = await page.evaluate(() => {
-        const read = (selector: string) => {
-          const style = getComputedStyle(document.querySelector(selector) as Element);
-          const size = Number.parseFloat(style.fontSize);
-          return { size, line: Number.parseFloat(style.lineHeight) / size };
-        };
-        return { couplet: read('.couplet'), faal: read('.page__faal-text') };
+        const style = getComputedStyle(document.querySelector('.couplet') as Element);
+        const size = Number.parseFloat(style.fontSize);
+        return { size, line: Number.parseFloat(style.lineHeight) / size };
       });
-      expect(type.couplet.size, 'couplet body').toBeGreaterThanOrEqual(16);
-      expect(type.couplet.line, 'couplet leading').toBeGreaterThanOrEqual(1.7);
-      expect(type.faal.size, 'فال body').toBeGreaterThanOrEqual(16);
-      expect(type.faal.line, 'فال leading').toBeGreaterThanOrEqual(1.7);
+      expect(type.size, 'couplet body').toBeGreaterThanOrEqual(8.8);
+      expect(type.line, 'couplet leading').toBeGreaterThanOrEqual(1.7);
 
       // R20 — every text rect stays inside the field's columns at every offset.
       const sweep = await sweepText(page);
@@ -455,9 +499,10 @@ test('R8/R20: the 25-couplet stress record stays inside the field at every viewp
       });
       await expect(page.getByText(HINT)).toHaveCount(0);
 
-      // R8 — the field scrolls to the last couplet and to «ساخت تصویر». Each is
-      // brought to the field's foot on its own: the فال and the foot fill the
-      // last viewport, so they cannot both be wholly visible at the same offset.
+      // R8 — the field scrolls to the last couplet. The colophon is fixed
+      // outside it, in the clear band above the bottom sprays, so it never
+      // scrolls away with the poem: on a short landscape window the page
+      // itself scrolls enough to bring the colophon to the viewport.
       await bringIntoField(page, '.couplet:last-of-type');
       expect(await insideField(page, '.couplet:last-of-type')).toEqual({
         top: true,
@@ -465,14 +510,8 @@ test('R8/R20: the 25-couplet stress record stays inside the field at every viewp
         left: true,
         right: true,
       });
-      await bringIntoField(page, '.page__control--primary');
-      expect(await insideField(page, '.page__control--primary')).toEqual({
-        top: true,
-        bottom: true,
-        left: true,
-        right: true,
-      });
-      await expect(page.getByRole('button', { name: SHARE })).toBeVisible();
+      await page.locator('.page__foot').scrollIntoViewIfNeeded();
+      await expect(page.getByRole('button', { name: SHARE })).toBeInViewport();
 
       // Keyboard reaches the field and pages it to the end of the ghazal.
       // The field is the only reachable node in the reading state until the
@@ -522,16 +561,20 @@ test('the field and both controls show a paper focus ring', async ({ page }) => 
     }),
   ).toEqual({ width: '2px', color: RING, style: 'solid' });
 
-  // Tab leaves the field (R15) and walks the foot's controls.
+  // Tab leaves the field (R15) and walks the foot's controls in flow order:
+  // attribution, «تعبیر فال», «فال دوباره», «ساخت تصویر».
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__attribution');
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__control');
+  await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
   expect(
     await page.evaluate(
       () => getComputedStyle(document.querySelector('.page__control:focus') as Element).outlineColor,
     ),
   ).toBe(RING);
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__control');
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe(
     'page__control page__control--primary',
@@ -562,11 +605,17 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
   await expect(field).toBeVisible();
   await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'preparing');
 
-  // The foot — attribution link and both controls — is inert, not merely
+  // The foot — attribution link and all three controls — is inert, not merely
   // transparent: it is out of the tab order and a programmatic focus cannot
   // land on it.
   const gate = await page.evaluate(() => {
-    return ['.page__attribution', '.page__control', '.page__control--primary'].map((selector) => {
+    const selectors = [
+      '.page__attribution',
+      '.page__controls .page__control:nth-of-type(1)',
+      '.page__controls .page__control:nth-of-type(2)',
+      '.page__control--primary',
+    ];
+    return selectors.map((selector) => {
       const element = document.querySelector(selector) as HTMLElement;
       const style = getComputedStyle(element);
       // Opacity does not inherit: an ancestor's 0 hides the child just as
@@ -623,7 +672,12 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
   // fix, a focusable control is fully visible (visibility: visible and an
   // effective opacity above 0.9); before it, focus cannot land on it at all.
   const focusableButInvisible = await page.evaluate(async () => {
-    const selectors = ['.page__attribution', '.page__control', '.page__control--primary'];
+    const selectors = [
+      '.page__attribution',
+      '.page__controls .page__control:nth-of-type(1)',
+      '.page__controls .page__control:nth-of-type(2)',
+      '.page__control--primary',
+    ];
     const bad: { selector: string; state: string | null; opacity: number; visibility: string }[] =
       [];
     const deadline = performance.now() + 15_000;
@@ -655,7 +709,7 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
   expect(focusableButInvisible, 'no foot control takes focus while unseen').toEqual([]);
 
   // When the foot's own fade completes, it rejoins the tab order, in flow
-  // order: field, attribution, «فال دوباره», «ساخت تصویر».
+  // order: field, attribution, «تعبیر فال», «فال دوباره», «ساخت تصویر».
   await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
     timeout: 10_000,
   });
@@ -676,17 +730,18 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
       return { className: active.className, visible };
     });
 
-  // Start from the field itself, then walk the foot in flow order:
-  // attribution, «فال دوباره», «ساخت تصویر».
+  // Start from the field itself, then walk the foot in flow order: attribution,
+  // «تعبیر فال», «فال دوباره», «ساخت تصویر».
   await field.focus();
   const stops = [await visibleChain()];
-  for (let press = 0; press < 3; press += 1) {
+  for (let press = 0; press < 4; press += 1) {
     await page.keyboard.press('Tab');
     stops.push(await visibleChain());
   }
   expect(stops.map((stop) => stop.className)).toEqual([
     'page__field',
     'page__attribution',
+    'page__control',
     'page__control',
     'page__control page__control--primary',
   ]);
@@ -713,9 +768,12 @@ test('R21: the foot fades in over 300 ms and is never a stop while unseen', asyn
   const sampled = await page.evaluate(async () => {
     const foot = document.querySelector('.page__foot') as HTMLElement;
     const surface = document.querySelector('.reading') as HTMLElement;
-    const controls = ['.page__attribution', '.page__control', '.page__control--primary'].map(
-      (selector) => document.querySelector(selector) as HTMLElement,
-    );
+    const controls = [
+      '.page__attribution',
+      '.page__controls .page__control:nth-of-type(1)',
+      '.page__controls .page__control:nth-of-type(2)',
+      '.page__control--primary',
+    ].map((selector) => document.querySelector(selector) as HTMLElement);
     const samples: { at: number; opacity: number }[] = [];
     const invisibleStops: string[] = [];
     const started = performance.now();
@@ -765,6 +823,119 @@ test('R21: the foot fades in over 300 ms and is never a stop while unseen', asyn
     between.length,
     'the foot passes through intermediate opacity (a fade, not a single jump)',
   ).toBeGreaterThanOrEqual(2);
+});
+
+test('R8: every corpus ghazal fits the field on one page, 320–768', async ({ page }) => {
+  test.setTimeout(300_000);
+  const file = JSON.parse(
+    readFileSync(fileURLToPath(new URL('../src/fixtures/corpus.json', import.meta.url)), 'utf8'),
+  ) as { schema: unknown; corpus: unknown; records: FixtureRecord[] };
+
+  // The whole corpus, not a sample: the owner's bar is that no reader ever gets
+  // a clipped ghazal, and a fit that holds for the median but not for the
+  // eleven-bayt records is not that bar. The seam is replaced between redraws,
+  // so one page load walks all thirty records at each width.
+  for (const viewport of [
+    { width: 320, height: 740 },
+    { width: 360, height: 740 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+  ]) {
+    await test.step(`${viewport.width}×${viewport.height}`, async () => {
+      await page.setViewportSize(viewport);
+      await page.goto('/app/');
+      await page.getByRole('button', { name: OPEN }).click();
+      await page.getByRole('button', { name: SKIP }).click();
+      await expect(page.locator('.page__still')).toBeVisible();
+      await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
+        timeout: 10_000,
+      });
+
+      for (const record of file.records) {
+        const payload = { schema: file.schema, corpus: file.corpus, ...record };
+        await page.evaluate((injected) => {
+          (window as unknown as { __faalDraw: () => unknown }).__faalDraw = () => ({ ok: injected });
+        }, payload);
+        await page.getByRole('button', { name: 'فال دوباره' }).click();
+        await expect(page.locator('.couplet')).toHaveCount(record.ghazal.couplets.length);
+        await page.evaluate(() => document.fonts.ready);
+
+        const fit = await page.evaluate(() => {
+          const field = document.querySelector('.page__field') as HTMLElement;
+          return {
+            over: field.scrollHeight - field.clientHeight,
+            hint: document.querySelector('.page__hint') !== null,
+            lastBottom: (
+              document.querySelector('.couplet:last-of-type') as HTMLElement
+            ).getBoundingClientRect().bottom,
+            fieldBottom: field.getBoundingClientRect().bottom,
+          };
+        });
+        expect(fit.over, `ghazal ${record.ghazal.number} fits on one page`).toBeLessThanOrEqual(4);
+        expect(fit.hint, `ghazal ${record.ghazal.number} needs no scroll hint`).toBe(false);
+        expect(
+          fit.lastBottom,
+          `ghazal ${record.ghazal.number} ends inside the field`,
+        ).toBeLessThanOrEqual(fit.fieldBottom + 1);
+      }
+    });
+  }
+});
+
+test('the فال has its own page: ghazal hidden, prose whole, share at hand', async ({ page }) => {
+  await enterReading(page, { width: 390, height: 844 });
+  await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
+    timeout: 10_000,
+  });
+  const couplets = await page.locator('.couplet').count();
+  expect(couplets).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+
+  // The sheet is turned: the poem is gone, the interpretation is the field, and
+  // the head says which side of the page this is.
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
+  await expect(page.locator('.couplet')).toHaveCount(0);
+  await expect(page.locator('.page__faal-text')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'تعبیر فال' })).toBeVisible();
+  await expect(page.locator('.page__title')).toHaveText('تعبیر فال');
+  await expect(page.locator('.page__live')).toContainText('تعبیر فال');
+  await expect(page.locator('.page__head')).toBeFocused();
+
+  // The whole interpretation fits the field, centred, with no scroll hint.
+  const prose = await page.evaluate(() => {
+    const field = document.querySelector('.page__field') as HTMLElement;
+    const text = document.querySelector('.page__faal-text') as HTMLElement;
+    const style = getComputedStyle(text);
+    const fieldBox = field.getBoundingClientRect();
+    const textBox = text.getBoundingClientRect();
+    return {
+      over: field.scrollHeight - field.clientHeight,
+      size: Number.parseFloat(style.fontSize),
+      line: Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize),
+      inside: textBox.top >= fieldBox.top - 1 && textBox.bottom <= fieldBox.bottom + 1,
+    };
+  });
+  expect(prose.over).toBeLessThanOrEqual(4);
+  expect(prose.inside, 'the فال is wholly on the field').toBe(true);
+  expect(prose.size).toBeGreaterThanOrEqual(14);
+  expect(prose.line).toBeGreaterThanOrEqual(1.8);
+
+  // The share control is the point of this page: it is on the fixed colophon,
+  // not below a fold, and the way back to the poem is beside it.
+  await expect(page.getByRole('button', { name: SHARE })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'فال دوباره' })).toBeVisible();
+  await page.getByRole('button', { name: 'بازگشت به غزل' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
+  await expect(page.locator('.couplet')).toHaveCount(couplets);
+  await expect(page.locator('.page__live')).toContainText('غزل شمارهٔ');
+
+  // A redraw from the فال page turns back to a ghazal, never leaves the reader
+  // on the previous interpretation.
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
+  await page.getByRole('button', { name: 'فال دوباره' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
 });
 
 test('R9: the set page is unclipped and unchanged, 320 and 390', async ({ page }) => {

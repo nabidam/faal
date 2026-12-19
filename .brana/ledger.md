@@ -22,6 +22,7 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | F4 | save disabled without a card; a dropped template is visible | done | 2026-12-20 |
 | F5 | re-review minors: foot fade, sheet retry, reduced busy, 8 s deadline, five viewports | done | 2026-12-20 |
 | C1 | zoomed page art, third cinematic clip, wide body field, fixed folio | done | 2026-12-19 |
+| C2 | one-page bayts (two hemistiches a line), no number rule, فال on its own page, fixed foot, font audit | done | 2026-12-19 |
 
 ## Cycle footer
 

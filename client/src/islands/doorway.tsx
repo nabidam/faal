@@ -715,6 +715,10 @@ function Page({
   const [announcement, setAnnouncement] = useState('');
   const [overflow, setOverflow] = useState(false);
   const [hinted, setHinted] = useState(false);
+  // The reading surface has two pages: the ghazal, and the فال the reader asks
+  // for with «تعبیر فال». The فال never shares the poem's page — the prose alone
+  // fills the field — which is what lets every corpus ghazal sit on one page.
+  const [view, setView] = useState<'ghazal' | 'faal'>('ghazal');
   // The sheet is a sibling of the page, not a child of the field: a modal
   // `<dialog>` lives in the top layer, and its state is the island's, so
   // opening it re-renders the foot without touching the poem or the reveal.
@@ -730,6 +734,7 @@ function Page({
   useEffect(() => {
     if (fieldRef.current) fieldRef.current.scrollTop = 0;
     setHinted(false);
+    setView('ghazal');
   }, [draw]);
 
   // R15 and DESIGN.md § Accessibility decisions: «فال دوباره» is an event the
@@ -814,9 +819,9 @@ function Page({
     const field = fieldRef.current;
     if (!field) return;
     // Measure before the first paint: the overflow hint is the first line of
-    // the flow, so inserting it after paint would push the head and the poem
-    // down by a line — a layout shift the reader can see at the very moment the
-    // page arrives. `useLayoutEffect` puts it in the first frame instead.
+    // the flow, so inserting it after paint would push the poem down by a line
+    // — a layout shift the reader can see at the very moment the page arrives.
+    // `useLayoutEffect` puts it in the first frame instead.
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(field);
@@ -824,6 +829,30 @@ function Page({
     void document.fonts.ready.then(measure).catch(() => undefined);
     return () => observer.disconnect();
   }, [measure, draw]);
+
+  // Turning to the فال page replaces the field's content, so the overflow
+  // answer belongs to the new page, not the poem's.
+  useLayoutEffect(() => {
+    measure();
+  }, [measure, view]);
+
+  // Turning the page: the reader asked for the other side of the sheet. It is
+  // the same reading surface, so focus returns to the heading and the status
+  // line says which side arrived (R15). No reveal replays.
+  const turnTo = useCallback(
+    (next: 'ghazal' | 'faal') => {
+      setView(next);
+      setHinted(false);
+      if (fieldRef.current) fieldRef.current.scrollTop = 0;
+      setAnnouncement(
+        next === 'faal'
+          ? `تعبیر فال، غزل شمارهٔ ${faDigits(ghazal.number)}`
+          : `غزل شمارهٔ ${faDigits(ghazal.number)}`,
+      );
+      headRef.current?.focus({ preventScroll: true });
+    },
+    [ghazal.number],
+  );
 
   // One passive listener, removed with the hint: the hint is shown once per
   // reading and never comes back. The draw's own reset writes `scrollTop = 0`
@@ -854,7 +883,7 @@ function Page({
       <p className="page__live" role="status" aria-live="polite">
         {announcement}
       </p>
-      <main className="reading" data-reveal={reveal} ref={surfaceRef}>
+      <main className="reading" data-reveal={reveal} data-view={view} ref={surfaceRef}>
         <article className="page">
           <img
             ref={stillRef}
@@ -868,14 +897,18 @@ function Page({
           <div className="page__folio">
             <h1 className="page__head" ref={headRef} tabIndex={-1}>
               <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
-              {ghazal.title ? <span className="page__title">{ghazal.title}</span> : null}
+              {view === 'faal' ? (
+                <span className="page__title">تعبیر فال</span>
+              ) : ghazal.title ? (
+                <span className="page__title">{ghazal.title}</span>
+              ) : null}
             </h1>
           </div>
           <div
             ref={fieldRef}
             className="page__field"
             role="region"
-            aria-label="غزل"
+            aria-label={view === 'ghazal' ? 'غزل' : 'تعبیر فال'}
             aria-busy={drawing ? 'true' : 'false'}
             tabIndex={0}
             data-overflow={overflow ? 'true' : 'false'}
@@ -887,73 +920,94 @@ function Page({
                   برای خواندن، درون صفحه بکشید
                 </p>
               ) : null}
-              <div className="page__couplets">
-                {ghazal.couplets.map((couplet: Couplet, index: number) => (
-                  <div className="couplet" key={index}>
-                    <span className="couplet__line">{couplet.first}</span>
-                    <span className="couplet__line">{couplet.second}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="page__faal">
-                <p className="page__faal-text">{faal.text}</p>
-              </div>
-              {/* The foot is the reveal's only focusable step. `inert` is the
-                  gate — not `visibility`, which used to make the step appear
-                  fully painted at the last frame instead of fading (DESIGN.md
-                  § Reveal step 6). Until the surface is `settled` the foot
-                  cannot take focus or a press, so no ring can paint on an
-                  ancestor that is invisible or half-faded (R15). */}
-              <footer className="page__foot" inert={reveal !== 'settled'}>
-                <p className="page__meta">
-                  <a className="page__attribution" href={ghazal.attribution.url}>
-                    متن از گنجور
-                  </a>
-                  <span className="page__source">{SOURCE_LABELS[faal.source]}</span>
-                  <span className="page__edition" dir="ltr">
-                    {ghazal.attribution.edition}
-                  </span>
-                </p>
-                <div className="page__controls">
-                  <button
-                    type="button"
-                    className="page__control"
-                    aria-disabled={drawing ? 'true' : undefined}
-                    onClick={onRedraw}
-                  >
-                    فال دوباره
-                  </button>
-                  <button
-                    type="button"
-                    className="page__control page__control--primary"
-                    aria-disabled={drawing ? 'true' : undefined}
-                    onClick={() => {
-                      if (drawing) return;
-                      setSharing(true);
-                    }}
-                  >
-                    ساخت تصویر
-                  </button>
+              {view === 'ghazal' ? (
+                <div className="page__couplets">
+                  {ghazal.couplets.map((couplet: Couplet, index: number) => (
+                    <div className="couplet" key={index}>
+                      <span className="couplet__line">{couplet.first}</span>
+                      <span className="couplet__line">{couplet.second}</span>
+                    </div>
+                  ))}
                 </div>
-                {/* Screen C `error`: the content above is kept, the sentence and
-                    the way back sit at the end of the same flow. */}
-                {failure ? (
-                  <div className="page__failure">
-                    <p className="page__error" role="alert">
-                      {FAILURE_TEXT[failure]}
-                    </p>
-                    <button
-                      type="button"
-                      className="page__control page__control--retry"
-                      onClick={onRetry}
-                    >
-                      تلاش دوباره
-                    </button>
-                  </div>
-                ) : null}
-              </footer>
+              ) : (
+                <div className="page__faal">
+                  <p className="page__faal-text">{faal.text}</p>
+                </div>
+              )}
             </div>
           </div>
+          {/* The foot is the fixed colophon in the clear band above the bottom
+              sprays: attribution, then the controls. It is the reveal's only
+              focusable step. `inert` is the gate — not `visibility`, which used
+              to make the step appear fully painted at the last frame instead of
+              fading (DESIGN.md § Reveal step 6). Until the surface is `settled`
+              the foot cannot take focus or a press, so no ring can paint on an
+              ancestor that is invisible or half-faded (R15). */}
+          <footer className="page__foot" inert={reveal !== 'settled'}>
+            <p className="page__meta">
+              <a className="page__attribution" href={ghazal.attribution.url}>
+                متن از گنجور
+              </a>
+              <span className="page__source">{SOURCE_LABELS[faal.source]}</span>
+              <span className="page__edition" dir="ltr">
+                {ghazal.attribution.edition}
+              </span>
+            </p>
+            <div className="page__controls">
+              {view === 'ghazal' ? (
+                <button
+                  type="button"
+                  className="page__control"
+                  aria-disabled={drawing ? 'true' : undefined}
+                  onClick={() => {
+                    if (drawing) return;
+                    turnTo('faal');
+                  }}
+                >
+                  تعبیر فال
+                </button>
+              ) : (
+                <button type="button" className="page__control" onClick={() => turnTo('ghazal')}>
+                  بازگشت به غزل
+                </button>
+              )}
+              <button
+                type="button"
+                className="page__control"
+                aria-disabled={drawing ? 'true' : undefined}
+                onClick={onRedraw}
+              >
+                فال دوباره
+              </button>
+              <button
+                type="button"
+                className="page__control page__control--primary"
+                aria-disabled={drawing ? 'true' : undefined}
+                onClick={() => {
+                  if (drawing) return;
+                  setSharing(true);
+                }}
+              >
+                ساخت تصویر
+              </button>
+            </div>
+            {/* Screen C `error`: the content above is kept, the sentence and
+                the way back sit at the end of the same colophon. */}
+            {failure ? (
+              <div className="page__failure">
+                <p className="page__error" role="alert">
+                  {FAILURE_TEXT[failure]}
+                </p>
+                <button
+                  type="button"
+                  className="page__control page__control--retry"
+                  onClick={onRetry}
+                >
+                  تلاش دوباره
+                </button>
+              </div>
+            ) : null}
+          </footer>
         </article>
       </main>
       <ShareSheet

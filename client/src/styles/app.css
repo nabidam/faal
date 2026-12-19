@@ -247,24 +247,26 @@
   height: auto;
 }
 
-/* The measured ornament-free body rectangle of the still, inset 0.2 points
-   inside it (DESIGN.md § The page surface): x 4–96 %, y 29–70.2 % of the page
-   box. The zoomed sheet has corner sprays only, so the body runs almost the
-   full column; the head above it uses the narrower clear gap between the two
-   top sprays. Percentages, never pixels, so the rect cannot drift at another
+/* The measured clear band of the still, inset inside it (DESIGN.md § The page
+   surface): x 4.5–95.5 %, y 24.5–77.5 % of the page box. A row-by-row scan of
+   the still puts the full-width clear band at x 3–97 %, y 24–78 % — the four
+   corner sprays end there and nowhere else in the sheet is ornament in the
+   column. Percentages, never pixels, so the rect cannot drift at another
    viewport. Physical left/right on purpose: the rectangle is measured in image
    coordinates, which RTL does not mirror.
 
    The field is the only scroll region on the page: `overflow-y: auto` clips
-   the poem at this rect, so no glyph can ever be painted on the ornament. No
+   the poem at this rect, so no glyph can ever be painted on the ornament. It
+   stays a scroll region even though every corpus ghazal now fits, because the
+   stress record and a pathological long line must never be truncated. No
    padding here — percentage padding would resolve against the page, not the
    field; the inset lives on .page__flow. */
 .page__field {
   position: absolute;
-  top: 29%;
-  right: 4%;
-  bottom: 29.8%;
-  left: 4%;
+  top: 24.5%;
+  right: 4.5%;
+  bottom: 22.5%;
+  left: 4.5%;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -291,9 +293,27 @@
   outline-offset: -2px;
 }
 
-/* 3.5 % of the field inline, 2.5 % block (DESIGN.md). */
+/* 1.5 % of the page inline and block (DESIGN.md): enough that a glyph's tail
+   or a wrapped hemistich never touches the field's own edge, and small enough
+   that two hemistiches still get the column they need. */
 .page__flow {
-  padding: 2.5% 3.5%;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 0.75%;
+}
+
+/* The bayts are distributed across the field's height, not stacked at its top:
+   a six-bayt ghazal gets the same generous page as an eleven-bayt one, the
+   first bayt starts at the top of the band and the last ends above the bottom
+   sprays. That is what "the reading runs from the top to near the bottom"
+   means on a page whose art fixes the band; the alternative was a fixed gap
+   and half a sheet of empty paper under every short ghazal. */
+.page__couplets {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 /* One calm line below a 252 px window, where the field drops under 240 px.
@@ -317,13 +337,12 @@
   }
 }
 
-/* Running head: number on its own line in Lalezar, title below, one rule under
-   both. It sits in `.page__folio` above the field, so it stays at the top of
-   the white space while the poem scrolls inside the field. */
+/* Running head: the number on its own line in Lalezar, the title below, and
+   no rule under either — the ornament already frames the head, and the owner
+   asked for the underline to go. It sits in `.page__folio`, the measured clear
+   gap between the two top sprays. */
 .page__head {
   margin: 0;
-  padding-block-end: 0.6em;
-  border-block-end: 1px solid var(--rule-paper);
   color: var(--ink-soft);
   font-weight: 300;
   font-size: 0.78rem;
@@ -335,79 +354,103 @@
   display: block;
   color: var(--gold-paper);
   font-family: 'Lalezar', 'Vazirmatn', sans-serif;
-  font-size: clamp(1.35rem, 1.1rem + 1.4vw, 1.6rem);
+  font-size: clamp(1.2rem, 1rem + 1.2vw, 1.45rem);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.35;
   letter-spacing: 0;
 }
 
 .page__title {
   display: block;
-  margin-block-start: 0.3em;
-  font-size: 0.85rem;
+  margin-block-start: 0.25em;
+  font-size: 0.82rem;
   letter-spacing: 0;
   text-wrap: balance;
 }
 
-.page__couplets {
-  margin-block-start: 0.55em;
-}
+/* The ghazal is set the way a divan sets it: one bayt to a line, the first
+   hemistich on the right and the second on the left, a caesura of paper
+   between them. `direction: rtl` on the page makes column one the right one,
+   so the DOM order is the reading order. No ch cap: the column is the cap, and
+   `break-word` is the guarantee R9 asks for — a hemistich longer than half the
+   column wraps inside its own half instead of spilling.
 
-/* One hemistich per line, never truncated. The wide field means a ~36-character
-   hemistich now sets in one line at 16 px; no ch ceiling is imposed, because
-   the old 28ch cap would leave most of the new column empty. `break-word` is
-   the guarantee R9 asks for: at 320 px a long word wraps instead. */
+   Type scales with the page width, 2.7 vw: 8.8 px at a 320 window, 10.5 px at
+   390, and the 16 px cap from 592 px up. Two hemistiches need about half the
+   column each, and this is the largest size at which a corpus bayt still sets
+   on one line often enough that every corpus ghazal fits the band on one page
+   (the owner's 2026-12-19 decision: fit wins, so the poem's floor is 0.55 rem
+   at the narrowest window, not the 16 px the rest of the app keeps). */
 .couplet {
-  font-size: clamp(1rem, 0.97rem + 0.28vw, 1.12rem);
-  line-height: 1.72;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1.25em;
+  font-size: clamp(0.55rem, 2.7vw, 1rem);
+  line-height: 1.7;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 
 .couplet + .couplet {
-  margin-block-start: 0.55em;
+  margin-block-start: 0.45em;
 }
 
+/* First hemistich on the right, second on the left; a wrapped hemistich stays
+   aligned to its own outer edge, which keeps the caesura a clean vertical
+   column of paper instead of a ragged one. `isolate` keeps a stray Latin word
+   or a bracket inside its own hemistich's direction. */
 .couplet__line {
   display: block;
+  unicode-bidi: isolate;
+  text-align: right;
 }
 
 .couplet__line + .couplet__line {
-  margin-block-start: 0.12em;
+  text-align: left;
 }
 
-/* فال: a hairline, then the text. No panel, no fill, no quotes. */
+/* فال, on its own page: the ghazal is hidden so the interpretation gets the
+   field. The prose sits centred in the band — a short oracle high on a page
+   with an empty lower half reads as an unfinished sheet, so the block gets the
+   vertical centre and the auto margins give way when a long فال needs the
+   whole field. 12.5–17.6 px on a 1.9 leading, no rule above it: this page
+   starts with the text. */
 .page__faal {
-  margin-block-start: 1.6em;
-  padding-block-start: 1em;
-  border-block-start: 1px solid var(--rule-paper);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
 .page__faal-text {
-  margin: 0;
-  max-inline-size: 28ch;
+  margin-block: auto;
+  margin-inline: 0;
   font-weight: 300;
-  font-size: clamp(1rem, 0.97rem + 0.2vw, 1.05rem);
-  line-height: 2;
+  font-size: clamp(0.72rem, 3.9vw, 1.1rem);
+  line-height: 1.9;
   overflow-wrap: break-word;
 }
 
-/* Foot: hairline, attribution, source label, then the two controls — all in
-   the field's flow, text-first with a 1.5 px rule, never a filled chip. */
+/* Foot: the fixed colophon in the measured clear band above the bottom sprays
+   (x 14–86 %, y 79.5–88 %, top 80 %), not in the field's flow. It is the page's only
+   focusable region besides the field, so the reader can always reach «فال
+   دوباره», «تعبیر فال» and «ساخت تصویر» without scrolling the poem. Text and a
+   1.5 px rule, never a filled chip. */
 .page__foot {
-  margin-block-start: 1.6em;
-  padding-block-start: 1em;
-  border-block-start: 1px solid var(--rule-paper);
+  position: absolute;
+  top: 80%;
+  right: 16%;
+  left: 16%;
   color: var(--ink-soft);
-  font-size: 0.78rem;
+  font-size: 0.68rem;
   font-weight: 300;
-  line-height: 1.7;
+  line-height: 1.4;
 }
 
 .page__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35em 1em;
+  justify-content: center;
+  gap: 0.2em 0.8em;
   margin: 0;
 }
 
@@ -429,20 +472,21 @@
 .page__controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75em 1.5em;
-  margin-block-start: 1.1em;
+  justify-content: center;
+  gap: 0.2em 1em;
+  margin-block-start: 0.35em;
 }
 
 .page__control {
-  padding: 0.25em 0.1em;
+  padding: 0.15em 0.05em;
   border: 0;
   border-block-end: 1.5px solid var(--rule-paper);
   border-radius: 0;
   background: none;
   color: var(--ink-brown);
   font: inherit;
-  font-size: 1rem;
-  line-height: 1.7;
+  font-size: clamp(0.7rem, 3.1vw, 0.95rem);
+  line-height: 1.5;
   cursor: pointer;
 }
 
@@ -467,33 +511,35 @@
   cursor: default;
 }
 
-/* Screen C `error`, inline at the end of the flow: the page keeps its content,
-   the sentence keeps its one recovery control. */
+/* Screen C `error`, inline in the foot: the page keeps its content, the
+   sentence keeps its one recovery control. */
 .page__failure {
-  margin-block-start: 1em;
+  margin-block-start: 0.4em;
+  text-align: center;
 }
 
 .page__error {
   margin: 0;
   max-inline-size: 28ch;
+  margin-inline: auto;
   color: var(--ink-brown);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   font-weight: 400;
-  line-height: 1.8;
+  line-height: 1.6;
   overflow-wrap: break-word;
 }
 
 .page__control--retry {
-  margin-block-start: 0.5em;
+  margin-block-start: 0.3em;
   border-block-end-color: var(--gold-paper);
   color: var(--gold-paper);
 }
 
 /* The redraw announcement (DESIGN.md § Accessibility decisions): in the DOM
-   from the page's first paint, empty until «فال دوباره» replaces the poem, and
-   never painted — a status line is for the screen reader, not a second caption
-   on the manuscript. Out of the field's flow on purpose, so it can never shift
-   a line of the poem or sit in the way of a focus ring. */
+   from the page's first paint, empty until «فال دوباره» or «تعبیر فال» changes
+   the page, and never painted — a status line is for the screen reader, not a
+   second caption on the manuscript. Out of the field's flow on purpose, so it
+   can never shift a line of the poem or sit in the way of a focus ring. */
 .page__live {
   position: absolute;
   width: 1px;
@@ -507,17 +553,15 @@
 }
 
 /* One quiet hint, `aria-hidden`, removed on the first scroll and never
-   re-added within the reading (DESIGN.md § The page surface). DESIGN places it
-   at the field's foot; it is the first line of the flow here, because at the
-   foot it would only be visible after the reader had already scrolled, and a
-   sticky overlay would cover the text it points at and need a mask or a
-   background patch, both forbidden inside the field. */
+   re-added within the same reading. Only the stress record and a pathological
+   long line ever overflow now; the hint stays the honest affordance when they
+   do. It is the first line of the flow so it is visible at rest. */
 .page__hint {
-  margin: 0 0 0.9em;
+  margin: 0 0 0.8em;
   color: var(--ink-soft);
-  font-size: 0.78rem;
+  font-size: 0.68rem;
   font-weight: 300;
-  line-height: 1.6;
+  line-height: 1.5;
   text-align: center;
 }
 
@@ -613,7 +657,6 @@
    hidden, not the couplet box: the box keeps its final rect (and so does every
    measurement taken while the reveal runs), only the hemistiches are unseen. */
 .reading[data-reveal='preparing'] .couplet__line,
-.reading[data-reveal='preparing'] .page__faal,
 .reading[data-reveal='preparing'] .page__foot {
   opacity: 0;
 }
@@ -660,56 +703,56 @@
   animation-delay: 1480ms;
 }
 
-/* Steps 5–6 — فال, then the foot, 120 ms after the couplet above them has
-   arrived. `--after-poem` is that couplet's start (500 + min((n − 1) × 140,
-   1100)) plus its 420 ms reveal and the 120 ms gap. The count is read from the
-   DOM with :has(): one rule per count up to the cap, no JavaScript, no inline
-   style, and no fixed clock that a three-couplet ghazal would have to sit
-   through. */
-.page__flow {
+/* Steps 5 — the foot, 120 ms after the couplet above it has arrived.
+   `--after-poem` is that couplet's start (500 + min((n − 1) × 140, 1100)) plus
+   its 420 ms reveal and the 120 ms gap. The count is read from the DOM with
+   :has(): one rule per count up to the cap, no JavaScript, no inline style, and
+   no fixed clock that a three-couplet ghazal would have to sit through. */
+.page {
   --after-poem: 2140ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:first-child:last-child) {
+.page:has(.page__couplets > .couplet:first-child:last-child) {
   --after-poem: 1040ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:nth-child(2):last-child) {
+.page:has(.page__couplets > .couplet:nth-child(2):last-child) {
   --after-poem: 1180ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:nth-child(3):last-child) {
+.page:has(.page__couplets > .couplet:nth-child(3):last-child) {
   --after-poem: 1320ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:nth-child(4):last-child) {
+.page:has(.page__couplets > .couplet:nth-child(4):last-child) {
   --after-poem: 1460ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:nth-child(5):last-child) {
+.page:has(.page__couplets > .couplet:nth-child(5):last-child) {
   --after-poem: 1600ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:nth-child(6):last-child) {
+.page:has(.page__couplets > .couplet:nth-child(6):last-child) {
   --after-poem: 1740ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:nth-child(7):last-child) {
+.page:has(.page__couplets > .couplet:nth-child(7):last-child) {
   --after-poem: 1880ms;
 }
 
-.page__flow:has(> .page__couplets > .couplet:nth-child(8):last-child) {
+.page:has(.page__couplets > .couplet:nth-child(8):last-child) {
   --after-poem: 2020ms;
-}
-
-.reading[data-reveal='revealing'] .page__faal {
-  animation: reveal-fade 360ms ease-out both;
-  animation-delay: var(--after-poem);
 }
 
 .reading[data-reveal='revealing'] .page__foot {
   animation: reveal-foot 300ms ease-out both;
-  animation-delay: calc(var(--after-poem) + 480ms);
+  animation-delay: var(--after-poem);
+}
+
+/* The فال page is a step the reader takes after the reveal has settled, so it
+   fades in on its own; nothing else on the page moves. */
+.reading[data-view='faal'] .page__faal-text {
+  animation: reveal-fade 220ms ease-out both;
 }
 
 /* Under `prefers-reduced-motion: reduce` nothing on this surface moves and
@@ -721,8 +764,8 @@
   .reading[data-reveal] .page__number,
   .reading[data-reveal] .page__title,
   .reading[data-reveal] .couplet__line,
-  .reading[data-reveal] .page__faal,
-  .reading[data-reveal] .page__foot {
+  .reading[data-reveal] .page__foot,
+  .reading[data-view='faal'] .page__faal-text {
     animation: none;
     opacity: 1;
     transform: none;

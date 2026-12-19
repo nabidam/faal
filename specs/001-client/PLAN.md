@@ -9,7 +9,7 @@ history, no account, no stored نیّت. The root page keeps ranking; `/app/` is
 corpus is unreviewed.
 
 **Kernel features (four).** Doorway (book → page), draw (dynamic, URL-less), reading surface (the
-manuscript page with ghazal + فال), share card (a chosen 9:16 template rendered to PNG).
+manuscript page: ghazal and its own فال page), share card (a chosen 9:16 template rendered to PNG).
 
 **Kernel journey** — one visitor, one pass, 390×844 phone:
 
@@ -18,9 +18,11 @@ manuscript page with ghazal + فال), share card (a chosen 9:16 template render
 - **KJ2** Taps. The cover opens, the camera dives in and zooms: three chained clips (4 s, 4 s,
   2 s), muted, «رد کردن» visible from the first frame.
 - **KJ3** Last frame freezes, the page takes over, the number appears, couplets reveal inside the
-  field; فال below them, attribution and controls at the end of the flow.
-- **KJ4** Scrolls inside the field through the whole ghazal (median 8 couplets, up to 25) — frame
-  still, text never on the ornament — then «فال دوباره»: another ghazal replaces it, field scroll
+  field as bayts — first hemistich right, second left; attribution and controls sit on the fixed
+  foot below the band.
+- **KJ4** Scrolls inside the field through the whole ghazal — no corpus ghazal leaves the band,
+  the 25-couplet stress case does — then «تعبیر فال» turns to the interpretation page (poem
+  hidden, prose centred, share at hand), and «فال دوباره» draws another ghazal: field scroll
   resets, no reload, URL unchanged, no cinematic, no reveal replay.
 - **KJ5** «ساخت تصویر»: a sheet lists the templates and previews the 9:16 card; «ذخیرهٔ تصویر»
   downloads a 1080×1920 PNG with matla, one فال sentence, number, wordmark, domain.
@@ -31,10 +33,11 @@ manuscript page with ghazal + فال), share card (a chosen 9:16 template render
 
 **In.** Doorway (poster, tap, three clips, skip, reduced motion, repeat draw); draw (dynamic,
 uniform over ghazals with a reviewed فال, no URL change, no storage, failure and retry);
-manuscript page (the still whole, a scrolling field inside its ornament, RTL type, فال,
-attribution, controls at the end of the flow); reveal (identifier → staggered verses → settled,
-once per entry, reduced-motion static state); share card (runtime manifest templates, canvas
-renderer, PNG download, chooser dialog); corpus boundary (wire contract, fixtures adapter, HTTP adapter, one contract suite);
+manuscript page (the still whole, the poem's field inside its ornament, RTL bayts, a separate
+فال page, attribution and controls on the fixed foot); reveal (identifier → staggered verses →
+settled, once per entry, reduced-motion static state); share card (runtime manifest templates,
+canvas renderer, PNG download, chooser dialog); corpus boundary (wire contract, fixtures adapter,
+HTTP adapter, one contract suite);
 shell, build, preview, deploy mapping, nginx caching; and the document corrections this cycle
 makes false — `AGENTS.md`, `docs/ROADMAP.md` phases 3 and 5, `docs/SEO.md`, `docs/DATA.md` §7,
 `docs/DESIGN.md`.
@@ -59,19 +62,19 @@ offline, browse by radif.
 | R5 | **The ritual runs once per page life.** After KJ3 a second draw skips both clips and sends the current `number` as `exclude`; a reload does not persist the flag. |
 | R6 | **Only reviewed فال publishes.** `make app-fixtures` fails on a pair without a `reviewed` date; the renderer treats missing or non-ISO `faal.reviewed` as a contract violation (test injects one on both adapters); twenty draws each return a date. |
 | R7 | **Nothing stored, nothing in the URL.** After KJ2–KJ5, `location.href` is unchanged and `localStorage`, `sessionStorage`, `document.cookie` are empty. |
-| R8 | **The whole ghazal is readable.** 25 couplets at 360×740: the field scrolls to the last couplet and to «ساخت تصویر», body ≥ 16 px at line-height ≥ 1.7, `field.scrollWidth − field.clientWidth ≤ 1`. |
+| R8 | **The whole ghazal is readable — on one page.** Every corpus record (6–11 bayts) fits the field with no scroll at 320, 360, 390 and 640; bayts set two to a line (first hemistich right, second left), poem body `clamp(0.55rem, 2.7vw, 1rem)` (8.8 px at 320, 16 px from 592 up) at line-height ≥ 1.7. The 25-couplet stress record may scroll: the field reaches its last couplet, the fixed foot keeps «ساخت تصویر» at hand, `field.scrollWidth − field.clientWidth ≤ 1`. Owner amendment, 2026-12-19: fit wins over a 16 px floor. |
 | R9 | **No clipped text.** At 320 px every couplet and the field report `scrollWidth === clientWidth`; glyphs joined (screenshot comparison at 0.2 % tolerance). |
 | R10 | **The card is a real image.** PNG exactly 1080×1920, `fal-hafez-<number>.png`, ≥ 80 KB, drawn with loaded web fonts, all text inside the template `field`. |
 | R11 | **Templates are data.** Runtime files under `/app/templates/` listed in `index.json`; adding `<id>.png`, `<id>.json` and an index entry offers a template with no rebuild and no code change. A test installs a third and asserts three options. |
 | R12 | **The app fails calmly.** Adapter rejecting: book stays shut, one Persian message and «تلاش دوباره», no unhandled rejection in the console. |
 | R13 | **Production CSP holds.** Served by nginx (no `unsafe-inline`): zero CSP violations and zero `securitypolicyviolation` events per screen; no markup-level `style` attribute or inline `<style>` (CSSOM writes are allowed). Checked from U1. |
 | R14 | **The app stays out of search.** `/app/` returns 200 with `<meta name="robots" content="noindex, nofollow">`; robots and sitemap mention no app or ghazal URL; root head unchanged. |
-| R15 | **Keyboard only works.** Tab reaches skip, the field (scrollable, named), «فال دوباره», «ساخت تصویر», template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
+| R15 | **Keyboard only works.** Tab reaches skip, the field (scrollable, named), attribution, «تعبیر فال»/«بازگشت به غزل», «فال دوباره», «ساخت تصویر», template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
 | R16 | **The sheet is a dialog.** Native `<dialog>` (or `role="dialog"` + `aria-modal`), labelled by its heading, focus contained, background inert. |
 | R17 | **The corpus is not bundled.** Gzipped JS for first paint ≤ 350 KB, at most the fixture records, never the divan. `npm run size`. |
 | R18 | **The page is ready before the reveal.** The reveal waits for the still's `decode()` and `document.fonts.ready`; with the still's response delayed 1 s the poetry stays invisible, then reveals once, no flash of unstyled text. The still is requested at tap, not at load (R2). |
 | R19 | **The reveal happens once.** Redraw, template change, dialog open/close or any re-render does not replay it; asserted by counting entries into `data-reveal`. |
-| R20 | **No text over the ornament.** For every fixture including 25 couplets, every text rect lies inside the body field, and that field is ornament-free in the source image (measured x 3.8–96.8 %, y 28.8–70.4 %; the field is inset to 4–96 %, 29–70.2 %). The running head has its own measured gap between the top sprays (x 23.5–76.5 %, y 8–24 %; folio 24–76 %, 8.5 % down). Asserted in e2e at 320, 390, 768, 1440 and 844×390. |
+| R20 | **No text over the ornament.** For every fixture including 25 couplets, every text rect lies inside the body field, and that field is ornament-free in the source image (measured x 3–97 %, y 24–78 %; the field is inset to 4.5–95.5 %, 24.5–77.5 %). The running head has its own measured gap between the top sprays (x 19.8–77 %, y 8–24 %; folio 24–76 %, 8.5–23 %), and the fixed foot a measured band above the bottom sprays (x 14–86 %, y 79.5–88 %; foot 16–84 %, top 80 %). Asserted in e2e at 320, 390, 768, 1440 and 844×390. |
 | R21 | **Reveal is restrained and quick.** Identifier visible ≤ 350 ms after entry, last verse begins ≤ 1.7 s, motion is opacity plus ≤ 8 px Y only, background never animates. |
 | R22 | **Content is not hardcoded.** Rendering a second fixture leaves none of the first record's text in the DOM; visible couplet count equals `couplets.length`. |
 | R23 | **The page is whole.** At 320, 390, 768, 1440 and 844×390 the rendered still shows all four borders and all four corner sprays (no `cover`, no crop, no stretch): measured aspect 0.5625 ± 0.5 %, width ≤ viewport width, and no horizontal document scroll. |
@@ -95,23 +98,28 @@ Video, skip (inline, 44×44), 2 px gold progress hairline. States: **clip 1**, *
 
 ### Screen C — The manuscript page
 
-The still, whole, at `width: min(100vw, 640px)`, never cropped, stretched or tiled. The reading
-surface is a fixed body field over its blank centre — **x 4–96 %, y 29–70.2 % of the page box,
-inside the measured ornament-free 3.8–96.8 % × 28.8–70.4 %** — and the zoomed sheet keeps only
-the four corner sprays. The field scrolls its own content. The running head (number + title +
-rule) is a fixed folio above it, in the narrower clear gap between the top sprays (24–76 %,
-8.5 % down), so the number stays at the top of the white space while the poem scrolls. The page
-never moves; on a phone the document does not scroll either. Portrait is the designed
-orientation.
+The still, whole, at `width: min(100vw, 640px)`, never cropped, stretched or tiled. The poem's
+field sits over the blank centre — **x 4.5–95.5 %, y 24.5–77.5 % of the page box, inside the
+measured ornament-free 3–97 % × 24–78 %** — and the page still keeps only the four corner
+sprays. Bayts are laid out two hemistiches to a line, first on the right, second on the left,
+with a caesura between them, and distributed from the top of the band to its foot. Every corpus
+ghazal fits without scrolling; only the 25-couplet stress record scrolls.
 
-Regions: the fixed folio (running head), then in the field's flow the couplets, فال after a
-hairline, attribution, and the two controls. States: **preparing** (page painted, poetry
-invisible, no spinner), **identifier**, **revealing**, **settled**, **drawing** (controls
-disabled, content kept, no skeleton, scroll reset to 0), **error** (inline, content kept; if the
-still itself fails the ground is `--paper` and the reveal proceeds), **overflow** (field scrolls,
-one quiet hint removed on first scroll), **narrow** (window under 252 px, where the field drops
-under 240 px: one calm line asking for portrait, poem still renders), **focus**, **reduced
-motion** (final at first paint).
+The running head (number + title, no rule) is a fixed folio above the field, in the narrower
+clear gap between the top sprays (24–76 %, 8.5–23 %). The colophon is a second fixed band below
+the field (16–84 %, top 80 %, inside the measured 14–86 % × 79.5–88 % band): attribution,
+source, and three controls. The page never moves; on a phone the document does not scroll
+either. Portrait is the designed orientation.
+
+Regions: the fixed folio, the field (bayts, or the فال prose on its own page), the fixed foot.
+States: **preparing** (page painted, poetry invisible, no spinner), **identifier**,
+**revealing**, **settled**, **drawing** (controls disabled, content kept, no skeleton, scroll
+reset to 0), **error** (inline, content kept; if the still itself fails the ground is `--paper`
+and the reveal proceeds), **overflow** (stress only: field scrolls, one quiet hint removed on
+first scroll), **narrow** (window under 252 px, where the field drops under 240 px: one calm line
+asking for portrait, poem still renders), **focus**, **reduced motion** (final at first paint),
+and the **فال view** (poem hidden, interpretation centred, «بازگشت به غزل» beside the share
+control; a redraw from it lands back on a ghazal).
 
 ### Screen D — Share sheet
 
@@ -204,8 +212,8 @@ composer; the page and its reveal are markup plus CSS.
 1280×2276 q74 (~264 KB, ratio 0.5625 preserved) and used whole — no crops, no derivatives, no
 redraw. It is fetched when the cinematic starts, not at load, so the 10 s of clips hide its
 transfer and R18's decode gate costs the reader nothing. Because the sheet is zoomed to the
-corner sprays, the body field is 92 % × 41 % of the page: a 390 px phone gets a 359 × 286 px
-column and sets one hemistich per line. Masters move to `client/media-src/` (never deployed);
+corner sprays, the field is 91 % × 53 % of the page: a 390 px phone gets a 355 × 368 px column,
+two hemistiches a line. Masters move to `client/media-src/` (never deployed);
 ship `assets/media/{first,second,third}.mp4` (H.264, 720×1280, CRF 26, `faststart`, audio
 stripped; 4 s, 4 s, 2 s), `book-poster.jpg` and `page-still.jpg`, ≤ 1.2 MB per clip.
 
@@ -234,9 +242,9 @@ rendering one fixture ghazal and فال as plain text on the still. Ugly is fine
 Criteria: R2, R3, R13, R14, R17, and the fixtures build gate for R6; kernel e2e written here.
 
 **U2 — The manuscript page.** Deps: U1. Still whole at the computed page box, field rect from the
-measured paper, scroll region with keyboard access and reset, running head, couplet setting, فال
-hairline, attribution, controls in flow, overflow hint, narrow state, safe areas, 320 px check.
-Criteria: R8, R9, R20, R23.
+measured paper, scroll region with keyboard access and reset, running head, bayt setting (two
+hemistiches a line), the فال as its own view, fixed foot with attribution and controls, overflow
+hint, narrow state, safe areas, 320 px check. Criteria: R8, R9, R20, R23.
 
 **U3 — Reveal.** Deps: U2. Decode-and-fonts gate, identifier then verse stagger with capped delay,
 once-per-entry state, no reflow, reduced-motion final state, CSS keyframes only. Criteria: R4, R18,
@@ -297,10 +305,11 @@ On the release build at `/app/`, phone first:
 2. Tap: cover opens, camera dives, skip visible at once; let it finish. (KJ2, R3)
 3. Page takes over; number, then couplets one by one, فال after them. The whole manuscript is
    visible — four borders, corner brackets — nothing reversed. (KJ3, R18, R20, R21)
-4. Scroll inside the page to the end of a long ghazal: the poem moves under a fixed number, the
-   frame does not, the text never touches the ornament, the controls arrive at the end, no
-   horizontal movement. Read a couplet out loud in the 359 px column and judge the 16–17 px type;
-   below 16 px is not an option. (R8, R20, R23)
+4. Read the longest ghazal: it fits the band on one page, two hemistiches a line, first on the
+   right; the frame does not move, no horizontal movement, and nothing touches the ornament.
+   Judge the 10.5 px poem type on the 390 px page and the 8.8 px at 320; the owner chose fit over
+   the old 16 px floor. Then open «تعبیر فال»: poem gone, prose centred, share at hand.
+   (R8, R20, R23)
 5. «فال دوباره» twice: content changes, no reload, no video, URL unchanged, no reveal replay.
    (KJ4, R5, R7, R19)
 6. Application panel: cookies and both storages empty. (R7)

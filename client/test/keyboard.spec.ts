@@ -20,6 +20,8 @@
 //
 // The journey runs at 390×844, the kernel journey's phone.
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from 'playwright/test';
 
 const OPEN = 'گشودن دیوان';
@@ -27,6 +29,13 @@ const SKIP = 'رد کردن';
 const REDRAW = 'فال دوباره';
 const SHARE = 'ساخت تصویر';
 const SAVE = 'ذخیرهٔ تصویر';
+
+/** The 25-couplet layout record, so the field has something to scroll: every
+ *  corpus ghazal now fits one page (R8, page.spec), and R15 still has to prove
+ *  that an overflowing field answers the arrow and page keys. */
+const STRESS = JSON.parse(
+  readFileSync(fileURLToPath(new URL('./fixtures/stress.json', import.meta.url)), 'utf8'),
+);
 
 /** `--gold` on the night ground and `--gold-paper` on paper (DESIGN.md § Tokens). */
 const GOLD = 'rgb(227, 192, 120)';
@@ -75,6 +84,9 @@ async function focused(page: Page): Promise<string> {
 }
 
 test('R15: the whole product is usable with Tab, Enter, Space and Escape alone', async ({ page }) => {
+  await page.addInitScript((payload) => {
+    (window as unknown as { __faalDraw: () => unknown }).__faalDraw = () => ({ ok: payload });
+  }, STRESS);
   await page.goto('/app/');
   await page.waitForLoadState('networkidle');
 
@@ -96,6 +108,11 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await page.keyboard.press('Enter');
   const field = page.getByRole('region', { name: 'غزل' });
   await expect(field).toBeVisible();
+  // The stress record has done its job (the field overflows for step 4); from
+  // here the pages are real draws, so «فال دوباره» really changes the record.
+  await page.evaluate(() => {
+    delete (window as unknown as { __faalDraw?: unknown }).__faalDraw;
+  });
   await page.keyboard.press('Tab');
   expect(await focused(page), 'the field is the page’s first stop').toBe('page__field');
   await expect(field).toHaveAccessibleName('غزل');
@@ -125,6 +142,11 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
 
   await page.keyboard.press('Tab');
   expect(await focused(page)).toBe('page__control');
+  await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
+  expectPainted(await ring(page), GOLD_PAPER);
+
+  await page.keyboard.press('Tab');
+  expect(await focused(page), '«فال دوباره» follows «تعبیر فال»').toBe('page__control');
   await expect(page.getByRole('button', { name: REDRAW })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
 

@@ -117,9 +117,17 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('h1')).toContainText(faDigits(record.ghazal.number));
   await expect(page.locator('.couplet')).toHaveCount(record.ghazal.couplets.length);
-  expect(text).toContain(record.faal.text);
   expect(text).toContain(ATTRIBUTION);
   expect(text).toContain('روایت کهن');
+
+  // The فال is its own page now (the owner's 2026-12-19 decision): the reader
+  // turns the sheet by «تعبیر فال», the ghazal leaves the field and the
+  // interpretation takes its place, whole and reachable with the share control.
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
+  await expect(page.locator('.page__faal-text')).toHaveText(record.faal.text);
+  await expect(page.locator('.couplet')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'تعبیر فال' })).toBeVisible();
   await expect(page.getByRole('link', { name: ATTRIBUTION })).toHaveAttribute(
     'href',
     record.ghazal.attribution.url,

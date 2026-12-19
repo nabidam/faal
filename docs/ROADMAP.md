@@ -100,9 +100,10 @@ this cycle comes first, and the data work continues beside it.
       reduced-motion path (`001-client/U4`)
 - [x] Draw: **dynamic and URL-less** — no `/ghazal/N`, no reload, no history, no storage;
       «فال دوباره» sends the current number as `exclude` (`001-client/U5`)
-- [x] The manuscript page: the zoomed supplied still used whole, the ghazal number fixed at
-      the top of the white space, the poem scrolling in a wide measured field, فال, attribution,
-      both controls at the end of the flow (`001-client/U2`, change C1)
+- [x] The manuscript page: the supplied still used whole, the number fixed at the top of the
+      white space, the ghazal set two hemistiches a line in a wide measured field — every
+      corpus ghazal fits one page — the فال on its own page, attribution and three controls on
+      the fixed foot (`001-client/U2`, changes C1, C3)
 - [x] Share card: 1080×1920 PNG from a runtime template manifest at `/app/templates/`
       (`001-client/U6`, `U7`)
 - [x] Corpus boundary: fixtures adapter now, same-origin `/api/v1/draw` later, one contract

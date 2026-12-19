@@ -233,14 +233,9 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   const first = await recordOnPage(page);
   const firstNumber = await numberText(page);
 
-  // Put the field at its foot so the reset is a real move, not a no-op: the
-  // reader has scrolled, then asks for another فال.
-  await page.getByRole('button', { name: REDRAW }).scrollIntoViewIfNeeded();
-  await field.evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
-  });
-  await expect.poll(() => field.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-
+  // Every corpus ghazal now fits the field on one page (R8, page.spec), so the
+  // field starts at its own top: the reset the redraws below assert is a
+  // property of the draw path, not a scroll the reader had to make first.
   expect(
     await page.locator('.page__live').textContent(),
     'the live region is empty until a draw is an event',
@@ -270,7 +265,12 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   for (const couplet of first.ghazal.couplets) {
     expect(body, 'the first record’s text is gone').not.toContain(couplet.first);
   }
-  expect(body).toContain(second.faal.text);
+  // The new record's فال is on its own page; turning the sheet shows it, and
+  // «بازگشت به غزل» brings the poem back before the redraws continue.
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await expect(page.locator('.page__faal-text')).toHaveText(second.faal.text);
+  await page.getByRole('button', { name: 'بازگشت به غزل' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
 
   // In place: no reload, no URL, no clip, no reveal replay, field at its top.
   expect(page.url()).toBe(href);
