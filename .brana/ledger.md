@@ -49,3 +49,4 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | --- | --- | --- | --- |
 | U0 | server scaffold, one builder, corpus gate, api targets | done | 2026-12-19 |
 | U1 | walking skeleton: draw, health, preview proxy, api e2e | done | 2026-12-19 |
+| U2 | publication gate in the loader and the generator | done | 2026-12-19 |

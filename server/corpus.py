@@ -5,22 +5,76 @@ snapshot date, one `{ghazal, faal}` record per reviewed pair). The service reads
 it once at boot into a list of dicts; no request touches the disk and nothing is
 cached or written (R12).
 
-The loader here is deliberately shallow — U2 owns the publication gate (schema,
-`reviewed` ISO, `source`, non-empty `couplets`, non-empty pool), and U3 owns the
-draw's uniformity and the seed. What U1 needs is the file's own shape: a draw
-can only be built from a record that has a `ghazal` and a `faal`.
+The loader is the publication gate (R3): it refuses the whole file unless the
+schema is 1, the snapshot date is ISO, the pool is not empty, and every record
+carries a positive `ghazal.number`, a non-empty whole `couplets` list, a real
+`faal.text`, a `faal.source` of `recovered`/`authored` and an ISO
+`faal.reviewed`. `scripts/corpus_build.py` enforces the same rules on what the
+generator builds, so a hand-edited or half-built corpus can never be served: the
+process stops before uvicorn accepts a connection.
 """
 
 from __future__ import annotations
 
 import json
 import random
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+# The only two provenances a fal may carry.
+SOURCES = ("recovered", "authored")
 
 
 class CorpusError(Exception):
     """The corpus cannot be served; the process must stop, never paper over it."""
+
+
+def _is_iso_date(value: Any) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _validate_record(record: Any, position: int, path: Path) -> None:
+    where = f"{path} record {position}"
+    if not isinstance(record, dict):
+        raise CorpusError(f"{where} is not an object")
+    ghazal = record.get("ghazal")
+    faal = record.get("faal")
+    if not isinstance(ghazal, dict):
+        raise CorpusError(f"{where} has no ghazal object")
+    if not isinstance(faal, dict):
+        raise CorpusError(f"{where} has no faal object")
+
+    number = ghazal.get("number")
+    if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+        raise CorpusError(f"{where} has ghazal.number={number!r}; expected a positive integer")
+    where = f"{path} record {position} (ghazal {number})"
+
+    couplets = ghazal.get("couplets")
+    if not isinstance(couplets, list) or not couplets:
+        raise CorpusError(f"{where} has no couplets; `couplets` is never empty")
+    for order, couplet in enumerate(couplets, start=1):
+        if not isinstance(couplet, dict):
+            raise CorpusError(f"{where} couplet {order} is not an object")
+        for side in ("first", "second"):
+            text = couplet.get(side)
+            if not isinstance(text, str) or not text.strip():
+                raise CorpusError(f"{where} couplet {order} has no {side} hemistich")
+
+    text = faal.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise CorpusError(f"{where} has no fal text")
+    source = faal.get("source")
+    if source not in SOURCES:
+        raise CorpusError(f"{where} has source={source!r}; expected recovered|authored")
+    if not _is_iso_date(faal.get("reviewed")):
+        raise CorpusError(f"{where} has reviewed={faal.get('reviewed')!r}; expected an ISO date")
 
 
 class Corpus:
@@ -42,21 +96,22 @@ class Corpus:
         except (OSError, json.JSONDecodeError) as exc:
             raise CorpusError(f"{path} is not readable JSON: {exc}") from exc
 
-        schema = document.get("schema") if isinstance(document, dict) else None
-        corpus = document.get("corpus") if isinstance(document, dict) else None
-        records = document.get("records") if isinstance(document, dict) else None
-        if not isinstance(schema, int) or not isinstance(corpus, str):
-            raise CorpusError(f"{path} has no schema/corpus header")
+        if not isinstance(document, dict):
+            raise CorpusError(
+                f"{path} is not a corpus document; expected schema, corpus and records"
+            )
+        schema = document.get("schema")
+        corpus = document.get("corpus")
+        records = document.get("records")
+        if schema != 1 or isinstance(schema, bool):
+            raise CorpusError(f"{path} schema={schema!r}; the corpus schema must be 1")
+        if not _is_iso_date(corpus):
+            raise CorpusError(f"{path} corpus={corpus!r}; expected an ISO snapshot date")
         if not isinstance(records, list) or not records:
-            raise CorpusError(f"{path} has no records; a draw would have nothing to serve")
+            raise CorpusError(f"{path} publishes no records; a draw would have nothing to serve")
 
-        for record in records:
-            if (
-                not isinstance(record, dict)
-                or not isinstance(record.get("ghazal"), dict)
-                or not isinstance(record.get("faal"), dict)
-            ):
-                raise CorpusError(f"{path} has a record without a ghazal and a faal")
+        for position, record in enumerate(records, start=1):
+            _validate_record(record, position, path)
         return cls(schema=schema, corpus=corpus, records=records)
 
     @property

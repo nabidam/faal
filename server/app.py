@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import parse_qs
 
-from server.corpus import Corpus
+from server.corpus import Corpus, CorpusError
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_CORPUS = HERE / "corpus.json"
@@ -71,7 +71,11 @@ class Settings:
 # Read once at import: a malformed env value or a corpus the loader refuses stops
 # the process before uvicorn accepts a connection. Nothing is read per request.
 settings = Settings.from_env()
-CORPUS = Corpus.load(settings.corpus)
+try:
+    CORPUS = Corpus.load(settings.corpus)
+except CorpusError as exc:
+    # One clear line, exit 1: a corpus that cannot publish must not be served.
+    raise SystemExit(f"faal-api: {exc}") from exc
 
 
 def error_body(code: str, message: str) -> bytes:

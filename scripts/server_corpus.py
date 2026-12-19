@@ -8,7 +8,10 @@ The published pool is **reviewed ∩ has a ghazal ∩ `complete != false`**, pai
 by the one rule (order *n* ↔ ghazal *n*) and validated by the one builder in
 `scripts/corpus_build.py` — the same code that writes the app's fixtures. A
 reviewed fal whose text is known to be cut off (`complete: false`) or whose
-ghazal is absent stays out of the pool; it is never patched by hand.
+ghazal is absent stays out of the pool; it is never patched by hand. The
+document is passed through `validate_document` before it is rendered, so a
+generator bug stops the run instead of writing a corpus the service's loader
+would refuse at boot.
 
 The service loads this file read-only at boot (one dict, no database, no
 per-request file read). `server/corpus.json` is generated and committed: this

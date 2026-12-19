@@ -26,6 +26,13 @@ known to be cut off), decided by the caller; the fixtures never select such an
 order. Nothing is ever patched by hand afterwards: the two generators are the
 only writers.
 
+`validate_document` is that gate run over the *built* document — schema 1, an
+ISO snapshot date, at least one record, and every record carrying a positive
+`ghazal.number`, a non-empty whole `couplets` list, a real `faal.text`, a known
+`faal.source` and an ISO `faal.reviewed`. `build_document` (below) calls it, so
+a generator cannot write what the service's loader would refuse; `server/
+corpus.py` holds the same rules for the committed file it reads at boot.
+
 Input:  data/hafez.json   (pinned Ganjoor snapshot, `make data`)
         data/faal.json    (`make fal`, reviewed fal texts only)
         data/meta.json    (optional; its built_at date names the snapshot)
@@ -47,6 +54,10 @@ META_JSON = ROOT / "data" / "meta.json"
 SCHEMA = 1
 EDITION = "ganjoor-495"
 GANJOOR_ORIGIN = "https://ganjoor.net"
+
+# The only two provenances a fal may carry. Anything else (e.g. the contract's
+# old `imported`) does not publish.
+VALID_SOURCES = ("recovered", "authored")
 
 
 class CorpusError(Exception):
@@ -76,14 +87,21 @@ def snapshot_date() -> str:
     return date.today().isoformat()
 
 
+def iso_date(value: Any, where: str) -> str:
+    """`value` as an ISO date, or a CorpusError naming `where`."""
+    if not isinstance(value, str) or not value.strip():
+        raise CorpusError(f"{where} is missing an ISO date")
+    try:
+        return date.fromisoformat(value).isoformat()
+    except ValueError as exc:
+        raise CorpusError(f"{where}={value!r} is not an ISO date") from exc
+
+
 def iso_reviewed(value: Any, order: int) -> str:
     """`reviewed` must be an ISO date, or the fal does not publish."""
     if not isinstance(value, str) or not value.strip():
         raise CorpusError(f"fal order {order} has no reviewed date; reviewed text only")
-    try:
-        return date.fromisoformat(value).isoformat()
-    except ValueError as exc:
-        raise CorpusError(f"fal order {order} reviewed={value!r} is not an ISO date") from exc
+    return iso_date(value, f"fal order {order} reviewed")
 
 
 def strip_metre_name(metre: Any, number: int) -> str:
@@ -142,6 +160,72 @@ def faal_record(fal: dict[str, Any], order: int) -> dict[str, Any]:
     return {"text": text, "source": source, "reviewed": iso_reviewed(fal.get("reviewed"), order)}
 
 
+def _positive_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def validate_ghazal(ghazal: Any, where: str) -> None:
+    """A ghazal a reader can be given: a positive number and whole couplets."""
+    if not isinstance(ghazal, dict):
+        raise CorpusError(f"{where} has no ghazal object")
+    number = ghazal.get("number")
+    if not _positive_int(number):
+        raise CorpusError(f"{where} has ghazal.number={number!r}; expected a positive integer")
+    couplets = ghazal.get("couplets")
+    if not isinstance(couplets, list) or not couplets:
+        raise CorpusError(f"{where} ghazal {number} has no couplets; `couplets` is never empty")
+    for position, couplet in enumerate(couplets, start=1):
+        if not isinstance(couplet, dict):
+            raise CorpusError(f"{where} ghazal {number} couplet {position} is not an object")
+        for side in ("first", "second"):
+            text = couplet.get(side)
+            if not isinstance(text, str) or not text.strip():
+                raise CorpusError(
+                    f"{where} ghazal {number} couplet {position} has no {side} hemistich"
+                )
+
+
+def validate_faal(faal: Any, where: str) -> None:
+    """A fal that may publish: real text, a known source, an ISO `reviewed`."""
+    if not isinstance(faal, dict):
+        raise CorpusError(f"{where} has no faal object")
+    text = faal.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise CorpusError(f"{where} has no fal text")
+    source = faal.get("source")
+    if source not in VALID_SOURCES:
+        raise CorpusError(f"{where} has source={source!r}; expected recovered|authored")
+    iso_date(faal.get("reviewed"), f"{where} reviewed")
+
+
+def validate_record(record: Any, where: str) -> None:
+    """One published pair: a ghazal and a fal, both whole."""
+    if not isinstance(record, dict):
+        raise CorpusError(f"{where} is not a record")
+    validate_ghazal(record.get("ghazal"), f"{where} ghazal")
+    validate_faal(record.get("faal"), f"{where} faal")
+
+
+def validate_document(document: Any) -> None:
+    """The publication gate over a built or committed document (R3).
+
+    Called by `build_document`, so the two generators enforce exactly what the
+    service's loader enforces; the loader holds its own copy because the server
+    ships without `scripts/`.
+    """
+    if not isinstance(document, dict):
+        raise CorpusError("the corpus is not a JSON object with schema, corpus and records")
+    schema = document.get("schema")
+    if schema != 1 or isinstance(schema, bool):
+        raise CorpusError(f"the corpus schema is {schema!r}; it must be 1")
+    iso_date(document.get("corpus"), "the corpus snapshot date")
+    records = document.get("records")
+    if not isinstance(records, list) or not records:
+        raise CorpusError("the corpus has no records; a draw would have nothing to serve")
+    for position, record in enumerate(records, start=1):
+        validate_record(record, f"record {position}")
+
+
 def load_sources() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The two snapshots, loaded and typed once."""
     return load_json(HAFEZ_JSON), load_json(FAAL_JSON)
@@ -177,10 +261,10 @@ def pair_record(fal: dict[str, Any], ghazals: Mapping[int, dict[str, Any]]) -> d
 
 
 def build_document(corpus: str, records: list[dict[str, Any]]) -> dict[str, Any]:
-    """The generated file's shape: schema, snapshot date, paired records."""
-    if not records:
-        raise CorpusError("the corpus has no records; a draw would have nothing to serve")
-    return {"schema": SCHEMA, "corpus": corpus, "records": records}
+    """The generated file's shape: schema, snapshot date, validated records."""
+    document = {"schema": SCHEMA, "corpus": corpus, "records": records}
+    validate_document(document)
+    return document
 
 
 def render(payload: Any) -> str:
