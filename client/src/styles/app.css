@@ -7,66 +7,115 @@
 /* --- doorway ------------------------------------------------------------ */
 
 .doorway {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.25rem;
-  min-height: 100svh;
-  padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+  width: 100%;
+  height: 100svh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ink);
   text-align: center;
 }
 
-.doorway__title {
-  color: var(--text);
-}
-
 .doorway__poster {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   display: block;
-  width: auto;
-  height: min(58svh, 420px);
-  max-width: 100%;
-}
-
-.doorway__intent {
-  max-width: 34ch;
-  margin: 0;
-  color: var(--text-soft);
-  font-weight: 300;
-  font-size: clamp(1rem, 0.95rem + 0.5vw, 1.18rem);
-  line-height: 1.9;
-  text-wrap: balance;
-}
-
-.doorway__open {
-  min-width: 64px;
-  min-height: 64px;
-  padding: 0.85rem 1.7rem;
-  border: 1px solid var(--text-muted);
-  border-radius: 3px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 1.05rem;
-  cursor: pointer;
-  transition: transform 180ms ease-out;
+  width: min(100%, calc(100dvh * 9 / 16));
+  height: min(100%, calc(100vw * 16 / 9));
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
   transform: scale(1);
+  transition: transform 180ms ease-out;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--ink) 13%,
+    var(--ink) 87%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--ink) 13%,
+    var(--ink) 87%,
+    transparent 100%
+  );
 }
 
-/* Screen A `armed`: the target warms — the quiet greige border and label
-   become the night's gold, the ink inset appears — and it lifts by 1.012 while
-   it is pressed. Tokens only, and the transform is the only motion on the
-   night ground: one 180 ms transition, no keyframes, nothing that loops. */
+/* On viewports wider than the poster's 9:16 frame, dissolve its edges in a
+   soft candlelit vignette so it sits organically on the ink ground without
+   darkening or cropping the book itself. */
+@media (min-aspect-ratio: 9 / 16) {
+  .doorway__poster {
+    mask-image: radial-gradient(
+      ellipse 60% 56% at 50% 50%,
+      var(--ink) 74%,
+      transparent 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      ellipse 60% 56% at 50% 50%,
+      var(--ink) 74%,
+      transparent 100%
+    );
+    mask-composite: initial;
+    -webkit-mask-composite: initial;
+  }
+}
+
+/* Edge-only scrim over the empty wood above and below the book so both text
+   lines hold high contrast while the book (y 22–78 %) stays untouched. */
+.doorway__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--ink) 88%, transparent) 0%,
+      color-mix(in srgb, var(--ink) 50%, transparent) 12%,
+      transparent 23%
+    ),
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ink) 92%, transparent) 0%,
+      color-mix(in srgb, var(--ink) 56%, transparent) 12%,
+      transparent 23%
+    );
+}
+
+/* Full-viewport tappable surface: no visible chrome, preserves every existing
+   handler and keyboard stop. `transform` keeps the subtle armed press feel. */
+.doorway__open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transform: scale(1);
+  transition: transform 180ms ease-out;
+}
+
 .doorway__open[data-armed='true'] {
-  border-color: var(--gold);
-  background: var(--ink-800);
-  color: var(--gold);
   transform: scale(1.012);
 }
 
-.doorway__open:hover:not(:disabled) {
-  border-color: var(--gold);
-  background: var(--ink-800);
+.doorway:has(.doorway__open[data-armed='true']) .doorway__poster {
+  transform: scale(1.012);
 }
 
 .doorway__open:disabled {
@@ -75,29 +124,128 @@
 
 .doorway__open:focus-visible {
   outline: 2px solid var(--gold);
-  outline-offset: 3px;
+  outline-offset: -4px;
 }
 
-/* Screen A `loading`: the shut book's own line (PLAN § 4). */
-.doorway__loading {
+/* Text overlay pinned cleanly to the dark wood bands above and below the book.
+   `pointer-events: none` lets taps anywhere on the screen reach `.doorway__open`. */
+.doorway__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  pointer-events: none;
+}
+
+.doorway__top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22%;
+  padding-block-start: max(1rem, env(safe-area-inset-top));
+}
+
+.doorway__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 21%;
+  padding-block-end: max(1rem, env(safe-area-inset-bottom));
+}
+
+.doorway__heading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: color-mix(in srgb, var(--gold) 82%, var(--text));
+}
+
+.doorway__ornament {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: color-mix(in srgb, var(--gold) 70%, transparent);
+}
+
+.doorway__ornament::before {
+  content: '';
+  display: block;
+  width: clamp(1.75rem, 8vw, 3.75rem);
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--gold) 65%, transparent),
+    transparent
+  );
+}
+
+.doorway__ornament--end {
+  flex-direction: row-reverse;
+}
+
+.doorway__ornament--end::before {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--gold) 65%, transparent),
+    transparent
+  );
+}
+
+.doorway__title {
   margin: 0;
-  max-width: 34ch;
-  color: var(--text-soft);
-  font-weight: 300;
-  font-size: 0.95rem;
-  line-height: 1.9;
+  color: color-mix(in srgb, var(--gold) 82%, var(--text));
+  font-family: 'Mirza', 'Vazirmatn', serif;
+  font-weight: 400;
+  font-size: clamp(1.4rem, 1.15rem + 0.9vw, 1.85rem);
+  line-height: 1.45;
+  text-shadow:
+    0 1px 12px color-mix(in srgb, var(--ink) 95%, transparent),
+    0 0 24px color-mix(in srgb, var(--gold) 14%, transparent);
 }
 
-/* Under `prefers-reduced-motion: reduce` the press has no motion at all; the
-   colour change stays, because it is state, not movement (R4). */
-@media (prefers-reduced-motion: reduce) {
-  .doorway__open {
-    transition: none;
+@keyframes doorway-hint {
+  0%,
+  100% {
+    opacity: 0.78;
   }
+  50% {
+    opacity: 1;
+  }
+}
 
-  .doorway__open[data-armed='true'] {
-    transform: none;
-  }
+.doorway__intent {
+  max-width: 44ch;
+  margin: 0;
+  color: color-mix(in srgb, var(--gold) 55%, var(--text));
+  font-weight: 300;
+  font-size: clamp(0.84rem, 0.74rem + 0.42vw, 1.02rem);
+  line-height: 1.7;
+  text-wrap: balance;
+  text-shadow: 0 1px 14px color-mix(in srgb, var(--ink) 92%, transparent);
+  animation: doorway-hint 4.6s ease-in-out infinite;
+}
+
+.doorway:has(.doorway__open[data-armed='true']) .doorway__intent {
+  animation: none;
+  opacity: 1;
+}
+
+/* Screen A `error`: one sentence and one way back, on the still-shut book
+   (PLAN § 4; CONVENTIONS.md § Error style). Re-enables pointer events so the
+   retry button sits cleanly above the full-screen `.doorway__open` button. */
+.doorway__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+  pointer-events: auto;
 }
 
 .doorway__error {
@@ -105,34 +253,45 @@
   max-width: 34ch;
   color: var(--text-soft);
   font-weight: 300;
-}
-
-/* Screen A `error`: one sentence and one way back, on the still-shut book
-   (PLAN § 4; CONVENTIONS.md § Error style). No panel, no fill — the night
-   ground and the book are the surface. */
-.doorway__failure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
+  font-size: 0.92rem;
+  line-height: 1.7;
 }
 
 .doorway__retry {
   min-width: 44px;
   min-height: 44px;
-  padding: 0.5rem 1.2rem;
+  padding: 0.45rem 1.2rem;
   border: 1px solid var(--gold);
   border-radius: 3px;
   background: none;
   color: var(--gold);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   cursor: pointer;
 }
 
 .doorway__retry:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
+}
+
+/* Under `prefers-reduced-motion: reduce` nothing moves or breathes; colour and
+   state remain intact (R4). */
+@media (prefers-reduced-motion: reduce) {
+  .doorway__poster,
+  .doorway__open {
+    transition: none;
+  }
+
+  .doorway__open[data-armed='true'],
+  .doorway:has(.doorway__open[data-armed='true']) .doorway__poster {
+    transform: none;
+  }
+
+  .doorway__intent {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* --- cinematic ---------------------------------------------------------- */

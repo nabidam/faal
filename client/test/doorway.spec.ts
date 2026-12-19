@@ -15,7 +15,6 @@ import { expect, test, type Page } from 'playwright/test';
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
-const LOADING_LABEL = 'کتاب گشوده می‌شود…';
 
 interface Wire {
   clips: string[];
@@ -94,10 +93,10 @@ test('the target arms on press, then 400 ms on the shut book', async ({ page }) 
 
   await page.mouse.up();
 
-  // Screen A `loading`: the book stays shut, the label is up, the target is
-  // disabled, and nothing is playing yet.
+  // Screen A `loading`: the book stays shut, the target is disabled, and
+  // nothing is playing yet.
   await expect(page.locator('[data-phase="loading"]')).toBeVisible({ timeout: 500 });
-  await expect(page.getByText(LOADING_LABEL)).toBeVisible();
+  await expect(page.locator('.doorway__loading')).toHaveCount(0);
   await expect(opener).toBeDisabled();
   await expect(page.getByRole('button', { name: SKIP })).toBeVisible({ timeout: 200 });
   expect(
@@ -302,12 +301,17 @@ test('the night ground is still: the poster is the only image and nothing runs',
   // only CSSOM write is the hairline, and it does not exist yet).
   expect(await page.locator('[style]').count(), 'no style attribute in the markup').toBe(0);
 
-  // "Nothing moves": no running animation of any kind — no looping glow, no
-  // drifting gradient, nothing that costs paint while the reader makes a نیّت.
-  expect(
-    await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length),
-    'nothing animates on the night ground',
-  ).toBe(0);
+  // Only the secondary instruction carries a subtle opacity breath on the
+  // night ground; no other element animates while the reader makes a نیّت.
+  const runningAnimations = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.playState === 'running')
+      .map((animation) => (animation as CSSAnimation).animationName),
+  );
+  expect(runningAnimations, 'only the subtle instruction opacity breath runs').toEqual([
+    'doorway-hint',
+  ]);
 
   // The idle ground before the tap is one cheap frame: no long task over 200 ms.
   const longtasks = await page.evaluate(
@@ -340,11 +344,11 @@ test('R4/R12: a slow draw under reduced motion is a busy shut book, not a dead o
   const opener = page.getByRole('button', { name: OPEN });
   await opener.click();
 
-  // At 300 ms the draw is still pending: the book is busy and says so, the
-  // target is disabled rather than enabled-but-inert, and no clip is involved.
+  // At 300 ms the draw is still pending: the book is busy, the target is
+  // disabled rather than enabled-but-inert, and no clip is involved.
   await page.waitForTimeout(300);
   await expect(page.locator('.doorway')).toHaveAttribute('aria-busy', 'true');
-  await expect(page.getByRole('status')).toHaveText(LOADING_LABEL);
+  await expect(page.locator('.doorway__loading')).toHaveCount(0);
   await expect(opener).toBeDisabled();
   await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', 'idle');
   expect(await page.locator('video').count(), 'reduced motion stays poster-only').toBe(0);
