@@ -461,3 +461,87 @@ test('a second press aborts the draw in flight and the newer one lands', async (
 
   await expectQuiet(page, wire);
 });
+
+test('R12: a skip during a pending draw never leaves a blank surface', async ({ page }) => {
+  // The reviewer's first repro: a draw that never settles. «رد کردن» must not
+  // enter `reading` before a record exists, so the cinematic/loading layer stays
+  // up and `.app` is never an empty box.
+  await page.addInitScript(() => {
+    window.__faalDraw = () => new Promise<never>(() => {});
+  });
+
+  await page.goto('/app/');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: OPEN }).click();
+  await page.waitForTimeout(120);
+  await page.getByRole('button', { name: SKIP }).click();
+
+  // No record, no page: the surface that is up is still the ritual's.
+  await expect(page.locator('.reading')).toHaveCount(0);
+  await expect(page.locator('.cinematic')).toBeVisible();
+  await expect(page.getByRole('button', { name: SKIP })).toBeVisible();
+  expect(
+    await page.evaluate(() => (document.querySelector('.app') as HTMLElement).children.length),
+    '.app is not blank',
+  ).toBeGreaterThan(0);
+  expect(
+    await page.evaluate(() => {
+      const visible = [...(document.querySelector('.app') as HTMLElement).children].filter(
+        (child) => (child as HTMLElement).getClientRects().length > 0,
+      );
+      return visible.length;
+    }),
+    'a visible surface remains',
+  ).toBeGreaterThan(0);
+
+  // Still no page 800 ms later while the draw is pending.
+  await page.waitForTimeout(800);
+  await expect(page.locator('.reading')).toHaveCount(0);
+  await expect(page.locator('.cinematic')).toBeVisible();
+});
+
+test('R12: a skip during a failed draw leaves both recovery controls live', async ({ page }) => {
+  // The reviewer's second repro: skip, the unavailable failure settles, and
+  // «تلاش دوباره» must start a new draw rather than being dead state.
+  await page.addInitScript(() => {
+    const calls: number[] = [];
+    (window as unknown as { __skipDrawCalls: number[] }).__skipDrawCalls = calls;
+    window.__faalDraw = () => {
+      calls.push(performance.now());
+      return { fail: 'unavailable' };
+    };
+  });
+
+  await page.goto('/app/');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: OPEN }).click();
+  await page.waitForTimeout(120);
+  await page.getByRole('button', { name: SKIP }).click();
+
+  // The one automatic retry settles into the doorway's calm error.
+  await expect(page.getByRole('alert')).toHaveText(UNAVAILABLE, { timeout: 8_000 });
+  const retry = page.getByRole('button', { name: RETRY });
+  await expect(retry).toBeVisible();
+  await expect(page.locator('.cinematic')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: OPEN })).toBeEnabled();
+
+  const before = await page.evaluate(
+    () => (window as unknown as { __skipDrawCalls: number[] }).__skipDrawCalls.length,
+  );
+  expect(before, 'the draw and its one automatic retry').toBe(2);
+
+  await retry.click();
+
+  // A new draw call happened and the state moved: the book is loading again,
+  // then the same honest error — never a stranded idle surface.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { __skipDrawCalls: number[] }).__skipDrawCalls.length,
+      ),
+    )
+    .toBeGreaterThan(before);
+  await expect(page.locator('.app')).toHaveAttribute('data-phase', 'loading');
+  await expect(page.getByRole('alert')).toHaveText(UNAVAILABLE, { timeout: 8_000 });
+  await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
+});

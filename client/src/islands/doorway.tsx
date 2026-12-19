@@ -229,6 +229,12 @@ export default function Doorway({ base }: { base: string }) {
   // One controller per request: a newer request aborts the older, and unmount
   // aborts whatever is left.
   const controllerRef = useRef<AbortController | null>(null);
+  // The record the page will show, readable by `skip` in the same task the draw
+  // settles in. Without it a skip could ask the surface to enter `reading`
+  // before React has re-rendered with the new `draw`, and the page would render
+  // as an empty `.app` (PLAN § 4 Screen C has no reading state without a
+  // record).
+  const drawRef = useRef<DrawResponse | null>(null);
 
   /** The retry policy's own log, published on the surface for the e2e. */
   const noteRetry = useCallback((waitMs: number) => {
@@ -237,6 +243,8 @@ export default function Doorway({ base }: { base: string }) {
   }, []);
 
   const enterReadingState = useCallback(() => {
+    // No record, no page: a skip during a pending draw waits for the draw.
+    if (!drawRef.current) return;
     ritualDoneRef.current = true;
     setPhase('reading');
   }, []);
@@ -281,8 +289,13 @@ export default function Doorway({ base }: { base: string }) {
       // rejection — leaves the book shut with one sentence and one way back.
       if (controller.signal.aborted) return;
       setFailure(failureCode(reason));
+      // Every reset path clears the whole ritual state, not just the two flags
+      // `begin` reads at entry: a skip during this draw may already have been
+      // recorded, and a stale `ritualDoneRef` would make «تلاش دوباره» and
+      // «گشودن دیوان» both no-ops forever (R12).
       startedRef.current = false;
       skippedRef.current = false;
+      ritualDoneRef.current = false;
       setPhase('idle');
       return;
     } finally {
@@ -294,6 +307,7 @@ export default function Doorway({ base }: { base: string }) {
 
     // The draw lands at once; the page can be entered from here the moment the
     // reader skips, and the loading state is only what is left of the 400 ms.
+    drawRef.current = response;
     setDraw(response);
     if (reduced || skippedRef.current) {
       enterReadingState();
@@ -331,6 +345,7 @@ export default function Doorway({ base }: { base: string }) {
         if (controller.signal.aborted) return;
         // A new object is the Page's cue to reset the field and its hint; the
         // reveal is already `settled` and is not re-entered (R19).
+        drawRef.current = response;
         setDraw(response);
       } catch (reason) {
         // A stale request's failure belongs to a draw the reader already
@@ -354,6 +369,10 @@ export default function Doorway({ base }: { base: string }) {
 
   const retryFromDoorway = useCallback(() => {
     startedRef.current = false;
+    skippedRef.current = false;
+    // Belt and braces with the failure path above: a retry from the shut book
+    // must always be able to enter the ritual again.
+    ritualDoneRef.current = false;
     void begin();
   }, [begin]);
 
@@ -361,10 +380,11 @@ export default function Doorway({ base }: { base: string }) {
 
   const skip = useCallback(() => {
     skippedRef.current = true;
-    // The draw is a microtask away and `begin` has already stored it, so a skip
-    // during the 400 ms is the page at once; if it ever arrives first, the
-    // island holds the night ground rather than flashing the shut book again.
-    enterReadingState();
+    // A skip during a pending draw is an intent, not a page: the cinematic /
+    // loading layer stays up until the record lands, and `begin` enters the
+    // reading state the moment it does. A skip after the record has landed is
+    // the page at once. Either way this never renders `.app` with no surface.
+    if (drawRef.current) enterReadingState();
   }, [enterReadingState]);
 
   // Unmount aborts the draw in flight: nothing may resolve into a tree that is

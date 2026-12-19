@@ -16,3 +16,7 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | U8 | HTTP adapter and contract suite | done | 2026-12-19 |
 | U9 | a11y and performance pass | done | 2026-12-19 |
 | U10 | perimeter, docs, deploy | done | 2026-12-20 |
+| F1 | no blank reading surface, live recovery after skip | done | 2026-12-20 |
+| F2 | nothing focusable before it is painted | done | 2026-12-20 |
+| F3 | 25-couplet stress case and the glyph screenshot | done | 2026-12-20 |
+| F4 | save disabled without a card; a dropped template is visible | done | 2026-12-20 |
