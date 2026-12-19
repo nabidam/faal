@@ -252,9 +252,19 @@ describe('dynamic layout engine', () => {
           expect(plan.coupletIndices).toEqual(record.ghazal.couplets.map((_, i) => i));
           expect(plan.poemLayout).toBe('paired');
           expect(plan.coupletMarks).toHaveLength(record.ghazal.couplets.length);
-          const firstMarkX = plan.coupletMarks[0].x;
+          const centre = plan.field.x + plan.field.width / 2;
           for (const mark of plan.coupletMarks) {
-            expect(Math.abs(mark.x - firstMarkX)).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(mark.x - centre)).toBeLessThanOrEqual(0.5);
+          }
+          // Verify mirrored center alignment: first verse left-aligned, second verse right-aligned,
+          // equidistant from the center symbol.
+          const matlaLines = plan.lines.filter((l) => l.slot === 'matla');
+          for (let i = 0; i < matlaLines.length; i += 2) {
+            const first = matlaLines[i];
+            const second = matlaLines[i + 1];
+            expect(first.align).toBe('left');
+            expect(second.align).toBe('right');
+            expect(Math.abs((first.x - centre) - (centre - second.x))).toBeLessThanOrEqual(0.5);
           }
           const drawnPoem = plan.lines
             .filter((l) => l.slot === 'matla')

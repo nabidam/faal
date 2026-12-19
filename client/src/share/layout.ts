@@ -156,7 +156,7 @@ function measureGanjoor(
     if (w2 > maxSecond) maxSecond = w2;
   }
 
-  if (maxFirst + maxSecond + gutter > maxWidth + 0.5) return null;
+  if (Math.max(maxFirst, maxSecond) * 2 + gutter > maxWidth + 0.5) return null;
 
   const height = couplets.length * lineHeight + Math.max(0, couplets.length - 1) * coupletGap;
   return {
@@ -362,7 +362,8 @@ export function buildSlidePlans(
   let dividerHeight = 0;
 
   if (mode === 'poetry') {
-    const fitted = fitPoemGanjoor(
+    // Keep the ghazal naturally dense and centered in the template — no stretched gaps.
+    poem = fitPoemGanjoor(
       couplets,
       contentWidth,
       contentHeight,
@@ -372,15 +373,6 @@ export function buildSlidePlans(
       poemFont,
       measure,
     );
-    // Stretch couplet gaps gracefully to fill the full vertical canvas (no top/bottom voids).
-    if (couplets.length > 1 && fitted.height < contentHeight) {
-      const spare = contentHeight - fitted.height;
-      const maxExtraPerGap = fitted.size * 3.0;
-      const extraPerGap = Math.min(maxExtraPerGap, spare / (couplets.length - 1));
-      fitted.coupletGap += extraPerGap;
-      fitted.height += extraPerGap * (couplets.length - 1);
-    }
-    poem = fitted;
   } else if (mode === 'faal') {
     dividerHeight = 84; // Top and bottom ornamental rules around the interpretation.
     const faalSpace = Math.max(160, contentHeight - dividerHeight);
@@ -485,27 +477,13 @@ export function buildSlidePlans(
       );
     }
 
-    // Stretch vertical breathing room harmoniously to fill the tall frame top-to-bottom.
+    // Keep couplet rhythm dense and consistent in combined mode too; add only
+    // subtle breathing room around the divider when spare height allows.
     if (poem && faal) {
       const used = poem.height + dividerHeight + faal.height;
       const spare = Math.max(0, contentHeight - used);
-      if (spare > 20) {
-        // Put ~62% into couplet rhythm, ~18% into divider breathing space, ~20% into prose leading.
-        if (couplets.length > 1) {
-          const maxExtraGap = poem.size * 1.45;
-          const extraGap = Math.min(maxExtraGap, (spare * 0.62) / (couplets.length - 1));
-          poem.coupletGap += extraGap;
-          poem.height += extraGap * (couplets.length - 1);
-        }
-        const remAfterPoem = Math.max(0, contentHeight - (poem.height + dividerHeight + faal.height));
-        const extraDiv = Math.min(72, remAfterPoem * 0.5);
-        dividerHeight += extraDiv;
-        const remAfterDiv = Math.max(0, contentHeight - (poem.height + dividerHeight + faal.height));
-        if (faal.lines.length > 1) {
-          const extraLine = Math.min(faal.size * 0.45, remAfterDiv / faal.lines.length);
-          faal.lineHeight += extraLine;
-          faal.height += extraLine * faal.lines.length;
-        }
+      if (spare > 24) {
+        dividerHeight += Math.min(48, spare * 0.3);
       }
     }
   }
@@ -580,15 +558,13 @@ export function buildSlidePlans(
   if (poem) {
     if (poem.layout === 'paired') {
       const { size, lineHeight, coupletGap, gutter, firstWidths, secondWidths } = poem;
-      const maxFirst = Math.max(0, ...firstWidths);
-      const maxSecond = Math.max(0, ...secondWidths);
-      const totalW = maxFirst + gutter + maxSecond;
-      // Keep the entire 2-column Ganjoor block centered horizontally on `centreX`,
-      // with the fleuron axis sitting cleanly between the two columns.
-      const blockLeft = centreX - totalW / 2;
-      const leftColStart = blockLeft + maxSecond;
-      const markX = leftColStart + gutter / 2;
-      const rightEdge = markX + gutter / 2 + maxFirst;
+      // Symbol stays strictly at `centreX`; both hemistichs keep the exact same
+      // fixed gap (`halfGutter`) from the symbol:
+      //   - First (right) verse: left-aligned at `centreX + halfGutter`
+      //   - Second (left) verse: right-aligned at `centreX - halfGutter`
+      const halfGutter = gutter / 2;
+      const firstAnchorX = centreX + halfGutter;
+      const secondAnchorX = centreX - halfGutter;
 
       for (let i = 0; i < couplets.length; i += 1) {
         const couplet = couplets[i];
@@ -602,14 +578,14 @@ export function buildSlidePlans(
           size,
           lineHeight,
           studio.palette.text,
-          rightEdge,
+          firstAnchorX,
           cy,
-          'right',
+          'left',
           firstWidths[i],
         );
 
         coupletMarks.push({
-          x: markX,
+          x: centreX,
           y: cy,
           size: Math.max(4, Math.min(7.5, size * 0.19)),
           color: studio.palette.accent,
@@ -623,7 +599,7 @@ export function buildSlidePlans(
           size,
           lineHeight,
           studio.palette.text,
-          leftColStart,
+          secondAnchorX,
           cy,
           'right',
           secondWidths[i],
