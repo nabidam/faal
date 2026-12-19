@@ -85,6 +85,23 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Mirza (Google Fonts, SIL OFL 1.1) sets the verse — `client/DESIGN.md`
+   § Typography. It is the same family the root page may use; the file lives in
+   `/assets/fonts` with the others, never a private copy.
+
+   U+200C is in the range on purpose: if the ZWNJ falls outside it, the browser
+   splits the word into two shaping runs, re-shapes the join, and every
+   نیم‌فاصله word comes out wider than its own printed width. */
+@font-face {
+  font-family: 'Mirza';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/mirza-arabic-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-0898,
+    U+08A0-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 *,
 *::before,
 *::after {

@@ -191,8 +191,10 @@ test('a draw over HTTP renders a real record and «فال دوباره» exclude
   await expect(page.locator('.couplet')).toHaveCount(matched[0].ghazal.couplets.length);
 
   // «فال دوباره» asks the server not to return what the reader is looking at.
+  // It lives on the فال page; the ghazal page's foot carries only «تعبیر فال».
   const numberText = page.locator('.page__number');
   const before = await numberText.textContent();
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
   await page.getByRole('button', { name: REDRAW }).click();
   await expect.poll(() => numberText.textContent()).not.toBe(before);
 

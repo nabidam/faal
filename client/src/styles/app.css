@@ -311,9 +311,9 @@
    and half a sheet of empty paper under every short ghazal. */
 .page__couplets {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 0.3em;
+  margin-block: auto;
 }
 
 /* One calm line below a 252 px window, where the field drops under 240 px.
@@ -369,38 +369,36 @@
 }
 
 /* The ghazal is set the way a divan sets it: one bayt to a line, the first
-   hemistich on the right and the second on the left, a caesura of paper
-   between them. `direction: rtl` on the page makes column one the right one,
-   so the DOM order is the reading order. No ch cap: the column is the cap, and
-   `break-word` is the guarantee R9 asks for — a hemistich longer than half the
-   column wraps inside its own half instead of spilling.
+   hemistich flush right and the second flush left, a caesura of paper between
+   them. Each hemistich is nowrap and takes the width its letters need — the
+   Ganjoor setting, not a two-column grid — so a long bayt never splits into
+   a ragged second line: the two halves simply meet closer to the caesura.
+   The row is `space-between`, so the bayt stays centred as a whole and the
+   outer edges of the poem are a clean margin.
 
-   Type scales with the page width, 2.7 vw: 8.8 px at a 320 window, 10.5 px at
-   390, and the 16 px cap from 592 px up. Two hemistiches need about half the
-   column each, and this is the largest size at which a corpus bayt still sets
-   on one line often enough that every corpus ghazal fits the band on one page
-   (the owner's 2026-12-19 decision: fit wins, so the poem's floor is 0.55 rem
-   at the narrowest window, not the 16 px the rest of the app keeps). */
+   Mirza sets the verse (owner decision, 2026-12-19) and decides the size: the
+   widest corpus bayt is 30.4 em including its caesura, where Vazirmatn needs
+   36.5, so 2.85 vw — 9.1 px at 320, 11.1 at 390, the 16 px cap from 562 px up
+   — keeps the longest bayt on one line inside the field at every width (282 of
+   286 px at 320). Leading is 1.6 em, enough for the Nastaliq stack without the
+   airy crawl the first pass had, and the bayts sit 0.3 em apart in a block
+   centred in the band, not stretched down it. */
 .couplet {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 1.25em;
-  font-size: clamp(0.55rem, 2.7vw, 1rem);
-  line-height: 1.7;
-  text-wrap: balance;
-  overflow-wrap: break-word;
+  display: flex;
+  justify-content: space-between;
+  column-gap: 0.4em;
+  font-family: 'Mirza', 'Vazirmatn', serif;
+  font-size: clamp(0.5rem, 2.85vw, 1rem);
+  font-weight: 400;
+  line-height: 1.6;
 }
 
-.couplet + .couplet {
-  margin-block-start: 0.45em;
-}
-
-/* First hemistich on the right, second on the left; a wrapped hemistich stays
-   aligned to its own outer edge, which keeps the caesura a clean vertical
-   column of paper instead of a ragged one. `isolate` keeps a stray Latin word
-   or a bracket inside its own hemistich's direction. */
+/* First hemistich on the right, second on the left. `nowrap` is the contract:
+   a bayt is one printed line, never two. `isolate` keeps a stray Latin word or
+   a bracket inside its own hemistich's direction. */
 .couplet__line {
   display: block;
+  white-space: nowrap;
   unicode-bidi: isolate;
   text-align: right;
 }
@@ -432,9 +430,9 @@
 
 /* Foot: the fixed colophon in the measured clear band above the bottom sprays
    (x 14–86 %, y 79.5–88 %, top 80 %), not in the field's flow. It is the page's only
-   focusable region besides the field, so the reader can always reach «فال
-   دوباره», «تعبیر فال» and «ساخت تصویر» without scrolling the poem. Text and a
-   1.5 px rule, never a filled chip. */
+   focusable region besides the field. On the ghazal page it carries the way to
+   the interpretation; the redraw and share controls live on the فال page, so
+   the poem's page stays quiet. Text and a 1.5 px rule, never a filled chip. */
 .page__foot {
   position: absolute;
   top: 80%;

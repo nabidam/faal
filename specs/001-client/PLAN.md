@@ -62,7 +62,7 @@ offline, browse by radif.
 | R5 | **The ritual runs once per page life.** After KJ3 a second draw skips both clips and sends the current `number` as `exclude`; a reload does not persist the flag. |
 | R6 | **Only reviewed فال publishes.** `make app-fixtures` fails on a pair without a `reviewed` date; the renderer treats missing or non-ISO `faal.reviewed` as a contract violation (test injects one on both adapters); twenty draws each return a date. |
 | R7 | **Nothing stored, nothing in the URL.** After KJ2–KJ5, `location.href` is unchanged and `localStorage`, `sessionStorage`, `document.cookie` are empty. |
-| R8 | **The whole ghazal is readable — on one page.** Every corpus record (6–11 bayts) fits the field with no scroll at 320, 360, 390 and 640; bayts set two to a line (first hemistich right, second left), poem body `clamp(0.55rem, 2.7vw, 1rem)` (8.8 px at 320, 16 px from 592 up) at line-height ≥ 1.7. The 25-couplet stress record may scroll: the field reaches its last couplet, the fixed foot keeps «ساخت تصویر» at hand, `field.scrollWidth − field.clientWidth ≤ 1`. Owner amendment, 2026-12-19: fit wins over a 16 px floor. |
+| R8 | **The whole ghazal is readable — on one page.** Every corpus record (6–11 bayts) fits the field with no scroll at 320, 360, 390 and 640; bayts set two to a line (first hemistich flush right, second flush left, neither wrapped), poem body Mirza `clamp(0.5rem, 2.85vw, 1rem)` (9.1 px at 320, 16 px from 562 up) at line-height ≥ 1.6, bayt gap 0.3em. The 25-couplet stress record may scroll: the field reaches its last couplet, the fixed foot keeps «ساخت تصویر» at hand, `field.scrollWidth − field.clientWidth ≤ 1`. Owner amendment, 2026-12-19: fit wins over a 16 px floor. |
 | R9 | **No clipped text.** At 320 px every couplet and the field report `scrollWidth === clientWidth`; glyphs joined (screenshot comparison at 0.2 % tolerance). |
 | R10 | **The card is a real image.** PNG exactly 1080×1920, `fal-hafez-<number>.png`, ≥ 80 KB, drawn with loaded web fonts, all text inside the template `field`. |
 | R11 | **Templates are data.** Runtime files under `/app/templates/` listed in `index.json`; adding `<id>.png`, `<id>.json` and an index entry offers a template with no rebuild and no code change. A test installs a third and asserts three options. |
@@ -101,15 +101,18 @@ Video, skip (inline, 44×44), 2 px gold progress hairline. States: **clip 1**, *
 The still, whole, at `width: min(100vw, 640px)`, never cropped, stretched or tiled. The poem's
 field sits over the blank centre — **x 4.5–95.5 %, y 24.5–77.5 % of the page box, inside the
 measured ornament-free 3–97 % × 24–78 %** — and the page still keeps only the four corner
-sprays. Bayts are laid out two hemistiches to a line, first on the right, second on the left,
-with a caesura between them, and distributed from the top of the band to its foot. Every corpus
-ghazal fits without scrolling; only the 25-couplet stress record scrolls.
+sprays. Bayts are laid out two hemistiches to a line, first flush right, second flush left, both
+`nowrap` with a caesura between them (the Ganjoor setting): a long bayt brings its halves closer
+to the middle instead of splitting into a second line. They are set in Mirza 400, 0.3 em apart in
+a block centred in the band. Every corpus ghazal fits without scrolling; only the 25-couplet
+stress record scrolls.
 
 The running head (number + title, no rule) is a fixed folio above the field, in the narrower
 clear gap between the top sprays (24–76 %, 8.5–23 %). The colophon is a second fixed band below
 the field (16–84 %, top 80 %, inside the measured 14–86 % × 79.5–88 % band): attribution,
-source, and three controls. The page never moves; on a phone the document does not scroll
-either. Portrait is the designed orientation.
+source, and the page's controls — «تعبیر فال» alone on the ghazal page, «بازگشت به غزل», «فال
+دوباره» and «ساخت تصویر» on the فال page. The page never moves; on a phone the document does not
+scroll either. Portrait is the designed orientation.
 
 Regions: the fixed folio, the field (bayts, or the فال prose on its own page), the fixed foot.
 States: **preparing** (page painted, poetry invisible, no spinner), **identifier**,
@@ -199,7 +202,8 @@ of the adapter. A build flag to strip them in production is not part of this cyc
 
 Astro 5 (`output: 'static'`, `base: '/app'`, `outDir: dist`) with `@astrojs/react` islands,
 React 19, TypeScript 5. Plain CSS, app tokens, no CSS framework. Fonts from the root page's
-`/assets/fonts` (no duplicate copies). Node 24 / npm 11, `npm ci` with a committed lockfile.
+`/assets/fonts` (no duplicate copies): Mirza 400 for the verse, Vazirmatn for text, Lalezar for
+display — all SIL OFL 1.1, licences held by the owner (`LICENSES.md`). Node 24 / npm 11, `npm ci` with a committed lockfile.
 
 **Why Astro:** emits a complete HTML shell as a static artifact under the current nginx model; a
 Vite SPA cannot, Next.js would add a server. React owns only the doorway/draw island and the share
@@ -243,7 +247,8 @@ Criteria: R2, R3, R13, R14, R17, and the fixtures build gate for R6; kernel e2e 
 
 **U2 — The manuscript page.** Deps: U1. Still whole at the computed page box, field rect from the
 measured paper, scroll region with keyboard access and reset, running head, bayt setting (two
-hemistiches a line), the فال as its own view, fixed foot with attribution and controls, overflow
+hemistiches a line, unwrapped), the فال as its own view, fixed foot with attribution and the
+page's controls (one on the ghazal, three on the فال), overflow
 hint, narrow state, safe areas, 320 px check. Criteria: R8, R9, R20, R23.
 
 **U3 — Reveal.** Deps: U2. Decode-and-fonts gate, identifier then verse stagger with capped delay,

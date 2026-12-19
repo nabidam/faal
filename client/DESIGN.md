@@ -50,14 +50,15 @@ hairlines and frame rules only, never a glyph.
 
 ## Typography
 
-Persian only, `lang="fa-IR"`, `dir="rtl"`. Vazirmatn 300/400/700 for text, Lalezar 400 for the
-number, the wordmark and the card mark. Families load from the root page's `/assets/fonts` —
-no duplicate copies.
+Persian only, `lang="fa-IR"`, `dir="rtl"`. Mirza 400 sets the verse, Vazirmatn 300/400/700
+sets everything else, Lalezar 400 the number, the wordmark and the card mark. Families load
+from the root page's `/assets/fonts` — no duplicate copies. All three are SIL OFL 1.1 and the
+owner holds the licence for every face shipped (`LICENSES.md`).
 
 | Role | Family / weight | Size | Notes |
 | --- | --- | --- | --- |
-| Couplet | Vazirmatn 400 | clamp(0.55rem, 2.7vw, 1rem) | line-height 1.7, two hemistiches on one line, no ch cap |
-| Couplet gap | — | 0.45em minimum | the bayts are distributed across the field's height |
+| Couplet | Mirza 400 | clamp(0.5rem, 2.85vw, 1rem) | line-height 1.6, both hemistiches on one line, never wrapped |
+| Couplet gap | — | 0.3em | bayts sit close; the block is centred in the band, not stretched down it |
 | Title | Vazirmatn 300 | 0.85rem | `--ink-soft`, at most one line, `text-wrap: balance` |
 | فال body | Vazirmatn 300 | clamp(0.72rem, 3.9vw, 1.1rem) | line-height 1.9, centred in its own page's field |
 | Running head | Vazirmatn 300 | 0.78rem | letterspacing 0.04em, `--ink-soft` |
@@ -98,17 +99,20 @@ geometry, they scale with the image, and they cannot drift at another viewport.
 | page width | page height | body field | note |
 | --- | --- | --- | --- |
 | 240 | 427 | 218 × 176 | under the 240 px narrow threshold; portrait asked for |
-| 320 | 569 | 291 × 302 | phone: two hemistiches per line, every ghazal fits |
+| 320 | 569 | 291 × 302 | phone: every bayt on one line, every ghazal fits, 9.1 px poem type |
 | 360 | 640 | 328 × 339 | |
-| 390 | 693 | 355 × 368 | phone: every ghazal fits, ~8.8 px poem type |
+| 390 | 693 | 355 × 368 | phone: every ghazal fits, 11.1 px poem type |
 | 640 (desktop cap) | 1138 | 582 × 603 | document also scrolls 238 px |
 
-At 390 px the column is 355 px and each hemistich gets half of it, minus a 1.25em caesura. The
-poem is set at 2.7vw (8.8 px at 320, 10.5 px at 390, 16 px from 592 up), and at that size most
-bayts set on one line per hemistich. Every one of the 30 corpus ghazals (6–11 bayts) fits the
-field on one page at 320, 360, 390 and 640 — no scroll, no hint. The bayts are distributed from
-the top of the band to the bottom (`justify-content: space-between`), so a six-bayt ghazal uses
-the same page as an eleven-bayt one instead of leaving half the sheet empty.
+At 390 px the column is 355 px, and the bayt is set the way a divan sets it: the first
+hemistich flush right, the second flush left, both `nowrap` on one line, so the two halves meet
+nearer the caesura when a bayt runs long instead of splitting into a ragged second line (the
+Ganjoor setting the owner asked for). Mirza decides the size: the widest corpus bayt is 30.4 em
+including its caesura, so the type is 2.85vw — 9.1 px at 320, 11.1 px at 390, the 16 px cap from
+562 up — and the longest bayt still fits the field at every width. Every one of the 30 corpus
+ghazals (6–11 bayts) fits on one page at 320, 360, 390, 640, 768 and 1440: no scroll, no hint.
+The bayts sit 0.3em apart in a block centred in the band, so a six-bayt ghazal does not have to
+open out into the airy crawl of the first pass.
 
 **The scroll case is the stress record only.** A 25-couplet ghazal (twice the corpus maximum)
 cannot fit without going below the type floor the owner accepted for fit; the field scrolls, the
@@ -209,22 +213,23 @@ either (the owner removed the underline). It sits in the top gap between the two
 outside the field's scroll flow: the number stays at the top of the white space while the poem
 scrolls, and it costs the poem none of the body field's height.
 
-**Couplets.** A `<div>` per bayt, laid out as a two-column grid: the first hemistich fills the
-right column, the second the left, with a 1.25em caesura of paper between them — the usual
-Persian poetry setting. Each hemistich is its own `<span>` so a long one wraps inside its own
-half of the column and never slides under its partner; the couplet stays one selectable block.
-Bayts are distributed from the top of the field to its foot.
+**Couplets.** A `<div>` per bayt, a flex row with the first hemistich flush right and the second
+flush left, a 0.4em caesura of paper between them. Both hemistiches are `nowrap`: a bayt is one
+printed line, never two, so a long bayt simply brings its halves closer to the middle (the Ganjoor
+setting the owner asked for on 2026-12-19) instead of wrapping into a ragged double line. Mirza
+sets them; the block is centred in the band with 0.3em between bayts — dense, not spread out.
 
 **فال.** Its own page, reached by «تعبیر فال» from the ghazal: the poem is hidden, the
 interpretation takes the field, vertically centred, with no rule above it. «بازگشت به غزل»
-turns back; «فال دوباره» from either page draws a new ghazal and returns to it. This is where
-the share control is meant to be used.
+turns back; «فال دوباره» from that page draws a new ghazal and returns to it. The ghazal page's
+foot carries nothing but «تعبیر فال» — redraw and share live on the فال page, where they belong.
 
 **Foot.** A fixed colophon in the clear band below the field (x 16 %–84 %, top 80 %), not part
-of the field's flow: attribution (`متن از گنجور` + link), the source label, then three controls
-— «تعبیر فال» (or «بازگشت به غزل»), «فال دوباره», «ساخت تصویر». Text-first with a 1.5 px rule,
-not filled chips; share is primary. Nothing is placed on the ink or on the ornament, so the
-artifact stays pure at every viewport and no control floats over the page.
+of the field's flow: attribution (`متن از گنجور` + link) and the source label, then the page's
+controls. On the ghazal page that is one control, «تعبیر فال»; on the فال page it is «بازگشت به
+غزل», «فال دوباره», «ساخت تصویر». Text-first with a 1.5 px rule, not filled chips; share is
+primary on the فال page. Nothing is placed on the ink or on the ornament, so the artifact stays
+pure at every viewport and no control floats over the page.
 
 **Share sheet.** Native `<dialog>`; bottom sheet on mobile (radius 20 px top), centred 720 px
 panel on desktop; backdrop `rgba(7,6,11,0.62)`; template radios show a check, not only a gold

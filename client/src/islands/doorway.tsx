@@ -967,29 +967,35 @@ function Page({
                   تعبیر فال
                 </button>
               ) : (
-                <button type="button" className="page__control" onClick={() => turnTo('ghazal')}>
-                  بازگشت به غزل
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="page__control"
+                    onClick={() => turnTo('ghazal')}
+                  >
+                    بازگشت به غزل
+                  </button>
+                  <button
+                    type="button"
+                    className="page__control"
+                    aria-disabled={drawing ? 'true' : undefined}
+                    onClick={onRedraw}
+                  >
+                    فال دوباره
+                  </button>
+                  <button
+                    type="button"
+                    className="page__control page__control--primary"
+                    aria-disabled={drawing ? 'true' : undefined}
+                    onClick={() => {
+                      if (drawing) return;
+                      setSharing(true);
+                    }}
+                  >
+                    ساخت تصویر
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                className="page__control"
-                aria-disabled={drawing ? 'true' : undefined}
-                onClick={onRedraw}
-              >
-                فال دوباره
-              </button>
-              <button
-                type="button"
-                className="page__control page__control--primary"
-                aria-disabled={drawing ? 'true' : undefined}
-                onClick={() => {
-                  if (drawing) return;
-                  setSharing(true);
-                }}
-              >
-                ساخت تصویر
-              </button>
             </div>
             {/* Screen C `error`: the content above is kept, the sentence and
                 the way back sit at the end of the same colophon. */}

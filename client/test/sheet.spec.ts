@@ -138,6 +138,10 @@ async function enterReading(page: Page, viewport = { width: 390, height: 844 }) 
   await expect(page.locator('.reading')).toHaveAttribute('data-reveal', 'settled', {
     timeout: 15_000,
   });
+  // Every journey in this file starts at «ساخت تصویر», and that control lives on
+  // the فال page: the ghazal page's foot carries only «تعبیر فال» (DESIGN § Foot).
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
 }
 
 /** Wait for the live card, and for its bytes to have been decoded. */

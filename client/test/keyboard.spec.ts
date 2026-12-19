@@ -145,8 +145,26 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
 
+  // 5b. Enter turns the sheet. The فال page is where the reader's other two
+  //     actions live — «بازگشت به غزل», «فال دوباره», «ساخت تصویر» — and focus
+  //     goes to that side's heading, so Tab walks the poem, the attribution,
+  //     then those three controls.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
+  await expect(page.locator('.page__head')).toBeFocused();
+
   await page.keyboard.press('Tab');
-  expect(await focused(page), '«فال دوباره» follows «تعبیر فال»').toBe('page__control');
+  expect(await focused(page), 'the فال page’s field is the first stop').toBe('page__field');
+  await page.keyboard.press('Tab');
+  expect(await focused(page)).toBe('page__attribution');
+
+  await page.keyboard.press('Tab');
+  expect(await focused(page), '«بازگشت به غزل» opens the فال page’s foot').toBe('page__control');
+  await expect(page.getByRole('button', { name: 'بازگشت به غزل' })).toBeFocused();
+  expectPainted(await ring(page), GOLD_PAPER);
+
+  await page.keyboard.press('Tab');
+  expect(await focused(page), '«فال دوباره» follows «بازگشت به غزل»').toBe('page__control');
   await expect(page.getByRole('button', { name: REDRAW })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
 

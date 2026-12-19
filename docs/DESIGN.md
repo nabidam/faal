@@ -47,7 +47,10 @@ Rules: no italic (meaningless in Persian), no letter-spacing on body text, `text
 balance` on the tagline/verse/title so lines break by meaning, ZWNJ preserved.
 
 Fonts load from `/assets/fonts` with `unicode-range` split, so a Persian-only render never
-downloads latin glyphs and vice versa. Vazirmatn 300/400/700 + Lalezar 400 only.
+downloads latin glyphs and vice versa. The coming-soon page uses Vazirmatn 300/400/700 +
+Lalezar 400 only. `mirza-arabic-400.woff2` also sits there and is the app's verse face
+(`client/DESIGN.md` § Typography); this page never requests it. All three families are SIL
+OFL 1.1 — see `LICENSES.md`.
 
 ## Layout
 

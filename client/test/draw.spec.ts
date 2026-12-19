@@ -199,6 +199,13 @@ async function enterReading(page: Page) {
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible();
 }
 
+/** Turn to the فال page, where «فال دوباره» lives: the ghazal page's foot
+    carries only «تعبیر فال» (DESIGN § Foot). */
+async function toFaal(page: Page) {
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
+}
+
 /** The one fixture record whose every couplet is on the page (as kernel does). */
 async function recordOnPage(page: Page) {
   const text = (await page.locator('[data-phase="reading"]').textContent()) ?? '';
@@ -241,6 +248,7 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
     'the live region is empty until a draw is an event',
   ).toBe('');
 
+  await toFaal(page);
   await page.getByRole('button', { name: REDRAW }).click();
   await expect.poll(() => numberText(page)).not.toBe(firstNumber);
 
@@ -287,6 +295,7 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   // currently displayed number) and each resets the field.
   let previous = await numberText(page);
   for (let round = 0; round < 10; round += 1) {
+    await toFaal(page);
     await page.getByRole('button', { name: REDRAW }).click();
     await expect
       .poll(() => numberText(page), { message: `redraw ${round + 1} changes the record` })
@@ -327,13 +336,16 @@ test('R12: no_ghazal is manual only, keeps the content and clears on retry', asy
   const baseline = (await seam(page)).calls.length;
 
   await setSeam(page, { failLeft: 1, failCode: 'no_ghazal', retryAfterMs: 300 });
+  await toFaal(page);
   await page.getByRole('button', { name: REDRAW }).click();
 
   await expect(page.getByRole('alert')).toHaveText(NO_GHAZAL);
   await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
 
-  // The content is kept and the draw was not retried automatically.
+  // The content is kept and the draw was not retried automatically. The page
+  // that failed was the فال side, so the poem is checked by turning back.
   expect(await numberText(page)).toBe(before);
+  await page.getByRole('button', { name: 'بازگشت به غزل' }).click();
   await expect(page.locator('.couplet')).toHaveCount(couplets);
   expect((await seam(page)).calls.length - baseline, 'no automatic retry').toBe(1);
 
@@ -359,6 +371,7 @@ test('R12: unavailable retries exactly once, then offers the control', async ({ 
   const baseline = (await seam(page)).calls.length;
 
   await setSeam(page, { failLeft: 2, failCode: 'unavailable', retryAfterMs: 300 });
+  await toFaal(page);
   await page.getByRole('button', { name: REDRAW }).click();
 
   // Two calls: the draw and its one automatic retry, separated by the wait the
@@ -431,6 +444,7 @@ test('a second press aborts the draw in flight and the newer one lands', async (
   const baseline = (await seam(page)).calls.length;
 
   await setSeam(page, { mode: 'delay', delayMs: 2_500 });
+  await toFaal(page);
   await page.getByRole('button', { name: REDRAW }).click();
 
   // Screen C `drawing`: content kept, both controls say they are not taking a

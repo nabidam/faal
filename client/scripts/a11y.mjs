@@ -54,6 +54,13 @@ const REDRAW = 'فال دوباره';
 const SHARE = 'ساخت تصویر';
 const SAVE = 'ذخیرهٔ تصویر';
 
+/** The ghazal page's foot carries only «تعبیر فال» (DESIGN § Foot), so every
+ *  state that redraws or shares first takes that step — the way a reader does. */
+async function turnToFaal(page) {
+  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.waitForSelector('.reading[data-view="faal"]');
+}
+
 const snapshot = JSON.parse(
   readFileSync(fileURLToPath(new URL('../src/fixtures/corpus.json', import.meta.url)), 'utf8'),
 );
@@ -211,6 +218,15 @@ state('reading (preparing → revealing → settled)', async (page, check) => {
   await check('reading overflow (scrolled to foot)');
 });
 
+state('reading فال', async (page, check) => {
+  await pinLongest(page);
+  await openDoorway(page);
+  await enterReading(page);
+  await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
+  await turnToFaal(page);
+  await check();
+});
+
 state('narrow window', async (page, check) => {
   await pinLongest(page);
   await openDoorway(page);
@@ -230,6 +246,7 @@ state('screen C error', async (page, check) => {
     window.__a11ySeam.failLeft = 1;
     window.__a11ySeam.failCode = 'no_ghazal';
   });
+  await turnToFaal(page);
   await page.getByRole('button', { name: REDRAW }).click();
   await page.waitForSelector('.page__failure');
   await check();
@@ -244,6 +261,7 @@ state('sheet fonts', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
   await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
+  await turnToFaal(page);
   await page.evaluate(() => {
     const gate = { release: () => {} };
     const pending = new Promise((resolve) => {
@@ -261,6 +279,7 @@ state('sheet ready', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
   await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
+  await turnToFaal(page);
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
   await check();
@@ -270,6 +289,7 @@ state('sheet rendering', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
   await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
+  await turnToFaal(page);
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 
@@ -291,6 +311,7 @@ state('sheet done', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
   await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
+  await turnToFaal(page);
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
   await page.getByRole('button', { name: SAVE }).click();
@@ -302,6 +323,7 @@ state('sheet failed', async (page, check) => {
   await openDoorway(page);
   await enterReading(page);
   await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
+  await turnToFaal(page);
   await page.getByRole('button', { name: SHARE }).click();
   await page.waitForSelector('.sheet__preview[data-preview="ready"]', { timeout: 20_000 });
 
