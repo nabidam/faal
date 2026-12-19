@@ -132,6 +132,11 @@ async function enterReading(page: Page, viewport = { width: 390, height: 844 }) 
   await page.getByRole('button', { name: SKIP }).click();
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible();
   await expect(page.locator('.page__number')).toContainText(faDigits(RECORD.ghazal.number));
+  // The foot (and the share opener) is out of the tab order until the reveal
+  // actually paints it (R15); the sheet's own journey starts once it is there.
+  await expect(page.locator('.page__foot')).toHaveCSS('visibility', 'visible', {
+    timeout: 15_000,
+  });
 }
 
 /** Wait for the live card, and for its bytes to have been decoded. */
@@ -341,11 +346,14 @@ test('fonts loading holds the preview and the save until the renderer can draw',
 }) => {
   const probe = await watch(page);
 
-  // The sheet's only font gate is the browser's own `document.fonts.ready`, and
-  // in a warmed cache it resolves before the sheet has painted — so the test
-  // holds it open to see the `fonts` state at all. No product seam is added for
-  // this: it is the platform's promise, delayed.
-  await page.addInitScript(() => {
+  // The sheet's only font gate is the browser's own `document.fonts.ready`. The
+  // platform's promise resolves before the sheet paints in a warmed cache, so
+  // the test holds it open to see the `fonts` state at all. The held promise is
+  // installed *after* the page has entered and revealed (the page's own gate
+  // needs the real promise), and before the sheet opens: the platform's promise,
+  // delayed, exactly where Screen D waits on it. No product seam is added.
+  await enterReading(page);
+  await page.evaluate(() => {
     const gate = { release: () => {} };
     const pending = new Promise<void>((resolve) => {
       gate.release = () => resolve();
@@ -356,8 +364,6 @@ test('fonts loading holds the preview and the save until the renderer can draw',
     });
     (window as unknown as { __fontsGate: { release: () => void } }).__fontsGate = gate;
   });
-
-  await enterReading(page);
   await page.getByRole('button', { name: SHARE }).click();
 
   const dialog = page.getByRole('dialog');
@@ -516,4 +522,44 @@ test('1440×900: the sheet is a centred panel that keeps the card at 9:16', asyn
   ).toEqual({ className: 'page__control page__control--primary', text: SHARE });
 
   await expectQuiet(page, probe);
+});
+
+test('Screen D: no drawn card leaves «ذخیرهٔ تصویر» disabled', async ({ page }) => {
+  // The template index itself is missing: there is no template, no selection
+  // and no card, so the control that would take a card away is not offered.
+  await page.route('**/templates/index.json', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' }),
+  );
+
+  await enterReading(page);
+  await page.getByRole('button', { name: SHARE }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute('data-state', 'failed');
+  await expect(page.locator('.sheet__card')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
+  await expect(page.getByRole('alert')).toBeVisible();
+});
+
+test('Screen D: one rejected manifest is reported, and the rest still works', async ({ page }) => {
+  // One of the two manifests fails to parse; R11 says the chooser keeps the
+  // rest, and F4 says the drop is visible instead of vanishing.
+  await page.route('**/templates/shab.json', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"missing"}' }),
+  );
+
+  await enterReading(page);
+  await page.getByRole('button', { name: SHARE }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  await expect(page.getByText('یک قالب خوانده نشد و در فهرست نیست.')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'کاغذ' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'شب' })).toHaveCount(0);
+
+  // The remaining template is fully usable: its card is drawn and saveable.
+  const card = await waitForCard(page);
+  expect(await card.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+  await expect(page.locator('.sheet__preview')).toHaveAttribute('data-preview', 'ready');
+  await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
 });

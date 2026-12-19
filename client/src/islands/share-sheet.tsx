@@ -53,6 +53,12 @@ const SAVED_TEXT = 'تصویر ذخیره شد';
 const FAILED_TEXT = 'تصویر ذخیره نشد. دوباره بکوشید.';
 const PENDING_TEXT = 'کارت آماده می‌شود…';
 const PREVIEW_ALT = 'پیش‌نمایش کارت';
+const REJECTED_TEXT = 'یک قالب خوانده نشد و در فهرست نیست.';
+const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+function faDigits(value: number): string {
+  return String(value).replace(/\d/g, (digit) => FA_DIGITS[Number(digit)]);
+}
 
 /** `done` is a confirmation, not a state the reader has to dismiss. */
 const DONE_MS = 2_500;
@@ -128,6 +134,7 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
   const ticketRef = useRef(0);
 
   const [templates, setTemplates] = useState<ShareTemplate[] | null>(null);
+  const [rejected, setRejected] = useState<{ id: string; reason: string }[]>([]);
   const [selected, setSelected] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
@@ -140,8 +147,8 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
 
   const options = useMemo<TemplateOption[]>(() => {
     if (!templates || typeof document === 'undefined') return [];
-    return toOptions(base, { templates, rejected: [] }, document.baseURI);
-  }, [templates, base]);
+    return toOptions(base, { templates, rejected }, document.baseURI);
+  }, [templates, rejected, base]);
 
   /** Focus the chosen template's radio, falling back to the group's first. */
   const focusFirst = useCallback(() => {
@@ -162,6 +169,11 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
       .then((list) => {
         if (cancelled) return;
         setTemplates(list.templates);
+        // A manifest that did not validate is dropped by `loadTemplates`; the
+        // chooser still shows the rest, and this one quiet note is what keeps
+        // the failure from vanishing (R11: one bad file must not empty or
+        // silently shrink the list).
+        setRejected(list.rejected);
         setSelected(list.templates[0]?.id ?? '');
         setFailure(list.templates.length === 0 ? 'load' : null);
       })
@@ -423,6 +435,13 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
               </label>
             ))}
           </div>
+          {rejected.length > 0 ? (
+            <p className="sheet__rejected">
+              {rejected.length === 1
+                ? REJECTED_TEXT
+                : `${faDigits(rejected.length)} قالب خوانده نشدند و در فهرست نیستند.`}
+            </p>
+          ) : null}
         </fieldset>
 
         <div
@@ -450,7 +469,7 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
         <button
           type="button"
           className="sheet__save"
-          disabled={!fontsReady}
+          disabled={!fontsReady || !selected || preview === null}
           aria-disabled={saving ? 'true' : undefined}
           onClick={() => void save()}
         >
