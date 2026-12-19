@@ -57,13 +57,12 @@ owner holds the licence for every face shipped (`LICENSES.md`).
 
 | Role | Family / weight | Size | Notes |
 | --- | --- | --- | --- |
-| Couplet | Mirza 400 | fitted per page, clamp floor–16 px | `clamp(0.5rem, 2.85vw, 1rem)` is the first-paint/floor size; `fitVerse()` sets the largest size the page's own widest bayt allows, up to 16 px; line-height 1.6, both hemistiches on one line, never wrapped |
-| Couplet gap | — | 0.3em between bayts, `clamp(8px, 0.9em, 22px)` caesura | bayts sit close; the block is centred in the band, not stretched down it |
+| Couplet | Mirza 400 | fitted per page, 8–16 px | `clamp(9px, 2.4vw, 1rem)` is the first-paint size; `fitVerse()` sets the largest size the page allows, up to 16 px and never under 8; line-height 1.6, every hemistich `nowrap` |
+| Couplet gap | — | 0.3em between bayts; `clamp(8px, 0.9em, 22px)` caesura when paired | bayts sit close; the block is centred in the band |
 | Title | Vazirmatn 300 | 0.85rem | `--ink-soft`, at most one line, `text-wrap: balance` |
 | فال body | Vazirmatn 300 | clamp(0.72rem, 3.9vw, 1.1rem) | line-height 1.9, centred in its own page's field |
 | Running head | Vazirmatn 300 | 0.78rem | letterspacing 0.04em, `--ink-soft` |
 | Ghazal number | Lalezar 400 | clamp(1.2rem, 1rem + 1.2vw, 1.45rem) | `--gold-paper`, in the fixed folio above the field, no rule under it |
-| Attribution | Vazirmatn 300 | 0.68rem | `--ink-soft`, on the fixed foot, no hairline |
 | Doorway نیّت | Vazirmatn 300 | clamp(1rem, 0.95rem + 0.5vw, 1.18rem) | line-height 1.9, max 34ch |
 | Card matla | Vazirmatn 400 | 48px in 1080 space | line-height 1.85, centred, ~22ch |
 | Card فال | Vazirmatn 300 | 34px | line-height 1.9, centred, max 5 lines |
@@ -85,7 +84,7 @@ page box   width: min(100vw, 640px)          ratio stays the still's own (0.5625
            height: auto                 -> 569 px at 320 wide, 1138 px at 640
 body field x 4.5 %-95.5 %   y 24.5 %-77.5 %  overflow-y: auto, overscroll-behavior: contain
 folio      x 24 %-76 %      y 8.5 %-23 %     the number and title, fixed above the field
-foot       x 16 %-84 %      top 80 %         attribution and controls, fixed below the field
+foot       x 16 %-84 %      top 80 %         the page's controls, fixed below the field
 ```
 
 **The field is measured, not assumed.** The page still (`page-still.jpg`) keeps only the four
@@ -99,34 +98,32 @@ geometry, they scale with the image, and they cannot drift at another viewport.
 | page width | page height | body field | note |
 | --- | --- | --- | --- |
 | 240 | 427 | 218 × 176 | under the 240 px narrow threshold; portrait asked for |
-| 320 | 569 | 291 × 302 | phone: every bayt on one line, every ghazal fits, 9.1–14.3 px poem type |
+| 320 | 569 | 291 × 302 | phone: every ghazal fits, 9.3–14.3 px poem type |
 | 360 | 640 | 328 × 339 | |
-| 390 | 693 | 355 × 368 | phone: every ghazal fits, 11.1–16 px poem type |
+| 390 | 693 | 355 × 368 | phone: every ghazal fits, 11.3–16 px poem type |
 | 640 (desktop cap) | 1138 | 582 × 603 | document also scrolls 238 px |
 
-At 390 px the column is 355 px, and the bayt is set the way a divan sets it: the first
-hemistich flush right, the second flush left, both `nowrap` on one line, so the two halves meet
-nearer the caesura when a bayt runs long instead of splitting into a ragged second line (the
-Ganjoor setting the owner asked for).
+At 390 px the column is 355 px. The bayt is set the way a divan sets it — first hemistich flush
+right, second flush left, each `nowrap` — either stacked on two lines or paired on one, whichever
+lets the page carry the larger type (see **Couplets**).
 
-**The size is fitted per page, not per stylesheet.** `fitVerse()` measures each couplet's
-natural width at paint time and sets `--verse-size` on the field (CSSOM, never an inline style
-attribute), so every ghazal is set as large as its own widest bayt allows: 9.1–14.3 px at 320,
-11.1–16 px at 390, a median of 10.4 px and 12.6 px across the corpus. `clamp(0.5rem, 2.85vw,
-1rem)` is only the first-paint size and the page's floor — 2.85 vw is where the widest corpus
-bayt (30.4 em) fits at any width — and `1rem` is the ceiling, so a wide desktop field never sets
-the poem larger than the text around it. A height pass only ever corrects that growth, never goes
-under the stylesheet's size, so the 25-couplet stress record scrolls at the size it deserves
-instead of shrinking below the stylesheet's size to avoid one.
+**The size is fitted per page, not per stylesheet.** `fitVerse()` measures each hemistich's
+natural advance at paint time (a Range over the text) and sets `--verse-size` on the field
+(CSSOM, never an inline style attribute), so every ghazal is set as large as its own page allows:
+9.3–14.3 px at 320, 11.3–16 px at 390, a median of 11.2 px and 13.7 px across the corpus.
+`clamp(9px, 2.4vw, 1rem)` is only the first-paint size; 8 px is the hard floor and `1rem` the
+ceiling, so a wide desktop field never sets the poem larger than the text around it and a page
+never shrinks into illegibility. Fitting waits for `document.fonts.ready`, so the fallback face
+is never measured and the poem never resizes under the reader after the swap.
 
 Every one of the 30 corpus ghazals (6–11 bayts) fits on one page at 320, 360, 390, 640, 768 and
 1440: no scroll, no hint. The bayts sit 0.3em apart in a block centred in the band, so a six-bayt
 ghazal does not have to open out into the airy crawl of the first pass.
 
 **The scroll case is the stress record only.** A 25-couplet ghazal (twice the corpus maximum)
-cannot fit without going below the type floor the owner accepted for fit; the field scrolls, the
-frame stays put, and the hint appears. That is the honest limit of a fixed 9:16 page, and it is
-tested explicitly rather than assumed away.
+fits at some viewports and scrolls at the narrowest, at the 8 px floor; the frame stays put and
+the hint appears when it does. That is the honest limit of a fixed 9:16 page, and both branches
+are tested explicitly rather than assumed away.
 
 Why not grow the page: rendered from this still, a continued page puts the still's own bottom
 border across the middle of the reading column and a stretched paper band reads visibly lighter
@@ -146,8 +143,9 @@ Implementation rules:
 - The folio is outside that region: it is positioned in the top gap, stays at the top of the
   white space, and keeps the number and title visible.
 - The foot is outside the field too, in the fixed clear band at the bottom (x 16 %–84 %, top
-  80 %): attribution and the three controls stay put while the poem scrolls, and no control
-  floats over the ornament.
+  80 %): the page's controls stay put while the poem scrolls, and no control floats over the
+  ornament. It carries no caption — no «متن از گنجور», no source label, no edition (owner,
+  2026-12-19).
 - The field is keyboard-reachable (`tabindex="0"`, `role="region"`, `aria-label` «غزل» or
   «تعبیر فال») with a visible focus ring inside the paper. A scrollable region with no keyboard
   access is a defect, and Tab must leave it.
@@ -222,11 +220,17 @@ either (the owner removed the underline). It sits in the top gap between the two
 outside the field's scroll flow: the number stays at the top of the white space while the poem
 scrolls, and it costs the poem none of the body field's height.
 
-**Couplets.** A `<div>` per bayt, a flex row with the first hemistich flush right and the second
-flush left, a 0.4em caesura of paper between them. Both hemistiches are `nowrap`: a bayt is one
-printed line, never two, so a long bayt simply brings its halves closer to the middle (the Ganjoor
-setting the owner asked for on 2026-12-19) instead of wrapping into a ragged double line. Mirza
-sets them; the block is centred in the band with 0.3em between bayts — dense, not spread out.
+**Couplets.** A `<div>` per bayt, a `<span>` per hemistich, first flush right, second flush
+left. Every hemistich is `nowrap` — it is one printed line, never a ragged split.
+
+**Two settings, chosen by the fitted size.** The default (owner, 2026-12-19) stacks a bayt's two
+hemistiches on separate lines, so a line needs only half the column's width and the type can grow
+— 14 of the 30 corpus ghazals take it at 390: every 7-bayt ghazal (14.24 px), the 6-bayt one at
+the 16 px ceiling, and 3 of the eight 8-bayt ones. `fitVerse()` also measures the paired setting
+(both hemistiches on one line, the Ganjoor look), which halves the block's height instead, and
+keeps whichever allows the larger type for that page: a 9–11 bayt ghazal is bound by height, so
+stacking would shrink it and paired wins. Mirza sets both; the block is centred in the band with
+0.3em between bayts — dense, not spread out.
 
 **فال.** Its own page, reached by «تعبیر فال» from the ghazal: the poem is hidden, the
 interpretation takes the field, vertically centred, with no rule above it. «بازگشت به غزل»
@@ -234,11 +238,12 @@ turns back; «فال دوباره» from that page draws a new ghazal and return
 foot carries nothing but «تعبیر فال» — redraw and share live on the فال page, where they belong.
 
 **Foot.** A fixed colophon in the clear band below the field (x 16 %–84 %, top 80 %), not part
-of the field's flow: attribution (`متن از گنجور` + link) and the source label, then the page's
-controls. On the ghazal page that is one control, «تعبیر فال»; on the فال page it is «بازگشت به
-غزل», «فال دوباره», «ساخت تصویر». Text-first with a 1.5 px rule, not filled chips; share is
-primary on the فال page. Nothing is placed on the ink or on the ornament, so the artifact stays
-pure at every viewport and no control floats over the page.
+of the field's flow: the page's controls only. On the ghazal page that is one control, «تعبیر
+فال», in the clear band under the poem; on the فال page it is «بازگشت به غزل», «فال
+دوباره», «ساخت تصویر». No caption, no source label, no edition (owner, 2026-12-19). Text-first
+with a 1.5 px rule, not filled chips; share is primary on the فال page. Nothing is placed on the
+ink or on the ornament, so the artifact stays pure at every viewport and no control floats over
+the page.
 
 **Share sheet.** Native `<dialog>`; bottom sheet on mobile (radius 20 px top), centred 720 px
 panel on desktop; backdrop `rgba(7,6,11,0.62)`; template radios show a check, not only a gold
@@ -288,8 +293,8 @@ ornament-free rectangle, `[279, 445, 836, 1509]` in card pixels, and the slots a
 - Skip is a real button, first in DOM order inside the cinematic layer, visible from frame one.
 - The poem is ordinary selectable text in a `<div>` with `lang="fa"`; no canvas, no SVG text.
 - The field is a scroll region and therefore focusable with an accessible name; the reading
-  order is field, attribution, then the foot's three controls. It must not trap the keyboard:
-  Tab leaves it.
+  order is the field, then the page's controls — one on the ghazal page («تعبیر فال»), three on
+  the فال page. It must not trap the keyboard: Tab leaves it.
 - Turning to the فال page moves focus to the same heading, but the announcement names the new
   view («تعبیر فال»), so a screen reader knows the sheet was turned, not redrawn.
 - After a draw, focus moves to the ghazal heading (`tabindex="-1"`) and a polite live region

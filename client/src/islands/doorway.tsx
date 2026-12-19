@@ -139,12 +139,12 @@ const DEFAULT_RETRY_MS = 1_500;
  * the field, never in an inline `style` attribute: CSSOM is what the production
  * CSP allows.
  *
- * `VERSE_FLOOR` is the readable floor; `VERSE_CEILING` is the app's reading
+ * `VERSE_FLOOR` is the hard readable floor; `VERSE_CEILING` is the app's reading
  * size, so a wide desktop field never sets the poem larger than the text around
  * it. Between them a page is set as large as it allows — one size for the whole
  * ghazal, since bayts of different sizes on one page would read as a mistake.
  */
-const VERSE_FLOOR = 9;
+const VERSE_FLOOR = 8;
 const VERSE_CEILING = 16;
 
 /**
@@ -206,7 +206,11 @@ function fitVerse(field: HTMLElement): void {
     }
     // The couplets block has no minimum height, unlike the scroll container:
     // its own height is the text's, so it is the honest em budget at `fallback`.
-    const style = getComputedStyle(field);
+    // The flow, not the scroll container, owns the inset: subtracting it here
+    // makes the height cap reachable in one pass instead of leaning on the
+    // correction loop below.
+    const flow = field.querySelector<HTMLElement>('.page__flow');
+    const style = getComputedStyle(flow ?? field);
     const padding =
       Number.parseFloat(style.paddingBlockStart) + Number.parseFloat(style.paddingBlockEnd);
     const emHeight = page.getBoundingClientRect().height / fallback;
@@ -908,7 +912,11 @@ function Page({
   const measure = useCallback(() => {
     const field = fieldRef.current;
     if (!field) return;
-    fitVerse(field);
+    // Fitting before the verse face has arrived would measure the fallback and
+    // then resize the poem under the reader at the swap. The gate keeps the
+    // page unseen until `fonts.ready`, and that promise's `measure` is the
+    // first fit the reader can see.
+    if (document.fonts.status === 'loaded') fitVerse(field);
     // A few pixels of slack: sub-pixel line boxes are not a scroll affordance.
     setOverflow(field.scrollHeight - field.clientHeight > 4);
   }, []);

@@ -25,6 +25,7 @@ Rows are terminal only in commits; the in-progress row is uncommitted controller
 | C2 | one-page bayts (two hemistiches a line), no number rule, فال on its own page, fixed foot | done | 2026-12-19 |
 | C3 | Mirza for the verse, unwrapped hemistiches (Ganjoor setting), dense bayt gaps, ghazal foot carries only «تعبیر فال» | done | 2026-12-19 |
 | C4 | verse fitted per page (`--verse-size`, 8–16 px), visible caesura at phone sizes | done | 2026-12-19 |
+| C5 | stacked hemistiches by default (paired kept where it fits larger), no foot caption or source on the ghazal page, «تعبیر فال» alone beneath the poem | done | 2026-12-19 |
 
 ## Cycle footer
 

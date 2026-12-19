@@ -28,7 +28,6 @@ const snapshot = JSON.parse(
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
-const ATTRIBUTION = 'متن از گنجور';
 const INTENT = 'نیّتت را در دل بگیر، سپس کتاب را بگشا';
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -117,8 +116,11 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('h1')).toContainText(faDigits(record.ghazal.number));
   await expect(page.locator('.couplet')).toHaveCount(record.ghazal.couplets.length);
-  expect(text).toContain(ATTRIBUTION);
-  expect(text).toContain('روایت کهن');
+  // The ghazal page carries no caption (owner, 2026-12-19): no «متن از گنجور»,
+  // no source label, no edition — the foot is «تعبیر فال» and nothing else.
+  expect(text).not.toContain('متن از گنجور');
+  expect(text).not.toContain('روایت کهن');
+  expect(text).not.toContain('ganjoor-');
 
   // The فال is its own page now (the owner's 2026-12-19 decision): the reader
   // turns the sheet by «تعبیر فال», the ghazal leaves the field and the
@@ -128,10 +130,6 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
   await expect(page.locator('.page__faal-text')).toHaveText(record.faal.text);
   await expect(page.locator('.couplet')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'تعبیر فال' })).toBeVisible();
-  await expect(page.getByRole('link', { name: ATTRIBUTION })).toHaveAttribute(
-    'href',
-    record.ghazal.attribution.url,
-  );
 
   // R7 — nothing in the URL, nothing in the browser.
   expect(page.url()).toBe(href);

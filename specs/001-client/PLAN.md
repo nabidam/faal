@@ -18,8 +18,8 @@ manuscript page: ghazal and its own فال page), share card (a chosen 9:16 temp
 - **KJ2** Taps. The cover opens, the camera dives in and zooms: three chained clips (4 s, 4 s,
   2 s), muted, «رد کردن» visible from the first frame.
 - **KJ3** Last frame freezes, the page takes over, the number appears, couplets reveal inside the
-  field as bayts — first hemistich right, second left; attribution and controls sit on the fixed
-  foot below the band.
+  field as bayts — first hemistich right, second left; the page's controls sit on the fixed foot
+  below the band, with no caption.
 - **KJ4** Scrolls inside the field through the whole ghazal — no corpus ghazal leaves the band,
   the 25-couplet stress case does — then «تعبیر فال» turns to the interpretation page (poem
   hidden, prose centred, share at hand), and «فال دوباره» draws another ghazal: field scroll
@@ -34,7 +34,7 @@ manuscript page: ghazal and its own فال page), share card (a chosen 9:16 temp
 **In.** Doorway (poster, tap, three clips, skip, reduced motion, repeat draw); draw (dynamic,
 uniform over ghazals with a reviewed فال, no URL change, no storage, failure and retry);
 manuscript page (the still whole, the poem's field inside its ornament, RTL bayts, a separate
-فال page, attribution and controls on the fixed foot); reveal (identifier → staggered verses →
+فال page, controls on the fixed foot and no caption); reveal (identifier → staggered verses →
 settled, once per entry, reduced-motion static state); share card (runtime manifest templates,
 canvas renderer, PNG download, chooser dialog); corpus boundary (wire contract, fixtures adapter,
 HTTP adapter, one contract suite);
@@ -62,14 +62,14 @@ offline, browse by radif.
 | R5 | **The ritual runs once per page life.** After KJ3 a second draw skips both clips and sends the current `number` as `exclude`; a reload does not persist the flag. |
 | R6 | **Only reviewed فال publishes.** `make app-fixtures` fails on a pair without a `reviewed` date; the renderer treats missing or non-ISO `faal.reviewed` as a contract violation (test injects one on both adapters); twenty draws each return a date. |
 | R7 | **Nothing stored, nothing in the URL.** After KJ2–KJ5, `location.href` is unchanged and `localStorage`, `sessionStorage`, `document.cookie` are empty. |
-| R8 | **The whole ghazal is readable — on one page.** Every corpus record (6–11 bayts) fits the field with no scroll at 320, 360, 390 and 640; bayts set two to a line (first hemistich flush right, second flush left, neither wrapped), poem body Mirza at line-height ≥ 1.6, bayt gap 0.3em, the size fitted per page: `clamp(0.5rem, 2.85vw, 1rem)` is the first-paint size and the floor (9.1 px at 320, 16 px from 562 up), 16 px is the ceiling, and `fitVerse()` sets the largest size each ghazal's own widest bayt allows between them. The 25-couplet stress record may scroll: the field reaches its last couplet, the fixed foot keeps «ساخت تصویر» at hand, `field.scrollWidth − field.clientWidth ≤ 1`. Owner amendment, 2026-12-19: the owner asked for larger poem type, so a page is fitted to its own longest bayt instead of holding one fixed size. |
+| R8 | **The whole ghazal is readable — on one page.** Every corpus record (6–11 bayts) fits the field with no scroll at 320, 360, 390 and 640; each hemistich is one unwrapped line, poem body Mirza at line-height ≥ 1.6, bayt gap 0.3em, and `fitVerse()` fits the type to the page: 8–16 px, measured per record, with the stylesheet's `clamp(9px, 2.4vw, 1rem)` as the first-paint size. Two settings are measured and the larger wins — stacked (first hemistich flush right, second flush left on its own line, the owner's default) or paired (both on one line, the Ganjoor setting). The 25-couplet stress record may scroll: the field reaches its last couplet, the fixed foot keeps «تعبیر فال» at hand, `field.scrollWidth − field.clientWidth ≤ 1`. Owner amendment, 2026-12-19: the owner asked for larger poem type, so a page is fitted to its own page instead of holding one fixed size. |
 | R9 | **No clipped text.** At 320 px every couplet and the field report `scrollWidth === clientWidth`; glyphs joined (screenshot comparison at 0.2 % tolerance). |
 | R10 | **The card is a real image.** PNG exactly 1080×1920, `fal-hafez-<number>.png`, ≥ 80 KB, drawn with loaded web fonts, all text inside the template `field`. |
 | R11 | **Templates are data.** Runtime files under `/app/templates/` listed in `index.json`; adding `<id>.png`, `<id>.json` and an index entry offers a template with no rebuild and no code change. A test installs a third and asserts three options. |
 | R12 | **The app fails calmly.** Adapter rejecting: book stays shut, one Persian message and «تلاش دوباره», no unhandled rejection in the console. |
 | R13 | **Production CSP holds.** Served by nginx (no `unsafe-inline`): zero CSP violations and zero `securitypolicyviolation` events per screen; no markup-level `style` attribute or inline `<style>` (CSSOM writes are allowed). Checked from U1. |
 | R14 | **The app stays out of search.** `/app/` returns 200 with `<meta name="robots" content="noindex, nofollow">`; robots and sitemap mention no app or ghazal URL; root head unchanged. |
-| R15 | **Keyboard only works.** Tab reaches skip, the field (scrollable, named), attribution, «تعبیر فال»/«بازگشت به غزل», «فال دوباره», «ساخت تصویر», template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
+| R15 | **Keyboard only works.** Tab reaches skip, the field (scrollable, named), then the page's controls — «تعبیر فال» on the ghazal page, «بازگشت به غزل», «فال دوباره», «ساخت تصویر» on the فال page — plus template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
 | R16 | **The sheet is a dialog.** Native `<dialog>` (or `role="dialog"` + `aria-modal`), labelled by its heading, focus contained, background inert. |
 | R17 | **The corpus is not bundled.** Gzipped JS for first paint ≤ 350 KB, at most the fixture records, never the divan. `npm run size`. |
 | R18 | **The page is ready before the reveal.** The reveal waits for the still's `decode()` and `document.fonts.ready`; with the still's response delayed 1 s the poetry stays invisible, then reveals once, no flash of unstyled text. The still is requested at tap, not at load (R2). |
@@ -101,17 +101,18 @@ Video, skip (inline, 44×44), 2 px gold progress hairline. States: **clip 1**, *
 The still, whole, at `width: min(100vw, 640px)`, never cropped, stretched or tiled. The poem's
 field sits over the blank centre — **x 4.5–95.5 %, y 24.5–77.5 % of the page box, inside the
 measured ornament-free 3–97 % × 24–78 %** — and the page still keeps only the four corner
-sprays. Bayts are laid out two hemistiches to a line, first flush right, second flush left, both
-`nowrap` with a caesura between them (the Ganjoor setting): a long bayt brings its halves closer
-to the middle instead of splitting into a second line. They are set in Mirza 400, 0.3 em apart in
-a block centred in the band. Every corpus ghazal fits without scrolling; only the 25-couplet
-stress record scrolls.
+sprays. Each hemistich is `nowrap`, first flush right, second flush left. The default stacks the
+two hemistiches on separate lines (owner, 2026-12-19); `fitVerse()` also measures the paired
+Ganjoor setting (both on one line) and keeps whichever allows the larger type, because the stacked
+setting is limited by height and the paired one by width. They are set in Mirza 400 with 0.3 em
+between bayts in a block centred in the band. Every corpus ghazal fits without scrolling; only the
+25-couplet stress record scrolls, and only at some viewports.
 
 The running head (number + title, no rule) is a fixed folio above the field, in the narrower
 clear gap between the top sprays (24–76 %, 8.5–23 %). The colophon is a second fixed band below
-the field (16–84 %, top 80 %, inside the measured 14–86 % × 79.5–88 % band): attribution,
-source, and the page's controls — «تعبیر فال» alone on the ghazal page, «بازگشت به غزل», «فال
-دوباره» and «ساخت تصویر» on the فال page. The page never moves; on a phone the document does not
+the field (16–84 %, top 80 %, inside the measured 14–86 % × 79.5–88 % band): the page's
+controls — «تعبیر فال» alone on the ghazal page, with no caption (owner, 2026-12-19);
+«بازگشت به غزل», «فال دوباره» and «ساخت تصویر» on the فال page. The page never moves; on a phone the document does not
 scroll either. Portrait is the designed orientation.
 
 Regions: the fixed folio, the field (bayts, or the فال prose on its own page), the fixed foot.
@@ -157,9 +158,9 @@ Cache-Control: no-store
 ```
 
 `exclude` is optional; when present the server must not return that `number` — it is what makes
-«فال دوباره» a different فال. `title` may be `null`; `couplets` is never empty. The foot prints
-`attribution.edition` and `attribution.url` («متن از گنجور») plus one label from `faal.source`; no
-other provenance field exists.
+«فال دوباره» a different فال. `title` may be `null`; `couplets` is never empty. `attribution` and
+`faal.source` stay in the record and on the wire; neither is printed any more — the owner asked
+for no caption (2026-12-19). No other provenance field exists.
 
 Errors: `404 no_ghazal`, `429 rate_limited` (+`Retry-After`), `503 unavailable`; body
 `{"error":{"code":"…","message":"…"}}`. **Codes are canonical; `message` is diagnostic and never
@@ -217,7 +218,7 @@ composer; the page and its reveal are markup plus CSS.
 redraw. It is fetched when the cinematic starts, not at load, so the 10 s of clips hide its
 transfer and R18's decode gate costs the reader nothing. Because the sheet is zoomed to the
 corner sprays, the field is 91 % × 53 % of the page: a 390 px phone gets a 355 × 368 px column,
-two hemistiches a line. Masters move to `client/media-src/` (never deployed);
+one hemistich per line (or two when paired). Masters move to `client/media-src/` (never deployed);
 ship `assets/media/{first,second,third}.mp4` (H.264, 720×1280, CRF 26, `faststart`, audio
 stripped; 4 s, 4 s, 2 s), `book-poster.jpg` and `page-still.jpg`, ≤ 1.2 MB per clip.
 
@@ -246,9 +247,9 @@ rendering one fixture ghazal and فال as plain text on the still. Ugly is fine
 Criteria: R2, R3, R13, R14, R17, and the fixtures build gate for R6; kernel e2e written here.
 
 **U2 — The manuscript page.** Deps: U1. Still whole at the computed page box, field rect from the
-measured paper, scroll region with keyboard access and reset, running head, bayt setting (two
-hemistiches a line, unwrapped), the فال as its own view, fixed foot with attribution and the
-page's controls (one on the ghazal, three on the فال), overflow
+measured paper, scroll region with keyboard access and reset, running head, bayt setting
+(hemistiches unwrapped; stacked by default, paired when it fits larger), the فال as its own view,
+fixed foot with the page's controls only (one on the ghazal, three on the فال), overflow
 hint, narrow state, safe areas, 320 px check. Criteria: R8, R9, R20, R23.
 
 **U3 — Reveal.** Deps: U2. Decode-and-fonts gate, identifier then verse stagger with capped delay,
@@ -310,10 +311,11 @@ On the release build at `/app/`, phone first:
 2. Tap: cover opens, camera dives, skip visible at once; let it finish. (KJ2, R3)
 3. Page takes over; number, then couplets one by one, فال after them. The whole manuscript is
    visible — four borders, corner brackets — nothing reversed. (KJ3, R18, R20, R21)
-4. Read the longest ghazal: it fits the band on one page, two hemistiches a line, first on the
-   right; the frame does not move, no horizontal movement, and nothing touches the ornament.
-   Judge the 10.5 px poem type on the 390 px page and the 8.8 px at 320; the owner chose fit over
-   the old 16 px floor. Then open «تعبیر فال»: poem gone, prose centred, share at hand.
+4. Read the longest ghazal: it fits the band on one page, each hemistich on one line, first on
+   the right; the frame does not move, no horizontal movement, and nothing touches the ornament.
+   Judge the fitted poem type on the 390 px page (11.3–16 px across the corpus, median 13.7) and
+   at 320 (9.3–14.3 px); the owner chose fit over the old fixed floor. Then open «تعبیر فال»:
+   poem gone, prose centred, share at hand.
    (R8, R20, R23)
 5. «فال دوباره» twice: content changes, no reload, no video, URL unchanged, no reveal replay.
    (KJ4, R5, R7, R19)
