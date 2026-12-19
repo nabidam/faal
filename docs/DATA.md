@@ -325,10 +325,11 @@ Both internal, both reached over an SSH tunnel; neither is needed at runtime.
 ## 7. Wire contract (what the client consumes)
 
 The app does not read `data/hafez.json` or `data/faal.json` directly. It speaks one JSON
-contract — the same one the future server will speak — and today it is served from generated
-fixtures: `scripts/app_fixtures.py` (`make app-fixtures`) writes
-`client/src/fixtures/corpus.json` from the snapshots above. The full wire shape is in
-[specs/001-client/PLAN.md § 4](../specs/001-client/PLAN.md); one draw response is:
+contract — the frozen wire shape in
+[specs/001-client/PLAN.md § 4](../specs/001-client/PLAN.md) — served in production by the
+draw endpoint in `server/` (`002-server`), and in the suites and the fixtures build from
+generated fixtures: `scripts/app_fixtures.py` (`make app-fixtures`) writes
+`client/src/fixtures/corpus.json` from the snapshots above. One draw response is:
 
 ```http
 GET /api/v1/draw?exclude=12

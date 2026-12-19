@@ -107,19 +107,25 @@ this cycle comes first, and the data work continues beside it.
       caption (`001-client/U2`, changes C1–C5)
 - [x] Share card: 1080×1920 PNG from a runtime template manifest at `/app/templates/`
       (`001-client/U6`, `U7`)
-- [x] Corpus boundary: fixtures adapter now, same-origin `/api/v1/draw` later, one contract
-      suite against both; the divan is never shipped as client-side JSON (`001-client/U8`)
+- [x] Corpus boundary: the fixtures adapter and the same-origin `/api/v1/draw` behind one
+      contract suite; the divan is never shipped as client-side JSON (`001-client/U8`)
 - [x] `/app/` serves `noindex, nofollow` while any published ghazal lacks a reviewed فال
       (`001-client/U1`, `U10`)
 - [x] No cookies, no storage, no accounts, no analytics, no نیّت input (`001-client/U1`, `U5`)
-- [x] Deploy: `client/dist/` → `$DEST/app/` first, then the root sync, which excludes
-      `/client/` and `/app/` and protects the published `/app/` from `--delete-excluded`
-      (`001-client/U10`)
+- [x] Deploy: corpus check and build-mode guard, then the api, `client/dist/` → `$DEST/app/`,
+      then the root sync (which excludes `/client/`, `/app/`, `/server/`, `/.venv/` and
+      protects what the earlier steps published) (`001-client/U10`, `002-server/U5`)
 
 Deliberately **not** in this phase: per-ghazal routes, crawlable ghazal pages, a growing
 sitemap, per-ghazal OG images. Recorded here so the decision is not reopened by accident:
 the draw is an event, not a page, and the root page keeps the search presence. Revisit only
 if the corpus is reviewed end to end and the reason is worth losing the one-door silence.
+
+**`002-server`** — the draw endpoint, its limits and its deploy
+([specs/002-server/PLAN.md](../specs/002-server/PLAN.md)). Done through U5: the generated
+`server/corpus.json` with its reviewed-only gate, uniform draw with `exclude`, the nginx
+limits, the systemd user unit and the api → app → root deploy. Remaining: the owner's §8
+walkthrough and the live deploy.
 
 Done when: a first-time visitor on a 360 px screen opens the book, reads a whole ghazal with
 its فال, the app is `noindex`, and `make verify-app` is green.

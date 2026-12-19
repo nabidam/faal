@@ -1,8 +1,9 @@
 # Conventions
 
-One page. Applies to the whole repo: the root coming-soon page and `client/` (the app).
+One page. Applies to the whole repo: the root coming-soon page, `client/` (the app) and
+`server/` (the draw service).
 
-## Two areas, two rule sets
+## Three areas, three rule sets
 
 - **Root page** (`index.html`, `assets/css/main.css`): still no build step, **no JavaScript**,
   no third-party requests. The SEO invariants in `AGENTS.md` remain in force. Do not add app
@@ -10,6 +11,8 @@ One page. Applies to the whole repo: the root coming-soon page and `client/` (th
 - **App** (`client/`): Astro 5 + React islands + TypeScript. This is the only place JavaScript
   lives. It must run under the production CSP (`script-src 'self'`, no `unsafe-inline`) and
   must not ship the full corpus.
+- **Service** (`server/`): one plain ASGI callable on uvicorn, standard library only. No
+  framework, no ORM, no database, no per-request file read.
 
 ## Naming
 
@@ -20,6 +23,9 @@ One page. Applies to the whole repo: the root coming-soon page and `client/` (th
   `block__element--modifier`. No raw hex in components — only tokens.
 - Data: `ghazal.number` is the identity, `faal.reviewed` is the publication gate, `corpus` is
   the snapshot date. Persian digits are a rendering concern, never stored.
+- Python: `snake_case` functions and modules, `PascalCase` for classes (`Corpus`, `Settings`,
+  `InFlightGuard`); the wire's English words (`draw`, `corpus`, `exclude`) keep their names.
+  No Persian in an identifier or a log line.
 
 ## Error style
 
@@ -31,6 +37,10 @@ One page. Applies to the whole repo: the root coming-soon page and `client/` (th
   1.5 s) before showing the retry control; `no_ghazal` is manual-retry only.
 - A contract violation — wrong `schema`, empty `couplets`, missing `faal.text`, or
   `faal.reviewed` absent/not ISO — is a hard failure of the draw, not a partial page.
+- **One grammar at every door.** The service and nginx both answer
+  `{"error":{"code":…,"message":…}}` as JSON with `no-store`; nginx's own `429`
+  (`rate_limited`) and `503` (`unavailable`) carry `Retry-After: 2`. The client reads only
+  `code`.
 - Never swallow a rejection: every `catch` either maps a code or rethrows.
 
 ## CSP
@@ -44,7 +54,11 @@ the console is a failing test, not a warning.
 
 - Unit (Vitest): fixtures gate, manifest parsing, RTL wrapping, error mapping.
 - Contract (Vitest): one suite runs against both the fixtures and HTTP adapters; the HTTP run
-  uses a local mock server serving the same fixtures.
+  uses a local mock server serving the same fixtures. `make verify-server` adds the third
+  origin: the real service, via `test:contract:service`.
+- Server (unittest): `server/test/` drives the ASGI callable directly — no socket, no
+  dependency: the corpus gate, pairing, uniformity, `exclude`/404, routing, headers, error
+  shapes, the in-flight cap, and the nginx zones and error bodies as text.
 - Adapter mode: the default build draws from fixtures and never requests `/api/v1`; only
   `PUBLIC_CORPUS=http npm run build` selects `src/corpus/http.ts` (same origin, `/api/v1/draw`).
 - E2E (Playwright): `test/kernel.spec.ts` is the kernel journey, written once and run on every
@@ -101,7 +115,9 @@ One unit per commit; the ledger holds status, never SHAs.
 ```
 make app-fixtures   # regenerate client fixtures from data/ (fails on unreviewed fal)
 make verify-app     # app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe
-make verify         # live site: root page + head checksum, SEO files, the app's perimeter
+make server-corpus-check  # fail if server/corpus.json is stale or hand-edited
+make verify-server  # corpus --check, uv sync --frozen, server unittest, contract + api e2e
+make verify         # live site: root page + head checksum, SEO files, /app/, the draw door
 make preview        # repo at /  and client/dist at /app/ on :8080
 ```
 
@@ -110,5 +126,6 @@ compressed preview `npm run size` reads, failing above 2.5 s LCP or 0.1 CLS, and
 the same gzipped first-paint sum. It runs inside `make verify-app` and says `skip:` when
 the machine has no Chrome.
 
-Both must be green before a unit is called done. `make verify` is production-facing and only
-runs when the deploy changed.
+`make verify-server` and `make verify-app` must be green before a unit is called done. Only
+`make server-corpus` writes `server/corpus.json`; only `make app-fixtures` writes the client
+fixtures. `make verify` is production-facing and only runs when the deploy changed.

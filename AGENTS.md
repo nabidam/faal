@@ -4,12 +4,14 @@ Guidance for any agent (or human) editing this repo. Read this before touching f
 
 ## What this repo is
 
-A static site for فال حافظ at `https://faal.navidam.ir/`, in two areas:
+A site for فال حافظ at `https://faal.navidam.ir/`, in three areas:
 
 - **The root page** (`index.html`, `assets/`) — the temporary coming-soon page. It exists to
   hold the domain, look finished, and start ranking in search before the app is ready.
 - **The app** (`client/`) — Astro 5 + React islands, built to `client/dist/` and served at
   `/app/`. It is the product. The plan is [specs/001-client/PLAN.md](specs/001-client/PLAN.md).
+- **The service** (`server/`) — one plain ASGI callable behind `/api/v1/`, serving the draw
+  from the generated corpus. The plan is [specs/002-server/PLAN.md](specs/002-server/PLAN.md).
 
 The rules are split accordingly. **Root page** — do not break these without asking the owner:
 
@@ -112,24 +114,59 @@ TypeScript 5, plain CSS. Read [CONVENTIONS.md](CONVENTIONS.md) and
 - **Fonts come from the root page's `/assets/fonts`** — never a duplicate copy, never a CDN.
   Persian only, `lang="fa-IR"`, `dir="rtl"`; Persian digits in the UI, never in the data.
 - **Never hand-edit generated fixtures.** `make app-fixtures` is the only writer;
-  `make app-fixtures --check` and `make verify-app` must be green.
+  `make app-fixtures-check` and `make verify-app` must be green.
 - `client/media-src/` holds supplied master assets: never deploy it, never delete it.
   `client/dist/` and `client/.astro/` are build output, not source.
+
+## The service (`server/`)
+
+One plain ASGI callable, uvicorn only, no framework; Python 3.12 on the host, managed by `uv`
+from the committed `uv.lock`. Read [CONVENTIONS.md](CONVENTIONS.md) and
+[docs/DEPLOY.md](docs/DEPLOY.md) before editing it.
+
+- `server/app.py` is the callable (the two routes, the headers, the in-flight guard);
+  `server/corpus.py` loads, validates and draws. Tests are stdlib `unittest` in
+  `server/test/`. The draw payload and its error grammar stay frozen in
+  [specs/001-client/PLAN.md](specs/001-client/PLAN.md) §4; `/api/v1/health` is operator-only.
+- **`server/corpus.json` is generated.** `make server-corpus` is its only writer; never
+  hand-edit it. `make server-corpus-check` fails on a stale or hand-edited file, and
+  `scripts/corpus_build.py` is the one builder it shares with `client/src/fixtures/corpus.json`.
+- **Only reviewed pairs publish.** The pool is reviewed ∩ has a ghazal, and
+  `complete: false` records stay out. The loader refuses the whole file — schema, ISO snapshot
+  date, non-empty pool, positive `ghazal.number`, non-empty `couplets`, real `faal.text`, a
+  known `source`, an ISO `reviewed` — and the process stops before it serves. The generator
+  enforces the same rules; neither is a place to patch a record by hand.
+- **Nothing is remembered.** The service reads no client address, sets no cookie, writes no
+  file, keeps no draw history, and its journal carries no query strings or client addresses.
+  `--no-access-log` stays; nginx sends no `X-Forwarded-For`. The corpus date and published
+  count are on `/api/v1/health`.
+- The unit is `deploy/systemd/faal-api.service`, binding `127.0.0.1:8091` only; nginx is the
+  public door, with the `limit_req`/`limit_conn` zones and the JSON `429`/`503` bodies. Install
+  the unit once with `make api-install` (sudo only for linger). `make api-run` runs the same
+  entry point in the foreground. `make verify-server` is the local gate.
 
 ## Deploy rules
 
 - Deploy only with `make deploy` / `scripts/deploy.sh` (rsync to `nl`). No manual file
-  copying, no editing files directly on the server. `--dry-run` prints what both syncs
-  would change and writes nothing; `--no-verify` syncs without the live check.
-- **The order is fixed, and it is the script's job:** `client/dist/` → `$DEST/app/` first
-  (with `--delete`, so the previous build's hashed assets go), then the repo root →
-  `$DEST/`. `set -euo pipefail` plus a guard on `client/dist/index.html` mean a failed app
-  sync aborts before the root sync — the site is never left with a new root page and no
-  app. Do not reorder the two by hand.
-- The root sync excludes `/client/` (tests, fixtures, masters and a duplicate `dist` must
-  never appear at the site root) and `/app/` (published by the first sync). That sync runs
-  `--delete-excluded`, so `/app/` also carries a `protect` rule: the protect rule, not the
-  exclusion, is what stops it from deleting the app it just published.
+  copying, no editing files directly on the server. `--dry-run` prints the guards and all
+  three syncs and writes nothing; `--no-verify` syncs without the live check.
+- **The order is fixed, and it is the script's job:** corpus check (`make server-corpus-check`,
+  aborting when the committed corpus is stale) → build-mode guard (`/api/v1/draw` must be in
+  `client/dist`) → api sync (`server/`, `pyproject.toml`, `uv.lock`) → `uv sync --frozen` →
+  `systemctl --user restart faal-api` → health poll (10 × 200 ms) → `client/dist/` →
+  `$DEST/app/` → the repo root → `$DEST/` → `make verify`. `set -euo pipefail`; a failed api
+  step, venv sync, restart or health poll aborts before the app sync, so a new app is never
+  published over a service that did not come back. Do not reorder the steps by hand.
+- The deploy refuses a fixtures build — run `make app-build` (`PUBLIC_CORPUS=http`) first;
+  `make app-build-fixtures` is the suites' build and must not be deployed. The api step needs
+  no sudo, but it does need the unit installed once with `make api-install`; without it the
+  deploy stops with that one command.
+- The app sync runs `--delete`, so the previous build's hashed assets go. The root sync
+  excludes `/client/` (tests, fixtures, masters and a duplicate `dist` must never appear at
+  the site root) and `/app/`, `/server/`, `/.venv/`, `pyproject.toml`, `uv.lock` (all
+  published or built by an earlier step). That sync runs `--delete-excluded`, so each of
+  those also carries a `protect` rule: the protect rule, not the exclusion, is what stops it
+  from deleting the tree the earlier steps just published.
 - Anything not excluded becomes public at the site root. `data/`, `docs/`, `specs/`,
   `scripts/`, `review/`, `deploy/`, `.git/`, `.githooks/`, `.brana/`, `*.md` and `.env*` are excluded
   — keep it that way, and check any new directory against this rule before adding it.
@@ -142,10 +179,11 @@ TypeScript 5, plain CSS. Read [CONVENTIONS.md](CONVENTIONS.md) and
   pasted) stay out of git. Do not print them into files, docs or shell history.
 - Verify after deploy: `make verify` and a real browser check of the page. `make verify`
   is production-facing: the root page and its `<head>` checksum, `robots.txt`,
-  `sitemap.xml`, `og.png`, then the app's perimeter — `/app/` 200 with
+  `sitemap.xml`, `og.png`, the app's perimeter — `/app/` 200 with
   `noindex, nofollow`, `/app` 301 to `/app/`, the CSS/JS and share templates under the
-  app's CSP, and a missing `/app/_astro/…` as a real 404. It fails loudly, and it fails
-  until the app is deployed.
+  app's CSP, and a missing `/app/_astro/…` as a real 404 — then the draw door:
+  `/api/v1/health`, one draw (shape, `no-store`), one `exclude` draw, and the bounded
+  26-request `429` trip plus its recovery. It fails loudly.
 - The site must never be left in a half-deployed state; `rsync` runs atomically enough for
   static files, but always confirm the HTTPS status code afterwards.
 
@@ -163,21 +201,28 @@ make serve
 - Console: no errors, no failed requests, no third-party hosts in the network panel.
 - `python3 -m http.server` + axe-core (or Lighthouse) → 0 violations, SEO ≥ 95.
 
-For the app (`/app/`), the checks live in the repo:
+For the app and the service, the checks live in the repo:
 
 ```bash
-make verify-app   # npm ci, astro check, build, fixtures --check, size, unit, contract, e2e, axe
-make preview      # repo at / and client/dist at /app/ on :8080, gzip + the production CSP
-make verify       # the deployed site: /app/ 200 noindex, /app 301, root head checksum
+make verify-app    # npm ci, astro check, build, fixtures --check, size, unit, contract, e2e, axe
+make verify-server # corpus --check, uv sync --frozen, server unittest, contract + api e2e
+make preview       # repo at / and client/dist at /app/ on :8080, gzip + the production CSP
+make verify        # the deployed site: root head, SEO files, /app/, the draw door
 ```
 
 - `make verify` is the only check that reads the deployed site. It covers the app's
   perimeter (`/app/` 200 with `noindex, nofollow`, the 301, the app's CSS/JS and templates
-  under the same CSP, a real 404 for a missing hashed asset) and proves the root `<head>`
-  is byte-identical to `index.html`. It fails loudly until the app is deployed.
+  under the same CSP, a real 404 for a missing hashed asset), proves the root `<head>`
+  is byte-identical to `index.html`, and checks the draw door (`/api/v1/health`, one draw
+  shape with `no-store`, one `exclude` draw, the bounded 26-request `429` trip and the
+  recovery). It fails loudly until the app and the service are deployed.
 
+- `make verify-server` is the service's local gate: the corpus is current, the venv is
+  frozen, the unittest suite runs, then one real uvicorn on an ephemeral port runs the
+  client's contract suite and `test/api.spec.ts` against it. Nothing skips.
 - `make preview` is the only honest local surface for the app: it serves the built files with
-  the real `Content-Security-Policy`, so a CSP violation shows up here first.
+  the real `Content-Security-Policy`, so a CSP violation shows up here first, and proxies
+  `/api/v1/*` to the service so a draw is exercised under the same headers.
 - Manual pass at 320, 390, 768, 1440 and 844×390: no horizontal scroll, the field scrolls, the
   poem never climbs onto the ornament, keyboard reaches the field and both controls.
 - The app is `noindex, nofollow` today; nothing about it is submitted to Search Console.
