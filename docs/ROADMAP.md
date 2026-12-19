@@ -6,13 +6,15 @@ From «به‌زودی» page to the real فال حافظ app, on the same URL. 
 Guiding rule: **the page that is live today is never broken by work on the app.** Every
 phase keeps `https://faal.navidam.ir/` returning 200 with valid TLS and indexable content.
 
-**Parked.** Until the fal corpus is clean and complete, phases 3–6 are on hold. The work in
-front of us is data: [DECISION.md](DECISION.md) settles which corpus is published (the modern
-compilation Meikade and Pasargad carry in two typings, 493 texts, plus ghazals 452 and 460
-from kurdsofts' expanded edition of it), and what remains is deciding 210 diffs and skimming
-283 clean records. Nothing else starts before `make fal-status` reports zero
-gaps. The extraction itself is done and documented in [IMPORT.md](IMPORT.md); the 45 damaged
-recovered texts are no longer on the critical path.
+**Parked, except the app.** Phases 4 and 6 wait for the corpus. The work in front of us is
+data: [DECISION.md](DECISION.md) settles which corpus is published (the modern compilation
+Meikade and Pasargad carry in two typings, 493 texts, plus ghazals 452 and 460 from
+kurdsofts' expanded edition of it), and what remains is deciding 210 diffs and skimming 283
+clean records. Phase 3 (`001-client`) runs beside that work: it ships the door over the
+reviewed pairs, and the reviewed set grows behind the same contract, so nothing unreviewed can
+reach a reader. Audio and provenance still wait until the text is clean and complete. The
+extraction itself is done and documented in [IMPORT.md](IMPORT.md); the 45 damaged recovered
+texts are no longer on the critical path.
 
 ---
 
@@ -81,18 +83,35 @@ Pilot first: ghazals 1–30, shipable and reviewable in one sitting.
 
 ---
 
-## Phase 3 — App MVP (static-first)
+## Phase 3 — App MVP (static-first) — `001-client`
 
-- [ ] Keep the deploy model: static files + nginx, no framework unless it earns its place
-- [ ] `/` → draw a فال: نیت, then a ghazal (whole ghazal is the answer, per tradition)
-- [ ] `/ghazal/N` → permanent, indexable page: poem, فال, بیت شاهد, «فال دوباره»
-- [ ] Share card per ghazal (static OG image generated at build time, one per poem)
-- [ ] «آداب فال» page — the real search-intent content, not filler
-- [ ] No cookies, no accounts, no analytics; the draw is client-side over a static JSON
-- [ ] Sitemap grows to the ghazal pages; internals linked, no orphan pages
+Ships as **one door**, not a browseable divan: `/app/` is a single page where a visitor opens
+a closed book, holds a نیّت in silence, draws, reads one whole ghazal with its فال, and leaves
+with a share card. The unit plan is [specs/001-client/PLAN.md](../specs/001-client/PLAN.md);
+this cycle comes first, and the data work continues beside it.
 
-Done when: a first-time visitor can take a فال in under 10 seconds on a 360 px screen, and
-every ghazal page is crawlable text.
+- [x] Astro 5 static shell at `/app/`, app tokens, fixture corpus generated from the reviewed
+      pairs, local preview under the production CSP, `make verify-app` (`001-client/U0`)
+- [ ] Doorway: poster, tap, two chained clips, skip from frame one, reduced-motion path
+- [ ] Draw: **dynamic and URL-less** — no `/ghazal/N`, no reload, no history, no storage;
+      «فال دوباره» sends the current number as `exclude`
+- [ ] The manuscript page: the supplied still used whole, the poem scrolling inside its
+      measured field, فال, attribution, both controls at the end of the flow
+- [ ] Share card: 1080×1920 PNG from a runtime template manifest at `/app/templates/`
+- [ ] Corpus boundary: fixtures adapter now, same-origin `/api/v1/draw` later, one contract
+      suite against both; the divan is never shipped as client-side JSON
+- [ ] `/app/` serves `noindex, nofollow` while any published ghazal lacks a reviewed فال
+- [ ] No cookies, no storage, no accounts, no analytics, no نیّت input
+- [ ] Deploy: `client/dist/` → `$DEST/app/` before the root sync, with `/client/` and `/app/`
+      excluded from that sync
+
+Deliberately **not** in this phase: per-ghazal routes, crawlable ghazal pages, a growing
+sitemap, per-ghazal OG images. Recorded here so the decision is not reopened by accident:
+the draw is an event, not a page, and the root page keeps the search presence. Revisit only
+if the corpus is reviewed end to end and the reason is worth losing the one-door silence.
+
+Done when: a first-time visitor on a 360 px screen opens the book and reads a whole ghazal
+with its فال in under ten seconds, the app is `noindex`, and `make verify-app` is green.
 
 ---
 
@@ -119,12 +138,28 @@ works with keyboard only.
 
 ## Phase 5 — Launch and search
 
-- [ ] Replace the coming-soon content at the same URLs; keep headers, TLS, ACME blocks
-- [ ] Update `sitemap.xml` (`lastmod`, real URLs), resubmit in GSC, request indexing
-- [ ] Per-ghazal titles/descriptions written, not templated boilerplate
-- [ ] Structured data for the app pages (`Article`/`CreativeWork` per ghazal, `WebSite`)
-- [ ] Re-run the checklist in [SEO.md](SEO.md); Lighthouse ≥ 95 on mobile
-- [ ] Watch GSC for 4 weeks: Coverage, Core Web Vitals, queries
+The launch is not a URL change. `/` is already live, indexed and ranking, and it stays exactly
+as it is; `/app/` is the product and remains `noindex, nofollow` until every published ghazal
+has a reviewed فال. There are no per-ghazal pages to launch, by decision — see phase 3.
+
+- [ ] Corpus gate: every drawable فال carries `source` and an ISO `reviewed` date; nothing
+      unreviewed can be served or indexed
+- [ ] Keep the root page untouched: canonical, JSON-LD `@graph`, `sitemap.xml` (one URL),
+      `robots.txt` (`Allow: /` + `Sitemap:`), `og.png`, `meta robots` still `index, follow`
+- [ ] `/app` answers 301 to `/app/`; the app's head keeps `noindex, nofollow`; robots and
+      sitemap mention no app or ghazal URL
+- [ ] No structured data for the app, and no requests to index it — a drawn فال is a private
+      reading, not a page
+- [ ] Extend `make verify` with the app's perimeter: `/app/` 200, the 301, the `noindex` meta,
+      and the root head unchanged
+- [ ] Point the root page's CTAs at `/app/` when the app is worth opening; keep the root's
+      copy and keywords as they are
+- [ ] Re-run the checklist in [SEO.md](SEO.md) for the root page; Lighthouse on `/` stays ≥ 95
+- [ ] Watch GSC for 4 weeks: coverage of `/`, Core Web Vitals, فال queries
+
+Open, and not decided here: whether the app is ever indexed. That needs the corpus gate met,
+real crawlable content per ghazal and a deliberate loss of the one-door model — a new cycle,
+not a switch.
 
 ---
 

@@ -1,0 +1,299 @@
+# 001-client — the app: book, draw, page, share card
+
+## 1. Goal & kernel journey
+
+**Core promise.** A visitor opens the book, makes a نیّت in silence, and reads one whole ghazal
+of Hafez with its فال on a page that looks like the manuscript it came from; the result leaves the
+site only as an image they made. One draw at a time, not a browsable divan: no ghazal address, no
+history, no account, no stored نیّت. The root page keeps ranking; `/app/` is `noindex` while the
+corpus is unreviewed.
+
+**Kernel features (four).** Doorway (book → page), draw (dynamic, URL-less), reading surface (the
+manuscript page with ghazal + فال), share card (a chosen 9:16 template rendered to PNG).
+
+**Kernel journey** — one visitor, one pass, 390×844 phone:
+
+- **KJ1** Opens `/app/`: closed book, «نیّتت را در دل بگیر، سپس کتاب را بگشا», one tappable
+  target. No video requested; nothing moves.
+- **KJ2** Taps. The cover opens, the camera dives in: two chained 5 s clips, muted, «رد کردن»
+  visible from the first frame.
+- **KJ3** Last frame freezes, the page takes over, the number appears, couplets reveal inside the
+  field; فال below them, attribution and controls at the end of the flow.
+- **KJ4** Scrolls inside the field through the whole ghazal (median 8 couplets, up to 25) — frame
+  still, text never on the ornament — then «فال دوباره»: another ghazal replaces it, field scroll
+  resets, no reload, URL unchanged, no cinematic, no reveal replay.
+- **KJ5** «ساخت تصویر»: a sheet lists the templates and previews the 9:16 card; «ذخیرهٔ تصویر»
+  downloads a 1080×1920 PNG with matla, one فال sentence, number, wordmark, domain.
+- **KJ6** Reloads: closed book, no cookie, no storage, no «آخرین فال شما» — the فال was an event,
+  not a record.
+
+## 2. Scope
+
+**In.** Doorway (poster, tap, two clips, skip, reduced motion, repeat draw); draw (dynamic,
+uniform over ghazals with a reviewed فال, no URL change, no storage, failure and retry);
+manuscript page (the still whole, a scrolling field inside its ornament, RTL type, فال,
+attribution, controls at the end of the flow); reveal (identifier → staggered verses → settled,
+once per entry, reduced-motion static state); share card (runtime manifest templates, canvas
+renderer, PNG download, chooser dialog); corpus boundary (wire contract, fixtures adapter, HTTP adapter, one contract suite);
+shell, build, preview, deploy mapping, nginx caching; and the document corrections this cycle
+makes false — `AGENTS.md`, `docs/ROADMAP.md` phases 3 and 5, `docs/SEO.md`, `docs/DATA.md` §7,
+`docs/DESIGN.md`.
+
+**Out.** Per-ghazal routes, sitemap growth, crawlable ghazal pages (decided against; recorded in
+the roadmap); any backend service; audio, accounts, history, favorites, search, divan browsing,
+word glossary, PDF, analytics, cookies, نیّت input, template upload; SEO beyond `noindex`;
+replacing the root page; new artwork — every image is a supplied asset, unaltered apart from
+recompression at the same ratio.
+
+**Backlog** (named, not promised): more templates, «آداب فال», audio player, PDF, daily فال, PWA
+offline, browse by radif.
+
+## 3. Requirements
+
+| ID | Requirement — acceptance example |
+| --- | --- |
+| R1 | **First paint is the book.** Lighthouse mobile, 390×844, compressed preview: LCP ≤ 2.5 s, CLS < 0.1, first-paint transfer ≤ 400 KB excluding video (§7 defines the sum). `npm run measure`. |
+| R2 | **No video before intent.** On load the network log has zero `.mp4` requests; e2e route listener. |
+| R3 | **Tap opens the book.** Tap starts `first.mp4` inline and muted; its end starts `second.mp4`; its end enters the reading state. «رد کردن» is visible within 200 ms and reaches the reading state in ≤ 400 ms. |
+| R4 | **Reduced motion is a path.** Under `prefers-reduced-motion: reduce` no `.mp4` is requested, the tap goes straight to the reading state, poetry in final state with no transition. |
+| R5 | **The ritual runs once per page life.** After KJ3 a second draw skips both clips and sends the current `number` as `exclude`; a reload does not persist the flag. |
+| R6 | **Only reviewed فال publishes.** `make app-fixtures` fails on a pair without a `reviewed` date; the renderer treats missing or non-ISO `faal.reviewed` as a contract violation (test injects one on both adapters); twenty draws each return a date. |
+| R7 | **Nothing stored, nothing in the URL.** After KJ2–KJ5, `location.href` is unchanged and `localStorage`, `sessionStorage`, `document.cookie` are empty. |
+| R8 | **The whole ghazal is readable.** 25 couplets at 360×740: the field scrolls to the last couplet and to «ساخت تصویر», body ≥ 16 px at line-height ≥ 1.7, `field.scrollWidth − field.clientWidth ≤ 1`. |
+| R9 | **No clipped text.** At 320 px every couplet and the field report `scrollWidth === clientWidth`; glyphs joined (screenshot comparison at 0.2 % tolerance). |
+| R10 | **The card is a real image.** PNG exactly 1080×1920, `fal-hafez-<number>.png`, ≥ 80 KB, drawn with loaded web fonts, all text inside the template `field`. |
+| R11 | **Templates are data.** Runtime files under `/app/templates/` listed in `index.json`; adding `<id>.png`, `<id>.json` and an index entry offers a template with no rebuild and no code change. A test installs a third and asserts three options. |
+| R12 | **The app fails calmly.** Adapter rejecting: book stays shut, one Persian message and «تلاش دوباره», no unhandled rejection in the console. |
+| R13 | **Production CSP holds.** Served by nginx (no `unsafe-inline`): zero CSP violations and zero `securitypolicyviolation` events per screen; no markup-level `style` attribute or inline `<style>` (CSSOM writes are allowed). Checked from U1. |
+| R14 | **The app stays out of search.** `/app/` returns 200 with `<meta name="robots" content="noindex, nofollow">`; robots and sitemap mention no app or ghazal URL; root head unchanged. |
+| R15 | **Keyboard only works.** Tab reaches skip, the field (scrollable, named), «فال دوباره», «ساخت تصویر», template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
+| R16 | **The sheet is a dialog.** Native `<dialog>` (or `role="dialog"` + `aria-modal`), labelled by its heading, focus contained, background inert. |
+| R17 | **The corpus is not bundled.** Gzipped JS for first paint ≤ 350 KB, at most the fixture records, never the divan. `npm run size`. |
+| R18 | **The page is ready before the reveal.** The reveal waits for the still's `decode()` and `document.fonts.ready`; with the still's response delayed 1 s the poetry stays invisible, then reveals once, no flash of unstyled text. The still is requested at tap, not at load (R2). |
+| R19 | **The reveal happens once.** Redraw, template change, dialog open/close or any re-render does not replay it; asserted by counting entries into `data-reveal`. |
+| R20 | **No text over the ornament.** For every fixture including 25 couplets, every text rect lies inside the field rect, and the field rect is ornament-free in the source image (measured x 25.8–77.4 %, y 23.2–78.6 %; the field is inset to 25.5–77.5 %, 23–78.5 %); asserted in e2e at 320, 390, 768, 1440 and 844×390. |
+| R21 | **Reveal is restrained and quick.** Identifier visible ≤ 350 ms after entry, last verse begins ≤ 1.7 s, motion is opacity plus ≤ 8 px Y only, background never animates. |
+| R22 | **Content is not hardcoded.** Rendering a second fixture leaves none of the first record's text in the DOM; visible couplet count equals `couplets.length`. |
+| R23 | **The page is whole.** At 320, 390, 768, 1440 and 844×390 the rendered still shows all four borders and all four corner sprays (no `cover`, no crop, no stretch): measured aspect 0.5625 ± 0.5 %, width ≤ viewport width, and no horizontal document scroll. |
+
+## 4. Active risk modules
+
+**UI-heavy.** Flows below; `client/DESIGN.md` carries tokens, contrast, geometry and motion, and
+is passed to the gate with this plan.
+
+### Screen A — Doorway (`/app/`)
+
+Poster, نیّت line, tap target, footer. States: **idle**, **armed** (border warms, scale 1.012),
+**loading** (clip one silent for 400 ms: «کتاب گشوده می‌شود…»), **error** (message + retry, book
+shut), **reduced motion** (poster only). Target: `<button>`, ≥ 64 px, «گشودن دیوان».
+
+### Screen B — Cinematic (transient)
+
+Video, skip (inline, 44×44), 2 px gold progress hairline. States: **clip 1**, **clip 2**
+(preloaded during clip 1), **skipped**, **autoplay refused** (→ reading), **reduced motion**
+(never shown). No audio, controls or PiP.
+
+### Screen C — The manuscript page
+
+The still, whole, at `width: min(100vw, 640px)`, never cropped, stretched or tiled. The reading
+surface is a fixed field over its blank centre — **x 25.5–77.5 %, y 23–78.5 % of the page box,
+the measured ornament-free rectangle** (the corner sprays reach twice as far in as the straight
+border's inner edge) — which scrolls its own content. The page never moves; on a phone the
+document does not scroll either. Portrait is the designed orientation.
+
+Regions, all in the field's flow: running head (number + title + rule), couplets, فال after a
+hairline, attribution, the two controls. States: **preparing** (page painted, poetry invisible, no
+spinner), **identifier**, **revealing**, **settled**, **drawing** (controls disabled, content
+kept, no skeleton, scroll reset to 0), **error** (inline, content kept; if the still itself fails
+the ground is `--paper` and the reveal proceeds), **overflow** (field scrolls, one quiet hint
+removed on first scroll), **narrow** (field < 240 px: one calm line asking for portrait, poem
+still renders), **focus**, **reduced motion** (final at first paint).
+
+### Screen D — Share sheet
+
+Heading, template radios with preview, live 9:16 preview, «ذخیرهٔ تصویر», close. States: **fonts
+loading** (preview disabled), **ready**, **rendering** (non-blocking), **done** (brief, no
+focus-stealing toast), **failed** (message + retry, preview kept), **focus** (first radio, Escape
+closes, focus returns).
+
+### External system — corpus API
+
+One endpoint, no auth, no cookies, same origin (`connect-src 'self'`).
+
+```http
+GET /api/v1/draw?exclude=12
+200 application/json
+Cache-Control: no-store
+```
+
+```json
+{
+  "schema": 1,
+  "corpus": "2026-12-19",
+  "ghazal": {
+    "number": 12,
+    "title": "غزل شمارهٔ ۱۲",
+    "metre": "مفاعلن فعلاتن مفاعلن فعلن",
+    "couplets": [{ "first": "…", "second": "…" }],
+    "attribution": { "edition": "ganjoor-495", "url": "https://ganjoor.net/hafez/ghazal/sh12" }
+  },
+  "faal": { "text": "ای صاحب فال، …", "source": "imported", "reviewed": "2026-12-19" }
+}
+```
+
+`exclude` is optional; when present the server must not return that `number` — it is what makes
+«فال دوباره» a different فال. `title` may be `null`; `couplets` is never empty. The foot prints
+`attribution.edition` and `attribution.url` («متن از گنجور») plus one label from `faal.source`; no
+other provenance field exists.
+
+Errors: `404 no_ghazal`, `429 rate_limited` (+`Retry-After`), `503 unavailable`; body
+`{"error":{"code":"…","message":"…"}}`. **Codes are canonical; `message` is diagnostic and never
+shown** — the UI owns the Persian copy. `unavailable` and `rate_limited` retry once automatically,
+honouring `Retry-After` (default 1.5 s), then offer «تلاش دوباره»; `no_ghazal` is manual only.
+An 8 s timeout maps to `unavailable`. A contract violation — wrong or missing `schema`, empty
+`couplets`, missing `faal.text`, or `faal.reviewed` absent / not ISO — aborts the draw.
+
+Adapter seam, stated once:
+
+```ts
+export interface Corpus {
+  draw(signal?: AbortSignal): Promise<DrawResponse>;
+}
+```
+
+`fixtures.ts` reads `client/src/fixtures/corpus.json`, generated by `make app-fixtures` from
+`data/hafez.json` + `data/faal.json` (30 reviewed pairs, orders 1–30; the generator fails on a
+pair without `reviewed`), plus test-only `stress.json`. `http.ts` implements the contract over a
+**same-origin path** (`/api/v1`) derived from `location.origin`; a cross-origin backend needs a CSP
+amendment and is out of this cycle. **Verified fake:** `client/test/contract.test.ts` runs one
+suite against fixtures and against the HTTP adapter pointed at a local mock server serving the
+same fixtures.
+
+## 5. Stack & dependencies
+
+Astro 5 (`output: 'static'`, `base: '/app'`, `outDir: dist`) with `@astrojs/react` islands,
+React 19, TypeScript 5. Plain CSS, app tokens, no CSS framework. Fonts from the root page's
+`/assets/fonts` (no duplicate copies). Node 24 / npm 11, `npm ci` with a committed lockfile.
+
+**Why Astro:** emits a complete HTML shell as a static artifact under the current nginx model; a
+Vite SPA cannot, Next.js would add a server. React owns only the doorway/draw island and the share
+composer; the page and its reveal are markup plus CSS.
+
+**Strategic (approved):** Astro + React integration, Playwright, `@axe-core/playwright`.
+**Routine:** `sharp`, `vitest`, `@astrojs/check`.
+
+**Assets.** `end_frame.jpg` is the page, recompressed to 1280×2276 q74 (~440 KB, ratio
+0.5625 preserved) and used whole — no crops, no derivatives, no redraw. It is fetched when the
+cinematic starts, not at load, so the 10 s of clips hide its transfer and R18's decode gate costs
+the reader nothing. Its illumination leaves a clean
+rectangle of only 52 % × 58 % of the sheet, so a 390 px phone gets a 203 px column; the field is
+a fraction of the image, so a page art with a wider writing area (≥ 62 % of width) would fix that
+with no code change. Asset request recorded, not blocking. Masters move to
+`client/media-src/` (never deployed); ship `assets/media/{first,second}.mp4` (H.264, 720×1280,
+CRF 26, `faststart`, audio stripped), `book-poster.jpg`, `page-still.jpg`, ≤ 1.2 MB per clip.
+
+**Share templates** are runtime files at `client/public/app/templates/`, served as
+`/app/templates/` — not build inputs.
+
+**Deploy.** Exactly one thing publishes the app: a second rsync of `client/dist/` →
+`$DEST/app/`. The root sync gains `--exclude='/client/'` and `--exclude='/app/'`, because it runs
+`--delete-excluded` and would otherwise erase the deployed app and publish `client/test/`, the
+fixture corpus and a duplicate `dist` at `/client/...`. The app sync runs **before** the root sync;
+a failed app sync aborts the deploy. `make verify` gains `/app/` 200, the `noindex` meta and the
+`/app → /app/` 301; `location ^~ /app/_astro/` uses `try_files $uri =404` so a missing hashed asset
+never returns the root page as HTML.
+
+## 6. Units
+
+**U0 — Scaffold.** Deps and lockfile, `client/` tree, Astro config (`inlineStylesheets: 'never'` —
+CSP forbids inline `<style>`), token sheet, `make app-fixtures` with `--check`, Makefile targets
+(`app-setup`, `app-dev`, `app-build`, `preview`, `verify-app`), `scripts/preview.py --compress`
+serving the repo at `/` and `client/dist` at `/app/`, `AGENTS.md` + roadmap corrections. Criteria:
+`make verify-app` green on the shell (absent suites report and skip); `make app-fixtures --check`
+clean; `/` and `/app/` serve 200.
+
+**U1 — Walking skeleton (KJ1–KJ3).** Deps: U0. Doorway plays both clips, enters a reading state
+rendering one fixture ghazal and فال as plain text on the still. Ugly is fine; fake is not.
+Criteria: R2, R3, R13, R14, R17, and the fixtures build gate for R6; kernel e2e written here.
+
+**U2 — The manuscript page.** Deps: U1. Still whole at the computed page box, field rect from the
+measured paper, scroll region with keyboard access and reset, running head, couplet setting, فال
+hairline, attribution, controls in flow, overflow hint, narrow state, safe areas, 320 px check.
+Criteria: R8, R9, R20, R23.
+
+**U3 — Reveal.** Deps: U2. Decode-and-fonts gate, identifier then verse stagger with capped delay,
+once-per-entry state, no reflow, reduced-motion final state, CSS keyframes only. Criteria: R4, R18,
+R19, R21; CLS contribution measured.
+
+**U4 — Media and doorway motion.** Deps: U1. Re-encode and strip audio, poster, preload clip two
+and the page still at tap, skip, autoplay refusal, 400 ms loading state, background never
+animated. Criteria: R1, R4; R2 network assertions.
+
+**U5 — Draw state machine.** Deps: U1. `Corpus` seam in the island, in-place redraw, ritual flag,
+`exclude` on redraw, in-flight abort, error/retry on A and C, no reveal replay. Criteria: R5, R6
+(renderer gate), R7, R12, R22.
+
+**U6 — Share composer.** Deps: U2. Runtime `index.json` and manifest loader, 1080×1920 layout, font
+loading, RTL wrap with ZWNJ, PNG download. Criteria: R10, R11 (third template installed).
+
+**U7 — Share sheet.** Deps: U6. Native dialog, labelled heading, focus containment and return,
+Escape, template radios, progress and done states. Criteria: R15, R16.
+
+**U8 — HTTP adapter and contract suite.** Deps: U5. `http.ts` with timeout and code mapping, mock
+server, one suite against both adapters, mode switch. Criteria: suite passes twice; R12 holds
+against HTTP.
+
+**U9 — A11y and performance pass.** Deps: U3, U7. axe zero violations per screen state at 390×844
+and 1440×900, Lighthouse budgets, keyboard script, labels for icon buttons. Criteria: R1, R15,
+zero axe findings.
+
+**U10 — Perimeter, docs, deploy.** Deps: U9. Built-HTML `noindex`, untouched robots/sitemap, nginx
+snippets including the 301 and `_astro` 404, app-first deploy order, `make verify` extended with
+`/app/` checks and a root-head checksum, remaining doc corrections. Criteria: R13, R14; deploy then
+`make verify` green, `/app/` 200 `noindex`, root head checksum unchanged.
+
+## 7. Verification contract
+
+```
+make verify-app
+```
+
+runs `npm ci` → `astro check` → `npm run build` → `make app-fixtures --check` → `npm run size` →
+`npm run test:unit` → `npm run test:contract` → `npm run test:e2e` → `npm run a11y`; then once per
+unit `brana-gate docs specs/001-client/PLAN.md client/DESIGN.md`.
+
+`npm run size` fetches `/app/` and its first-paint subresources (HTML, CSS, JS, referenced fonts,
+poster) from `scripts/preview.py --compress`, sums **gzipped** bytes, fails above 400 KB total or
+350 KB JS (R1, R17). `npm run measure` runs Lighthouse mobile against the same server.
+
+Kernel e2e is `client/test/kernel.spec.ts`, written when U1 lands, run on every unit. More e2e only
+when a module demands it or the walkthrough finds a bug.
+
+**Done** = verify green, kernel e2e green, R1/R17 measured and met, and the owner has walked §8 on
+a build served from `client/dist` behind the real CSP header.
+
+## 8. Walkthrough script
+
+On the release build at `/app/`, phone first:
+
+1. Load on Fast 3G: book appears, no `.mp4` in the network panel. (KJ1, R2)
+2. Tap: cover opens, camera dives, skip visible at once; let it finish. (KJ2, R3)
+3. Page takes over; number, then couplets one by one, فال after them. The whole manuscript is
+   visible — four borders, corner brackets — nothing reversed. (KJ3, R18, R20, R21)
+4. Scroll inside the page to the end of a long ghazal: the poem moves, the frame does not, the text
+   never touches the ornament, the controls arrive at the end, no horizontal movement. Read a
+   couplet out loud and judge the 203 px column honestly; if it is too tight, that is the asset
+   ask in §5, not a CSS tweak. (R8, R20, R23)
+5. «فال دوباره» twice: content changes, no reload, no video, URL unchanged, no reveal replay.
+   (KJ4, R5, R7, R19)
+6. Application panel: cookies and both storages empty. (R7)
+7. «ساخت تصویر»: pick a template, save. PNG is 1080×1920, shaping correct, nothing outside the
+   frame. (KJ5, R10, R11)
+8. Reload: closed book, no trace of the last فال. (KJ6)
+9. Edges: reduced motion → poster straight to the final page, no motion; delayed image → paper
+   first, poetry after, no flash; Offline and forced adapter error → calm message + retry; 320 px →
+   no horizontal scroll; keyboard only through skip, draw, share, radios, save, Escape. (R4, R12,
+   R15, R16, R18)
+10. Desktop 1440×900: page column centred on ink, field contains the text, same reveal, no
+    horizontal scroll.
+11. Root page unchanged at `/`; `/app/` is `noindex`; `/app` redirects to `/app/`. (R14)

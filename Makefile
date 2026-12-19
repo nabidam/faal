@@ -1,8 +1,14 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-join app-setup app-dev app-build app-fixtures preview verify-app
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
 	@echo "make serve   - preview locally on http://localhost:8080"
+	@echo "make app-setup   - install the app's dependencies from the lockfile (npm ci)"
+	@echo "make app-dev     - astro dev server for /app/ (http://localhost:4321/app/)"
+	@echo "make app-build   - build the app into client/dist"
+	@echo "make app-fixtures - generate client fixtures from data/ (add --check to verify only)"
+	@echo "make preview - repo at http://localhost:8080/ and the built app at /app/ (gzip, real CSP)"
+	@echo "make verify-app - app: install, types, build, fixtures --check, size, unit, contract, e2e, axe"
 	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
 	@echo "make verify  - curl the live site and key SEO files"
@@ -16,7 +22,8 @@ help:
 	@echo "make fal-gather  - one record per ghazal: every source, copies collapsed"
 	@echo "make fal-pages   - split the scan leaf by leaf -> data/import/scan-pages.json"
 	@echo "make fal-layout  - cut the scan by page geometry -> data/import/scan-layout.json"
-	@echo "make fal-drafts  - repair every geometry-cut فال (needs FAAL_LLM_KEY)"
+	@echo "make fal-vision   - read every فال off the page image (needs FAAL_LLM_KEY)"
+	@echo "make fal-join     - bind every فال to its ghazal, report the gaps"
 	@echo "make fal-style-test - can a model hold a corpus voice? (needs FAAL_LLM_KEY)"
 	@echo "make fal-review-import FROM=1 TO=25 - review sheet with the second copy beside each"
 
@@ -44,12 +51,18 @@ fal-pages:
 	python3 scripts/faal-pages.py
 
 fal-layout:
-	@test -s /tmp/qaz.xml || curl -sL -o /tmp/qaz.xml \
+	@test -s /tmp/opencode/qaz.xml || curl -sL -o /tmp/opencode/qaz.xml \
 	  https://archive.org/download/dhksmhs-01/DHKSMHS_01_djvu.xml
-	python3 scripts/faal-layout.py --xml /tmp/qaz.xml
+	python3 scripts/faal-layout.py --xml /tmp/opencode/qaz.xml
+
+fal-vision:
+	python3 scripts/faal-vision.py
 
 fal-drafts:
 	python3 scripts/faal-repair.py --layout data/import/scan-layout.json
+
+fal-join:
+	python3 scripts/faal-join.py --write
 
 fal-style-test:
 	python3 scripts/faal-style-test.py
@@ -82,3 +95,50 @@ verify:
 	@curl -fsS -o /dev/null -w 'robots   %{http_code}\n' https://faal.navidam.ir/robots.txt
 	@curl -fsS -o /dev/null -w 'sitemap  %{http_code}\n' https://faal.navidam.ir/sitemap.xml
 	@curl -fsS -o /dev/null -w 'og image %{http_code}\n' https://faal.navidam.ir/assets/img/og.png
+
+# --- app (client/) ----------------------------------------------------------
+# Everything the app needs lives under client/. The root page stays plain HTML
+# with no build step; these targets never touch it.
+
+APP := client
+
+app-setup:
+	cd $(APP) && npm ci
+
+app-dev:
+	cd $(APP) && npm run dev
+
+app-build:
+	cd $(APP) && npm run build
+
+# `make app-fixtures` regenerates client/src/fixtures/corpus.json and the
+# test-only stress fixture from data/. `make app-fixtures --check` writes
+# nothing and fails if the committed fixture is stale. GNU make reads the
+# `--check` in that command as its own -L (check-symlink-times) option, so the
+# flag arrives in MAKEFLAGS and switches this recipe into check mode.
+app-fixtures:
+	@if printf '%s' "$(MAKEFLAGS)" | grep -q L; then \
+		python3 scripts/app_fixtures.py --check; \
+	else \
+		python3 scripts/app_fixtures.py; \
+	fi
+
+preview:
+	python3 scripts/preview.py --compress
+
+# The verification contract: install from the lockfile, type-check, build,
+# prove the fixtures are current, then run each suite that exists. A suite
+# that has not been written yet is reported as a skip, not as a pass.
+verify-app:
+	cd $(APP) && npm ci
+	cd $(APP) && npm run check
+	cd $(APP) && npm run build
+	python3 scripts/app_fixtures.py --check
+	@for name in size test:unit test:contract test:e2e a11y; do \
+		if (cd $(APP) && node -e "process.exit((require('./package.json').scripts || {})['$$name'] ? 0 : 1)"); then \
+			echo "run:  $$name"; \
+			(cd $(APP) && npm run "$$name") || exit $$?; \
+		else \
+			echo "skip: $$name (not yet)"; \
+		fi; \
+	done

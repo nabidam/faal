@@ -12,6 +12,13 @@ node_modules/
 venv/
 __pycache__/
 
+# App (client/) — build output, generated types, test artifacts
+client/dist/
+client/.astro/
+client/media-src/
+client/test-results/
+client/playwright-report/
+
 # Extracted app dumps — never commit (see docs/IMPORT.md)
 data/import/
 data/yusef_sobhravan/

@@ -269,47 +269,59 @@ Both internal, both reached over an SSH tunnel; neither is needed at runtime.
 3. **Audio:** no licensable set exists. Produce or license, then self-host (see
    [ROADMAP.md](ROADMAP.md#phase-4--audio)).
 
-## 7. Proposed record shape
+## 7. Wire contract (what the client consumes)
 
-One file per ghazal, or one array — either way, one record must carry everything the UI
-needs without another request:
+The app does not read `data/hafez.json` or `data/faal.json` directly. It speaks one JSON
+contract — the same one the future server will speak — and today it is served from generated
+fixtures: `scripts/app_fixtures.py` (`make app-fixtures`) writes
+`client/src/fixtures/corpus.json` from the snapshots above. The full wire shape is in
+[specs/001-client/PLAN.md § 4](../specs/001-client/PLAN.md); one draw response is:
+
+```http
+GET /api/v1/draw?exclude=12
+200 application/json
+Cache-Control: no-store
+```
 
 ```json
 {
-  "id": 1,
-  "slug": "ghazal-1",
-  "number": 1,
-  "title": "غزل شمارهٔ ۱",
-  "radif": "لها",
-  "qafie": "مشکل",
-  "metre": "فاعلاتن فاعلاتن فاعلاتن فاعلن",
-  "sections": [{ "index": 0, "type": "WholePoem" }],
-  "verses": [
-    { "couplet": 0, "hemistich": "right", "text_plain": "الا یا ایها الساقی ادر کاسا و ناولها",
-      "text_vocalized": "اَلا یا اَیُّهَا السّاقی! اَدِرْ کَأسَاً و ناوِلْها!" },
-    { "couplet": 0, "hemistich": "left",  "text_plain": "که عشق آسان نمود اول ولی افتاد مشکل‌ها",
-      "text_vocalized": "که عشق، آسان نمود اوّل ولی افتاد مشکل‌ها" }
-  ],
-  "faal": {
-    "text": "ای صاحب فال، …",
-    "source": "recovered",
-    "reviewed": "2027-01-04"
+  "schema": 1,
+  "corpus": "2026-12-19",
+  "ghazal": {
+    "number": 12,
+    "title": null,
+    "metre": "فاعلاتن فاعلاتن فاعلاتن فاعلن",
+    "couplets": [{ "first": "…", "second": "…" }],
+    "attribution": { "edition": "ganjoor-495", "url": "https://ganjoor.net/hafez/ghazal/sh12" }
   },
-  "audio": { "mp3": "/audio/ghazal-001.mp3", "duration": 214, "reader": null },
-  "provenance": {
-    "text": "ganjoor/ganjoor-data@<sha>/poets/hafez/ghazal/sh1.json",
-    "edition": "ganjoor-495",
-    "faal": "qazvini-ghani-appendix"
-  }
+  "faal": { "text": "ای صاحب فال، …", "source": "recovered", "reviewed": "2026-12-19" }
 }
 ```
 
-Rules that follow from that shape:
+What that contract settles, and what it forbids:
 
-- `faal.source` and `provenance` are not optional — we must be able to say where every line
-  came from, later, without research.
-- `reviewed` gates publication: a machine-drafted entry never ships without a date.
-- `audio.reader` stays `null` until we actually have rights to a recording.
+- **`ghazal.number` is the identity** — there is no `id`, `slug`, `radif` or `qafie` on the
+  wire. `title` may be `null`; the UI renders «غزل شمارهٔ ۱۲» from the number, because Persian
+  digits are a rendering concern and are never stored.
+- **`couplets` is never empty** and is already paired right/left (`first`, `second`). The
+  reader never sees a hemistich half.
+- **`faal.reviewed` gates publication.** It is an ISO date or the contract is violated; a
+  record without one is not generated, not served, not rendered.
+- **`faal.source` is `recovered` or `authored`** — nothing else, no free text.
+- **Provenance is exactly two fields**: `attribution.edition` and `attribution.url` (printed as
+  «متن از گنجور» plus a link). The larger `provenance` block this file used to propose does not
+  exist on the wire; the sources stay here in `DATA.md`, not in the payload.
+- **No `audio` field yet.** Audio stays parked until a licensed set exists (phase 4); a
+  contract field for it would be a promise the product cannot keep.
+- **The divan is never bundled.** The client holds the generated fixture records only; a draw
+  arrives from the endpoint (or the fixtures adapter), never as shipped JavaScript.
+- **`exclude` is the redraw.** `GET /api/v1/draw?exclude=12` must not return ghazal 12, which
+  is what makes «فال دوباره» a different فال without a URL change.
+
+Fixture conventions in this cycle: the generated file pairs fal order *n* with ghazal *n* for
+the reviewed batch (orders 1–30) on the owner's decision of 2026-12-19;
+`data/faal-align.json` is not consulted, because the align file is an open investigation, not
+a published mapping.
 
 ## 8. Attribution we owe
 

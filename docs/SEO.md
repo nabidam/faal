@@ -80,27 +80,40 @@ come back. If the site must go dark, serve a maintenance page with `503` instead
 
 ## When the real app ships
 
-The domain already has topical relevance; keep it by shipping pages that answer the
-queries above:
+The app ships at `/app/`, and it does **not** ship a crawlable surface. It is one door: a
+closed book, a draw, one whole ghazal with its فال, a share card. `/` stays the site's only
+indexed URL. The decision is recorded in [ROADMAP.md](ROADMAP.md) (phase 3) so it is not
+reopened by accident.
 
-| URL (suggested) | Target |
-| --- | --- |
-| `/` | فال حافظ — the product, with the divination flow above the fold |
-| `/ghazal/{n}` or `/ghazal/{slug}` | each ghazal: text, meaning, vocabulary, related verses |
-| `/fehrest` | فهرست غزلیات — crawlable index of all ghazals |
-| `/about` | درباره فال حافظ، روش قرعه، منابع تصحیح |
-| `/blog/…` | cultural/literary articles that earn links (e.g. «فال حافظ چگونه گرفته می‌شود») |
+| URL | What it is | Indexed? |
+| --- | --- | --- |
+| `/` | coming-soon page — the site's only indexed URL | yes |
+| `/app/` | the app: dynamic, URL-less draw | **no** — `noindex, nofollow` |
+| `/app/templates/…` | share-card templates, runtime files | no (assets) |
+| `/api/v1/draw` | corpus endpoint | no (JSON, `no-store`) |
 
-Then:
+Why there are no ghazal pages, though an earlier draft of the roadmap promised them:
 
-- Keep one `h1` per page, real text for every ghazal, `Article`/`CreativeWork` markup for
-  ghazals if they are editorial, `BreadcrumbList` for the index → ghazal path.
-- Persian slugs are allowed but percent-encoded; if you prefer Latin, use
-  `/ghazal/{number}-{transliteration}` and keep Persian in the `h1`.
-- Keep the sitemap complete (all ghazals) and split it if it exceeds 50k URLs.
-- Add internal links: index ↔ ghazal ↔ related ghazals; keep the flow 3 clicks deep max.
-- Measure: GSC impressions/clicks for the cluster, Core Web Vitals (field data), and
-  indexed-page count after 4 weeks.
+- **The draw is an event, not an address.** A permalink turns a personal reading into a
+  browseable divan, which is what the product deliberately is not.
+- **A crawlable ghazal page needs a reviewed فال for that ghazal.** The reviewed set is a
+  pilot of thirty. Half-published pages are thin content, and the plan refuses them.
+- **One door, one silence.** The root page already ranks for the queries; the app is where the
+  فال happens, and it stays out of the index until the corpus is reviewed end to end.
+
+What that means on launch day:
+
+- `sitemap.xml` keeps its single URL. It never grows a `/app/` or ghazal entry.
+- `robots.txt` keeps `Allow: /` and the `Sitemap:` line; it does not need an app rule because
+  the app's own head carries `noindex, nofollow`.
+- The root `<head>` — title, description, canonical, `og:url`, `og:image`, JSON-LD `@graph`,
+  `meta robots: index, follow` — is untouched. Do not add `noindex` to `/` "temporarily".
+- `make verify` gains the app's perimeter: `/app/` 200, `/app → /app/` 301, the `noindex`
+  meta in the built HTML, and the root head unchanged.
+- Nothing about the app is submitted to Search Console or a card debugger as a page.
+
+If ghazals are ever to be indexed, that is a new cycle with a data gate (every published فال
+reviewed), real editorial text per page and a crawlable surface. Not a checkbox.
 
 ## Copy change checklist
 

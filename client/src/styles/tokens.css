@@ -1,0 +1,18 @@
+/* App tokens — the single source of colour and radius for /app/.
+   Values are exactly client/DESIGN.md § Tokens. No component may declare a
+   raw hex value; it references one of these custom properties instead. */
+
+:root {
+  --ink: #07060b;
+  --ink-800: #0b0912;
+  --text: #f4eedd;
+  --text-soft: #cfc6b4;
+  --text-muted: #a89f8f;
+  --gold: #e3c078;
+  --paper: #e4d7bd;
+  --ink-brown: #2b2118;
+  --ink-soft: #5b4a35;
+  --gold-paper: #725019;
+  --rule-paper: #a87f36;
+  --radius-sheet: 20px;
+}
