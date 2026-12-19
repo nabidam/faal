@@ -124,8 +124,9 @@ if the corpus is reviewed end to end and the reason is worth losing the one-door
 **`002-server`** — the draw endpoint, its limits and its deploy
 ([specs/002-server/PLAN.md](../specs/002-server/PLAN.md)). Done through U5: the generated
 `server/corpus.json` with its reviewed-only gate, uniform draw with `exclude`, the nginx
-limits, the systemd user unit and the api → app → root deploy. Remaining: the owner's §8
-walkthrough and the live deploy.
+limits, the systemd user unit and the api → app → root deploy. Deployed and verified live on
+2026-12-20 (`make verify` green, including the 26-request `429` trip). Remaining: the owner's
+§8 walkthrough and the merge of `cycle/002-server`.
 
 Done when: a first-time visitor on a 360 px screen opens the book, reads a whole ghazal with
 its فال, the app is `noindex`, and `make verify-app` is green.

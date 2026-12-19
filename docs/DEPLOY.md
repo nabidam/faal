@@ -107,11 +107,13 @@ run it in the foreground with `make api-run`. `deploy/systemd/faal-api.service` 
 unit: `Restart=always`, `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=strict`,
 `ProtectHome=read-only`, `MemoryMax=256M`, `TasksMax=64`, loopback only.
 
-Install it once with `make api-install` (`scripts/install-api.sh`): copies the unit to
-`~/.config/systemd/user/`, reloads the user manager, enables lingering (the only sudo step,
-`loginctl enable-linger navid`), enables the unit and restarts it. It refuses to start the
-unit when `.venv` is missing — run `make api-setup` or `make deploy` first. Deploy never
-installs the unit silently; without it, it stops and names this command.
+Install it once with `make api-install` (`scripts/install-api.sh`): it copies the unit to
+`$HOST:~/.config/systemd/user/` over ssh (the unit runs on the host, so the laptop never
+installs it locally), reloads that user manager, enables the unit, and reports lingering —
+the one sudo step (`sudo loginctl enable-linger navid`) is left to the operator. It does not
+start the unit until the deployed repo has a `.venv`; `make deploy` creates it and restarts
+the unit. Deploy never installs the unit silently; without it, it stops and names this
+command.
 
 Operator surface:
 
@@ -119,7 +121,7 @@ Operator surface:
 systemctl --user {status,restart,stop} faal-api
 journalctl --user -u faal-api -n 50           # one boot line: corpus date, published count; no client address, no query
 curl -s http://127.0.0.1:8091/api/v1/health   # {"status":"ok","schema":1,"corpus":"…","published":N}
-make api-install                              # unit to ~/.config/systemd/user, linger once (sudo)
+make api-install                              # unit -> $HOST:~/.config/systemd/user (ssh, no sudo)
 make api-run                                  # the same entry point in the foreground
 ```
 
