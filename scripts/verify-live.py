@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Perimeter check for the live site: the root page, and the app at `/app/`.
+"""Perimeter check for the live site: the root page, the app at `/app/`, the api.
 
     make verify                                   # https://faal.navidam.ir/
     python3 scripts/verify-live.py                # same
@@ -21,6 +21,16 @@ What it asserts, in order:
     _astro     the page's own CSS and JS are 200, immutable, under the same CSP
     templates  `/app/templates/index.json` parses and its previews are 200 under that CSP
     app 404    a missing `/app/_astro/…` is a real 404, never the root page as 200
+    api health `/api/v1/health` is 200, JSON `{status, schema, corpus, published}`, no-store
+    api draw   `/api/v1/draw` is 200, the frozen contract shape, no-store
+    api exclude one `?exclude=<drawn>` draw answers 200 and a different number
+    api trip   25 rapid draws: 20 x 200 then 429 + `Retry-After`; one after 2 s is 200
+
+The trip is bounded at 26 requests in total (25 in the burst, one 2 s later) and
+needs the per-IP limiter, so it only runs against the production host unless
+`FAAL_VERIFY_TRIP=1` is set; on a local preview it prints `skip`. A failure in
+the api block ends the run immediately: a broken draw door is not something to
+report after three more checks.
 
 The CSP is compared as a string, so an asset served outside the app's header is a
 failure even if its bytes are right. `upgrade-insecure-requests` is allowed to be
@@ -29,8 +39,11 @@ absent (the local preview is plain HTTP); everything else must match.
 
 from __future__ import annotations
 
+import concurrent.futures
+import datetime
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -41,7 +54,20 @@ from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SITE = "https://faal.navidam.ir/"
+PRODUCTION_HOST = "faal.navidam.ir"
 TIMEOUT = 20
+
+# The rate-limit trip (R5): 25 draws in one burst, then one 2 s later — 26
+# requests in total, never more. The per-IP nginx zone is `rate=60r/m` with
+# `burst=20 nodelay`; the burst below keeps at most 10 connections in flight
+# because the same location also has `limit_conn 10`, and a 503 from the
+# connection limit would not be the rate limiter's answer.
+BURST = 25
+BURST_WORKERS = 10
+RECOVERY_SLEEP = 2.0
+
+# The two provenances a فال may carry (server/corpus.py, SOURCES).
+SOURCES = ("recovered", "authored")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -64,6 +90,9 @@ class Report:
     def fail(self, name: str, detail: str) -> None:
         self.failures.append(f"{name}: {detail}")
         print(f"{name:<10} FAIL {detail}", flush=True)
+
+    def skip(self, name: str, detail: str) -> None:
+        print(f"{name:<10} skip {detail}", flush=True)
 
 
 def fetch(url: str) -> tuple[int, dict[str, str], bytes, float]:
@@ -118,6 +147,82 @@ def csp_ok(value: str) -> bool:
     if not value or "unsafe-inline" in value or "unsafe-eval" in value:
         return False
     return all(part in value for part in required)
+
+
+def is_iso_date(value: object) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def json_payload(body: bytes) -> tuple[object | None, str]:
+    """The body as JSON, or `None` and the reason it is not."""
+    try:
+        return json.loads(body), ""
+    except json.JSONDecodeError as error:
+        return None, f"body is not JSON: {error}"
+
+
+def draw_problems(payload: object) -> list[str]:
+    """Every way the frozen draw shape can be wrong (001-client PLAN §4)."""
+    if not isinstance(payload, dict):
+        return ["the draw body is not an object"]
+    problems: list[str] = []
+    if payload.get("schema") != 1:
+        problems.append(f"schema is {payload.get('schema')!r}, expected 1")
+    if not is_iso_date(payload.get("corpus")):
+        problems.append(f"corpus is {payload.get('corpus')!r}, expected an ISO date")
+    ghazal = payload.get("ghazal")
+    if not isinstance(ghazal, dict):
+        problems.append("no ghazal object")
+        return problems
+    number = ghazal.get("number")
+    if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+        problems.append(f"ghazal.number is {number!r}, expected a positive integer")
+    couplets = ghazal.get("couplets")
+    if not isinstance(couplets, list) or not couplets:
+        problems.append("couplets is empty; the draw always carries the whole ghazal")
+    else:
+        for order, couplet in enumerate(couplets, start=1):
+            if not isinstance(couplet, dict):
+                problems.append(f"couplet {order} is not an object")
+                continue
+            for side in ("first", "second"):
+                text = couplet.get(side)
+                if not isinstance(text, str) or not text.strip():
+                    problems.append(f"couplet {order} has no {side} hemistich")
+    faal = payload.get("faal")
+    if not isinstance(faal, dict):
+        problems.append("no faal object")
+        return problems
+    text = faal.get("text")
+    if not isinstance(text, str) or not text.strip():
+        problems.append("faal.text is empty")
+    if not is_iso_date(faal.get("reviewed")):
+        problems.append(f"faal.reviewed is {faal.get('reviewed')!r}, expected an ISO date")
+    if faal.get("source") not in SOURCES:
+        problems.append(f"faal.source is {faal.get('source')!r}, expected recovered|authored")
+    return problems
+
+
+def numeric_retry_after(value: str) -> int | None:
+    """`Retry-After` as delay-seconds, or `None` when it is not a number ≥ 1."""
+    value = value.strip()
+    if not value.isdigit():
+        return None
+    seconds = int(value)
+    return seconds if seconds >= 1 else None
+
+
+def trip_wanted(site: str) -> bool:
+    """The limiter trip needs the production per-IP zone (or an explicit yes)."""
+    if os.environ.get("FAAL_VERIFY_TRIP") == "1":
+        return True
+    return urlsplit(site).hostname == PRODUCTION_HOST
 
 
 def main(argv: list[str]) -> int:
@@ -248,15 +353,20 @@ def main(argv: list[str]) -> int:
             if "no-cache" not in header(manifest_headers, "Cache-Control"):
                 problems.append("index.json is cacheable; a new template would not appear")
             for template in ids[:5]:
-                code, png_headers, _, _ = fetch(urljoin(site, f"app/templates/{template}.png"))
+                # The share studio's templates are runtime files: each id has a
+                # `-thumb.jpg` preview and a `-bg.jpg` ground. The preview is the
+                # one a reader sees before the card is chosen.
+                code, preview_headers, _, _ = fetch(
+                    urljoin(site, f"app/templates/{template}-thumb.jpg")
+                )
                 if code != 200:
-                    problems.append(f"{template}.png -> {code}")
-                elif header(png_headers, "Content-Security-Policy") != app_csp:
-                    problems.append(f"{template}.png served without the app's CSP")
+                    problems.append(f"{template}-thumb.jpg -> {code}")
+                elif header(preview_headers, "Content-Security-Policy") != app_csp:
+                    problems.append(f"{template}-thumb.jpg served without the app's CSP")
             if problems:
                 report.fail("templates", "; ".join(problems))
             else:
-                report.ok("templates", f"index.json + {len(ids[:5])} png  same CSP")
+                report.ok("templates", f"index.json + {len(ids[:5])} previews  same CSP")
 
     # A missing hashed asset must not fall back to anything: it is a 404.
     status, _, _, _ = fetch(urljoin(site, "app/_astro/missing.verify.js"))
@@ -264,6 +374,155 @@ def main(argv: list[str]) -> int:
         report.ok("app 404", "missing /app/_astro/… -> 404")
     else:
         report.fail("app 404", f"missing /app/_astro/… answered {status}, expected 404")
+
+    # --- the api ------------------------------------------------------------
+    # The existing checks first, then the draw door (PLAN §7). Each api check
+    # ends the run on failure: a broken draw door is not something to report
+    # after three more checks.
+
+    status, api_headers, body, seconds = fetch(urljoin(site, "api/v1/health"))
+    problems = []
+    if status != 200:
+        problems.append(f"expected 200, got {status}")
+    if "json" not in header(api_headers, "Content-Type").lower():
+        problems.append(f"content-type is {header(api_headers, 'Content-Type')!r}")
+    if "no-store" not in header(api_headers, "Cache-Control").lower():
+        problems.append("Cache-Control is not no-store")
+    payload, why = json_payload(body)
+    if why:
+        problems.append(why)
+    elif not isinstance(payload, dict):
+        problems.append("the health body is not an object")
+    else:
+        if payload.get("status") != "ok":
+            problems.append(f"status is {payload.get('status')!r}, expected ok")
+        if payload.get("schema") != 1:
+            problems.append(f"schema is {payload.get('schema')!r}, expected 1")
+        if not is_iso_date(payload.get("corpus")):
+            problems.append(f"corpus is {payload.get('corpus')!r}, expected an ISO date")
+        published = payload.get("published")
+        if not isinstance(published, int) or isinstance(published, bool) or published < 1:
+            problems.append(f"published is {published!r}, expected a positive integer")
+    if problems:
+        report.fail("api health", "; ".join(problems))
+        return finish(report)
+    report.ok(
+        "api health",
+        f"{status}  {seconds:.2f}s  ok  schema 1  corpus {payload['corpus']}"
+        f"  {payload['published']} published  no-store",
+    )
+
+    draw_url = urljoin(site, "api/v1/draw")
+    status, draw_headers, body, seconds = fetch(draw_url)
+    problems = []
+    if status != 200:
+        problems.append(f"expected 200, got {status}")
+    if "json" not in header(draw_headers, "Content-Type").lower():
+        problems.append(f"content-type is {header(draw_headers, 'Content-Type')!r}")
+    if "no-store" not in header(draw_headers, "Cache-Control").lower():
+        problems.append("Cache-Control is not no-store")
+    payload, why = json_payload(body)
+    if why:
+        problems.append(why)
+    else:
+        problems.extend(draw_problems(payload))
+    if problems:
+        report.fail("api draw", "; ".join(problems))
+        return finish(report)
+    draw = payload
+    number = draw["ghazal"]["number"]
+    report.ok(
+        "api draw",
+        f"{status}  {seconds:.2f}s  ghazal {number}  "
+        f"{len(draw['ghazal']['couplets'])} couplets  no-store",
+    )
+
+    status, _, body, seconds = fetch(f"{draw_url}?exclude={number}")
+    problems = []
+    if status != 200:
+        problems.append(f"expected 200, got {status}")
+    payload, why = json_payload(body)
+    if why:
+        problems.append(why)
+    else:
+        problems.extend(draw_problems(payload))
+        if not problems and payload["ghazal"]["number"] == number:
+            problems.append(f"exclude {number} still drew {number}")
+    if problems:
+        report.fail("api exclude", "; ".join(problems))
+        return finish(report)
+    report.ok("api exclude", f"exclude {number} -> {payload['ghazal']['number']}  {seconds:.2f}s")
+
+    if not trip_wanted(site):
+        report.skip(
+            "api trip",
+            "needs the production per-IP limiter (FAAL_VERIFY_TRIP=1 to force)",
+        )
+        return finish(report)
+
+    # The three probes above spent three of the zone's 20 burst tokens, and the
+    # zone refills one per second: wait for a full bucket so the burst below
+    # measures the limiter and not the verifier's own probes. This is a wait,
+    # not a request — the trip stays exactly 26 requests.
+    time.sleep(3.2)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=BURST_WORKERS) as pool:
+        burst = list(pool.map(lambda _: fetch(draw_url), range(BURST)))
+
+    codes = [item[0] for item in burst]
+    passes = codes.count(200)
+    limited = [item for item in burst if item[0] == 429]
+    unexpected = [item for item in burst if item[0] not in (200, 429)]
+    if unexpected:
+        code, _, payload, _ = unexpected[0]
+        report.fail(
+            "api trip",
+            f"{len(unexpected)} of {BURST} burst requests answered {code}, not 200/429: "
+            f"{payload[:120]!r}",
+        )
+        return finish(report)
+    if passes < 20:
+        report.fail(
+            "api trip",
+            f"only {passes} of {BURST} rapid draws passed; the burst zone allows 20",
+        )
+        return finish(report)
+    if not limited:
+        report.fail(
+            "api trip",
+            f"all {BURST} rapid draws answered 200; the per-IP limiter did not engage",
+        )
+        return finish(report)
+
+    _, limited_headers, limited_body, _ = limited[0]
+    retry_after = numeric_retry_after(header(limited_headers, "Retry-After"))
+    limited_payload, _ = json_payload(limited_body)
+    limited_code = ""
+    if isinstance(limited_payload, dict) and isinstance(limited_payload.get("error"), dict):
+        limited_code = str(limited_payload["error"].get("code") or "")
+    if retry_after is None:
+        report.fail(
+            "api trip",
+            f"429 without a numeric Retry-After >= 1: "
+            f"{header(limited_headers, 'Retry-After')!r}",
+        )
+        return finish(report)
+    if limited_code != "rate_limited":
+        report.fail("api trip", f"429 body code is {limited_code!r}, expected rate_limited")
+        return finish(report)
+
+    time.sleep(RECOVERY_SLEEP)
+    status, _, body, seconds = fetch(draw_url)
+    if status != 200:
+        report.fail(
+            "api trip",
+            f"the draw {RECOVERY_SLEEP:.0f} s after the burst answered {status}, expected 200",
+        )
+        return finish(report)
+    report.ok(
+        "api trip",
+        f"26 requests: {passes} x 200, {len(limited)} x 429 (Retry-After {retry_after}), "
+        f"then 200  {seconds:.2f}s",
+    )
 
     return finish(report)
 

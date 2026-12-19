@@ -1,11 +1,12 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-fixtures app-fixtures-check preview verify-app api-setup api-run api-test api-install server-corpus server-corpus-check verify-server
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-build-fixtures app-fixtures app-fixtures-check preview verify-app api-setup api-run api-test api-install server-corpus server-corpus-check verify-server
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
 	@echo "make serve   - preview locally on http://localhost:8080"
 	@echo "make app-setup   - install the app's dependencies from the lockfile (npm ci)"
 	@echo "make app-dev     - astro dev server for /app/ (http://localhost:4321/app/)"
-	@echo "make app-build   - build the app into client/dist"
+	@echo "make app-build   - build the deployable app (PUBLIC_CORPUS=http) into client/dist"
+	@echo "make app-build-fixtures - build the fixtures app the suites use into client/dist"
 	@echo "make app-fixtures - generate client fixtures from data/ (app-fixtures-check verifies only)"
 	@echo "make preview - repo at http://localhost:8080/ and the built app at /app/ (gzip, real CSP)"
 	@echo "make verify-app - app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
@@ -133,7 +134,16 @@ app-setup:
 app-dev:
 	cd $(APP) && npm run dev
 
+# Two builds, one seam (client/src/corpus/index.ts). `app-build` is the
+# deployable artifact: `PUBLIC_CORPUS=http` selects the HTTP adapter, so the
+# draws leave the browser and `scripts/deploy.sh` can find /api/v1/draw in a
+# chunk. `app-build-fixtures` is the build every suite uses (it draws from the
+# generated fixtures and requests no endpoint at all); `make verify-app` calls
+# `npm run build` directly and therefore stays fixtures, by design.
 app-build:
+	cd $(APP) && PUBLIC_CORPUS=http npm run build
+
+app-build-fixtures:
 	cd $(APP) && npm run build
 
 # `make app-fixtures` regenerates client/src/fixtures/corpus.json and the
