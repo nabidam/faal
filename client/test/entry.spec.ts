@@ -56,8 +56,8 @@ test('the explainer is indexable, self-canonical and returns to the door', async
 
   // The text a reader needs is real text: the mechanism, the provenance, and
   // the refusal to remember.
-  await expect(page.getByRole('heading', { name: 'متن از کجاست' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'چه چیزی نگه داشته نمی‌شود' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'متن غزل‌ها از کجاست' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'چه چیزی ذخیره می‌شود؟' })).toBeVisible();
   await expect(page.getByText('تصحیح گنجور')).toBeVisible();
 
   // One way back, keyboard reachable, and it lands on the door.
