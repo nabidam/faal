@@ -163,9 +163,15 @@ def page_png(order: int) -> bytes | None:
         return None
     page = int(record["page"])
     png = fv.ident.page_image(page)
-    box = fv.block_box(fv.objs[page], fv.WIDTH) if hasattr(fv, "objs") else None
-    if box is None:
+    # Leaves recovered at a fixed crop have no usable «تعبیر غزل» anchor: the geometry
+    # sometimes finds a short block and hides most of the paragraph (order 163 lost four
+    # lines this way). Show those at the same fixed box the recovery read.
+    if (record.get("read") or "").startswith("vision-offset"):
         box = (60, 560, 557, 915)
+    else:
+        box = fv.block_box(fv.objs[page], fv.WIDTH) if hasattr(fv, "objs") else None
+        if box is None:
+            box = (60, 560, 557, 915)
     # The geometric box starts at the «تعبیر غزل» anchor, which clips its ascenders. A
     # reviewer checking a word wants the heading in the picture, so back off a little.
     # The crop's own bottom reaches past the last band to catch a line the OCR missed; on
