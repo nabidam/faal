@@ -31,8 +31,9 @@ Do not add unrelated keywords; relevance is the whole point.
 | Headings | exactly one `h1` per page; the doorway and the manuscript share the root's |
 | Body copy | real text, no image-only copy, no lorem ipsum |
 | Internal links | root → «درباره‌ی فال حافظ»; the explainer → «بازگشت به دیوان»; a draw is URL-less |
-| External links | none (zero third-party requests) |
+| External links | three profiles on the explainer (GitHub, Telegram, Instagram), `rel="me noopener"`, outbound only — zero third-party requests |
 | Structured data | `/`: `WebSite` + `Organization` + `WebPage`; `/درباره/`: the same three plus `BreadcrumbList`, so no `@id` points off-page |
+| Profiles | `Organization.sameAs` on both pages mirrors the explainer's «ارتباط» list |
 | Sitemap | two URLs (`/` and `/درباره/`), `lastmod`, `changefreq`, `priority` |
 | 404 | Astro page, Persian, `noindex, follow`, link home |
 

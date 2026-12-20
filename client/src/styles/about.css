@@ -98,8 +98,79 @@
   outline-offset: 3px;
 }
 
+/* The colophon: three profiles, one hairline each, outbound only. The page
+   still loads nothing from another origin — a link is not a request. */
+.about__contact h2 {
+  margin-block-end: 0.5rem;
+}
+
+.about__links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about__links li {
+  border-block-end: 1px solid color-mix(in srgb, var(--text-soft) 16%, transparent);
+}
+
+.about__links li:first-child {
+  border-block-start: 1px solid color-mix(in srgb, var(--text-soft) 16%, transparent);
+}
+
+.about__link {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, auto) 1fr;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 48px;
+  padding-block: 0.4rem;
+  color: var(--text-soft);
+  font-weight: 300;
+  font-size: clamp(0.94rem, 0.9rem + 0.2vw, 1.04rem);
+  line-height: 1.9;
+  text-decoration: none;
+  border-radius: 2px;
+  transition: color 180ms ease-out;
+}
+
+.about__icon {
+  color: color-mix(in srgb, var(--gold) 62%, var(--text-soft));
+  transition: color 180ms ease-out;
+}
+
+/* Latin handles stay one word inside an RTL line, and sit at the far end of
+   the row so the Persian label leads. */
+.about__handle {
+  justify-self: end;
+  color: var(--text-muted);
+  font-size: 0.86em;
+  letter-spacing: 0.01em;
+  transition: color 180ms ease-out;
+}
+
+.about__link:hover,
+.about__link:focus-visible {
+  color: var(--text);
+}
+
+.about__link:hover .about__icon,
+.about__link:focus-visible .about__icon,
+.about__link:hover .about__handle,
+.about__link:focus-visible .about__handle {
+  color: var(--gold);
+}
+
+.about__link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .about__back a {
+  .about__back a,
+  .about__link,
+  .about__icon,
+  .about__handle {
     transition: none;
   }
 }
