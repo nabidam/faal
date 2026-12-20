@@ -73,7 +73,9 @@ the gitignored masters in `client/media-src/` (never deployed), never in the bui
 
 ```bash
 # the doorway clip: one asset, H.264, 720×1280, CRF 30, 30 fps, +faststart, audio
-# stripped. The three supplied shots are joined here, with their dead holds
+# stripped. It lives under client/src/assets/media/ (not client/public/): the
+# island imports it, so Vite hashes it into /app/_astro/ and nginx serves it
+# `immutable`. The three supplied shots are joined here, with their dead holds
 # trimmed and each shot played at its own rate (5 s masters at 1.5×, the 3 s zoom
 # at 1.75×):
 #   shot one   frames 2–118 of first.mp4   (0.1 s closed-book beat)
@@ -90,7 +92,7 @@ ffmpeg -y -i client/media-src/first.mp4 -i client/media-src/second.mp4 \
 [2:v]trim=start_frame=0:end_frame=47,setpts=(PTS-STARTPTS)/1.75,fps=30[c];\
 [a][b][c]concat=n=3:v=1:a=0,scale=720:1280[out]" -map "[out]" \
   -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -profile:v high -level 4.0 \
-  -movflags +faststart -an client/public/assets/media/doorway.mp4
+  -movflags +faststart -an client/src/assets/media/doorway.mp4
 # the still: the zoomed 1530×2720 last frame -> 1280×2276 (ratio 0.5625), q74
 node -e "require('./client/node_modules/sharp')('client/media-src/end_zoomed.jpg') \
   .resize({width:1280}).jpeg({quality:74,mozjpeg:true}) \

@@ -55,7 +55,10 @@ async function expectQuiet(page: Page, wire: Wire) {
   expect(wire.console, 'console errors').toEqual([]);
 }
 
-const clipNamed = (wire: Wire, name: string) => wire.clips.filter((url) => url.endsWith(name));
+// The clip is a build asset: Vite hashes it (`doorway.ChPFompN.mp4`) so nginx
+// can cache it as immutable. The tests hold it to that name, not to a `public/`
+// path that would have to be revalidated on every visit.
+const isClip = (url: string) => /\/doorway\.[A-Za-z0-9_-]+\.mp4$/.test(url);
 
 test('the target arms on press, then 400 ms on the shut book', async ({ page }) => {
   const wire = await watch(page);
@@ -126,10 +129,10 @@ test('the clip is fetched at the tap, never at load, and the hairline follows pl
   // R2 still holds through the loading state — the one asset is asked for at
   // the tap, never at load, and it is the only one.
   await expect
-    .poll(() => clipNamed(wire, 'doorway.mp4').length, { timeout: 1_500 })
+    .poll(() => wire.clips.filter(isClip).length, { timeout: 1_500 })
     .toBeGreaterThan(0);
   expect(
-    wire.clips.filter((url) => !url.endsWith('doorway.mp4')),
+    wire.clips.filter((url) => !isClip(url)),
     'one clip, not a chain',
   ).toEqual([]);
 
@@ -216,7 +219,7 @@ test('the clip runs to its end and leaves the page in place of the book', async 
   expect(elapsed, 'the ritual is the asset’s length, not a chain of handoffs').toBeLessThan(8_500);
   expect(await page.locator('video').count(), 'the clip left the DOM').toBe(0);
   expect(
-    wire.clips.filter((url) => !url.endsWith('doorway.mp4')),
+    wire.clips.filter((url) => !isClip(url)),
     'no other .mp4 was ever asked for',
   ).toEqual([]);
 

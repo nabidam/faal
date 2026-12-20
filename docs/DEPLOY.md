@@ -167,7 +167,12 @@ it if you add a site.
 - Fonts and images: 30 days. `assets/*` otherwise: 7 days.
 - `/app/_astro/` holds hash-named build files: `expires off` plus
   `Cache-Control: public, max-age=31536000, immutable`. A new build renames them, so the
-  root sync's `--delete` is what retires the old names.
+  root sync's `--delete` is what retires the old names. The doorway clip is one of these:
+  it is imported from `client/src/assets/media/`, so Vite hashes it
+  (`/app/_astro/doorway.<hash>.mp4`) and a re-encode lands on a new URL instead of hiding
+  behind a year of cache.
+- `/app/assets/` holds the app's unhashed images (the doorway poster, the page still):
+  7 days via `expires`, because their names do not change and `immutable` would be a lie.
 - `/app/templates/` is runtime data: the manifest JSON is `no-cache` (a template added to
   `dist` appears without a rebuild), the previews are 1 hour.
 - `/app` answers 301 to `/app/`; an unknown path under `/app/` is a 404, never the root
@@ -209,10 +214,11 @@ sudo tail -n 50 /var/log/nginx/faal.navidam.ir.error.log
 ```
 
 Expected: `200`, `content-type: text/html; charset=utf-8`, HSTS/CSP/`nosniff` present,
-`cache-control: no-cache` on the HTML, `max-age=2592000` on fonts, `immutable` on
-`/app/_astro/*`, the same CSP on the app's assets as on `/app/`, `404` on a missing
-`/app/_astro/…`, and on `/api/v1/*` `200` JSON with `cache-control: no-store` (or the
-contract's `429`/`503` bodies when limited or down).
+`cache-control: no-cache` on the HTML, `max-age=2592000` on fonts, `max-age=604800` on
+`/app/assets/media/*`, `immutable` on `/app/_astro/*` (the doorway clip included), the same
+CSP on the app's assets as on `/app/`, `404` on a missing `/app/_astro/…`, and on
+`/api/v1/*` `200` JSON with `cache-control: no-store` (or the contract's `429`/`503` bodies
+when limited or down).
 
 ## Common failures
 

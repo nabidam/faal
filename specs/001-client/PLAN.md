@@ -219,8 +219,10 @@ redraw. It is fetched when the cinematic starts, not at load, so the 6.3 s clip 
 transfer and R18's decode gate costs the reader nothing. Because the sheet is zoomed to the
 corner sprays, the field is 91 % × 53 % of the page: a 390 px phone gets a 355 × 368 px column,
 one hemistich per line (or two when paired). Masters move to `client/media-src/` (never deployed);
-ship `assets/media/doorway.mp4` (H.264, 720×1280, CRF 30, 30 fps, `faststart`, audio stripped; 6.3 s, the
-three supplied shots joined), `book-poster.jpg` and `page-still.jpg`, ≤ 1 MB for the clip.
+ship `src/assets/media/doorway.mp4` (H.264, 720×1280, CRF 30, 30 fps, `faststart`, audio stripped;
+6.3 s, the three supplied shots joined — imported, so Vite hashes it to
+`/app/_astro/doorway.<hash>.mp4` and it is cached `immutable`), plus the unhashed
+`assets/media/book-poster.jpg` and `page-still.jpg` (7 days), ≤ 1 MB for the clip.
 
 **Share templates** are runtime files under `client/public/templates/` (Astro copies `public/` to
 the app root, so they land at `/app/templates/`), not build inputs.
