@@ -3,14 +3,14 @@
 // The app became the site on 2026-12-20, so a visitor from search meets the shut
 // book cold. This spec holds the decision that followed: the door keeps the
 // explainer as real body copy in the server-rendered HTML (not a poster and a
-// tap hint), and «دربارهٔ فال» is a quiet link that leaves for it instead of
+// tap hint), and «درباره‌ی فال حافظ» is a quiet link that leaves for it instead of
 // opening the book. It also holds the explainer's own contract: indexable,
 // self-canonical, one h1, and one way back to the door.
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from 'playwright/test';
 
-const ABOUT = 'دربارهٔ فال';
+const ABOUT = 'درباره‌ی فال حافظ';
 const OPEN = 'گشودن دیوان';
 
 test('the door carries one quiet link to the explainer', async ({ page }) => {

@@ -202,7 +202,7 @@ state at first paint, no video is requested, and no transition is defined. Under
 **Doorway.** Poster of the closed book at 78vh on desktop, full-bleed on mobile; نیّت line; the
 book is a `<button>` labelled «گشودن دیوان» with a 64 px hit area; the image is `alt=""`. The
 night ground carries no selling line: it holds the نیّت heading, the instruction, and one other
-control, «دربارهٔ فال» — a quiet gold text link to the explainer, which keeps its own 44 px
+control, «درباره‌ی فال حافظ» — a quiet gold text link to the explainer, which keeps its own 44 px
 height without painting a button. What a draw gives is said in the head (title, description,
 JSON-LD), where the crawler and the search result read it. The door has three states: **idle** (a
 quiet `--text-muted` rule and `--text` label), **armed** (while pressed:

@@ -83,7 +83,7 @@ file and never publishes a fixtures build. Details and rollback: [docs/DEPLOY.md
 - Absolute canonical, `hreflang` (`fa-IR`, `x-default`), `og:url`, `og:image` (1200×630).
 - `<title>` + description aimed at «فال حافظ» / «فال حافظ آنلاین».
 - `robots` = `index, follow, max-image-preview:large`; `robots.txt` allows crawlers and
-  points to the sitemap; `sitemap.xml` has two URLs: the door and «دربارهٔ فال».
+  points to the sitemap; `sitemap.xml` has two URLs: the door and «درباره‌ی فال حافظ».
 - JSON-LD `@graph`: `WebSite` + `Organization` + `WebPage` (fa-IR, publisher, primary image).
 - One `h1` in any state, real crawlable text, no text in images.
 - HTML revalidated; hashed assets `immutable`; gzip, HSTS + CSP + `nosniff` from nginx.

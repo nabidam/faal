@@ -676,7 +676,7 @@ export default function Doorway({ base }: { base: string }) {
                 cinematic's skip stays the next Tab stop. */}
             {busy ? null : (
               <a className="doorway__about" href="/درباره/">
-                دربارهٔ فال
+                درباره‌ی فال حافظ
               </a>
             )}
           </div>
