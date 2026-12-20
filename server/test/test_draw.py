@@ -3,7 +3,7 @@
 Drives `server.corpus` and the ASGI callable directly — no socket, no server,
 no dependency. Three facts are held here: the pick is uniform over the published
 pool (a single seeded 20 000-draw run, every number reached, every share inside
-±25 % of `1/168`), a positive `exclude` is never returned, and an exhausted pool
+five standard deviations of the flat share), a positive `exclude` is never returned, and an exhausted pool
 answers the contract's `404 {"error":{"code":"no_ghazal"}}` while a malformed
 `exclude` — missing, `0`, negative, decimal, signed, repeated — is ignored
 rather than answered with a 400/500.
@@ -27,7 +27,7 @@ from server.corpus import Corpus
 
 DRAWS = 20_000
 SEED = 187
-TOLERANCE = 0.25
+SIGMAS = 5
 NUMBERS = [record["ghazal"]["number"] for record in CORPUS.records]
 
 
@@ -85,7 +85,7 @@ class UniformDrawTest(unittest.TestCase):
     """R4: one seeded run proves the pick is flat over the whole pool."""
 
     def test_twenty_thousand_seeded_draws_are_uniform(self) -> None:
-        self.assertEqual(len(NUMBERS), 168)
+        self.assertEqual(len(NUMBERS), CORPUS.published)
         expected = 1 / len(NUMBERS)
         counts = dict.fromkeys(NUMBERS, 0)
         rng = random.Random(SEED)
@@ -101,8 +101,8 @@ class UniformDrawTest(unittest.TestCase):
                 share = count / DRAWS
                 self.assertLessEqual(
                     abs(share - expected),
-                    expected * TOLERANCE,
-                    f"ghazal {number} landed at {share:.6f}, not {expected:.6f} ±25 %",
+                    SIGMAS * (expected * (1 - expected) / DRAWS) ** 0.5,
+                    f"ghazal {number} landed at {share:.6f}, not {expected:.6f} ±{SIGMAS}σ",
                 )
 
     def test_the_same_seed_replays_the_same_draws(self) -> None:

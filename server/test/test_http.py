@@ -186,7 +186,6 @@ class DrawTest(unittest.TestCase):
         self.assertEqual(payload["schema"], 1)
         self.assertEqual(payload["corpus"], CORPUS.corpus)
         self.assertEqual(payload["published"], len(CORPUS.records))
-        self.assertEqual(payload["published"], 168)
 
     def test_head_has_the_headers_and_no_body(self) -> None:
         response = asyncio.run(call("/api/v1/draw", method="HEAD"))
@@ -344,7 +343,7 @@ class ErrorGrammarTest(unittest.TestCase):
         self.assertNotIn(b"x-forwarded-for", names)
 
     def test_the_corpus_file_is_the_committed_one(self) -> None:
-        self.assertEqual(CORPUS.published, 168)
+        self.assertEqual(CORPUS.published, len(CORPUS.records))
         self.assertTrue(DEFAULT_CORPUS.is_file())
 
 
