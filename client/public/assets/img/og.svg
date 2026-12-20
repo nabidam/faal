@@ -38,15 +38,15 @@
   </text>
 
   <text x="600" y="428" text-anchor="middle" font-family="Vazirmatn" font-weight="300" font-size="34" fill="#cfc6b4">
-    نیت کن، قرعه بزن، غزلِ امروزت را بگیر.
+    نیت کن، دیوان را بگشا، غزل کامل را با تعبیر و صوت بخوان.
   </text>
 
   <g>
-    <rect x="474" y="478" width="252" height="54" rx="27" fill="#e3c078" fill-opacity=".08" stroke="#e3c078" stroke-opacity=".45" />
-    <circle cx="506" cy="505" r="3.5" fill="#e3c078" />
-    <circle cx="694" cy="505" r="3.5" fill="#e3c078" />
-    <text x="600" y="515" text-anchor="middle" font-family="Vazirmatn" font-weight="700" font-size="26" fill="#f6e8c3">
-      به‌زودی
+    <rect x="435" y="478" width="330" height="54" rx="27" fill="#e3c078" fill-opacity=".08" stroke="#e3c078" stroke-opacity=".45" />
+    <circle cx="467" cy="505" r="3.5" fill="#e3c078" />
+    <circle cx="733" cy="505" r="3.5" fill="#e3c078" />
+    <text x="600" y="514" text-anchor="middle" font-family="Vazirmatn" font-weight="700" font-size="25" fill="#f6e8c3">
+      نیت · غزل · تعبیر
     </text>
   </g>
 

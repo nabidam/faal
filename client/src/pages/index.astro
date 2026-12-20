@@ -16,9 +16,11 @@ import Doorway from '../islands/doorway.tsx';
 
 // `base` is '/' for the root deployment; media URLs are joined to it.
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
-const title = 'فال حافظ، فال آنلاین دیوان حافظ';
+const title = 'فال حافظ، فال آنلاین دیوان حافظ با تعبیر و صوت';
 const description =
-  'فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا و غزلِ کاملِ امروزت را با تعبیرش بخوان. غزل از تصحیح معتبر و تعبیر از نسخه‌ی چاپی.';
+  'گرفتن فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا، غزل کامل را با تعبیر غزل و خوانش صوتی بخوان و به اشتراک بگذار. غزل از تصحیح گنجور و تعبیر از نسخهٔ چاپی.';
+const ogImageAlt =
+  'فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا و غزل کامل را با تعبیر غزل و خوانش صوتی بخوان';
 ---
 
 <!doctype html>
@@ -53,16 +55,17 @@ const description =
     <meta property="og:description" content={description} />
     <meta property="og:url" content="https://faal.navidam.ir/" />
     <meta property="og:image" content="https://faal.navidam.ir/assets/img/og.png" />
+    <meta property="og:image:secure_url" content="https://faal.navidam.ir/assets/img/og.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="فال حافظ؛ نیت کن، دیوان را بگشا، غزلِ امروزت را بخوان" />
+    <meta property="og:image:alt" content={ogImageAlt} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content="https://faal.navidam.ir/assets/img/og.png" />
-    <meta name="twitter:image:alt" content="فال حافظ؛ نیت کن، دیوان را بگشا، غزلِ امروزت را بخوان" />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
@@ -85,8 +88,8 @@ const description =
             "@id": "https://faal.navidam.ir/#website",
             "url": "https://faal.navidam.ir/",
             "name": "فال حافظ",
-            "alternateName": ["فال حافظ آنلاین", "Faal Hafez"],
-            "description": "فال آنلاین دیوان حافظ؛ نیت کن، دیوان را بگشا و غزلِ کاملِ امروزت را با تعبیرش بخوان.",
+            "alternateName": ["فال حافظ آنلاین", "دیوان حافظ", "Faal Hafez"],
+            "description": "گرفتن فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا، غزل کامل را با تعبیر غزل و خوانش صوتی بخوان و به اشتراک بگذار. غزل از تصحیح گنجور و تعبیر از نسخهٔ چاپی.",
             "inLanguage": "fa-IR",
             "publisher": { "@id": "https://faal.navidam.ir/#publisher" }
           },
@@ -106,8 +109,10 @@ const description =
             "@type": "WebPage",
             "@id": "https://faal.navidam.ir/#webpage",
             "url": "https://faal.navidam.ir/",
-            "name": "فال حافظ، فال آنلاین دیوان حافظ",
-            "description": "فال آنلاین دیوان حافظ؛ نیت کن، دیوان را بگشا و غزلِ کاملِ امروزت را با تعبیرش بخوان.",
+            "name": "فال حافظ، فال آنلاین دیوان حافظ با تعبیر و صوت",
+            "description": "گرفتن فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا، غزل کامل را با تعبیر غزل و خوانش صوتی بخوان و به اشتراک بگذار. غزل از تصحیح گنجور و تعبیر از نسخهٔ چاپی.",
+            "dateModified": "2026-12-20",
+            "isAccessibleForFree": true,
             "isPartOf": { "@id": "https://faal.navidam.ir/#website" },
             "about": { "@id": "https://faal.navidam.ir/#website" },
             "inLanguage": "fa-IR",

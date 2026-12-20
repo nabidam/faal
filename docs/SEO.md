@@ -11,7 +11,7 @@ draw, no per-ghazal surface.
 | Brand / product | فال حافظ، فال حافظ آنلاین، faal hafez | `<title>`, `h1`, JSON-LD `name`/`alternateName` |
 | Action | گرفتن فال حافظ، فال گرفتن با حافظ، قرعه دیوان حافظ | description, tagline, feature cards |
 | Content | غزل حافظ، دیوان حافظ، شعر حافظ | eyebrow, verse block, feature card 2 |
-| Meaning | تعبیر فال حافظ، تفسیر فال | feature card 3, description |
+| Meaning | تعبیر غزل حافظ، تعبیر فال حافظ، تفسیر فال | description, JSON-LD, ghazal/faal page |
 
 The page deliberately targets **one** entity (فال حافظ) and a handful of related intents.
 Do not add unrelated keywords; relevance is the whole point.
@@ -21,8 +21,8 @@ Do not add unrelated keywords; relevance is the whole point.
 | Element | Value / rule |
 | --- | --- |
 | `<html lang>` | `fa-IR`, `dir="rtl"` |
-| `<title>` | `فال حافظ، فال آنلاین دیوان حافظ` |
-| Description | ~150 chars, includes the action and the text sources |
+| `<title>` | `فال حافظ، فال آنلاین دیوان حافظ با تعبیر و صوت` |
+| Description | ~155 chars, includes the action, full ghazal, تعبیر غزل, audio, sharing, and text sources |
 | Canonical | `https://faal.navidam.ir/` (absolute, no trailing variants) |
 | hreflang | `fa-IR` + `x-default` → same URL (single-language site) |
 | robots meta | `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1` |
