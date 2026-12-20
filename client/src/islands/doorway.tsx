@@ -656,10 +656,6 @@ export default function Doorway({ base }: { base: string }) {
               </svg>
             </span>
           </div>
-          {/* The promise, directly under the name, in the dark wood above the
-              book: what a draw gives and what it never keeps. Body copy, so the
-              crawler reads the same sentence the reader does. */}
-          <p className="doorway__offer">یک فال کامل؛ یک غزل از حافظ با تعبیرش، نه حسابی، نه دفتری که بماند</p>
         </div>
         <div className="doorway__bottom">
           <div className="doorway__band">

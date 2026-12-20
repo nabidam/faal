@@ -227,19 +227,6 @@
   max-width: 44ch;
 }
 
-/* The promise, before the instruction. Muted rather than gold: gold belongs to
-   the one interactive line below it. */
-.doorway__offer {
-  max-width: 34ch;
-  margin: 0;
-  color: var(--text-muted);
-  font-weight: 300;
-  font-size: clamp(0.74rem, 0.7rem + 0.22vw, 0.86rem);
-  line-height: 1.75;
-  text-wrap: balance;
-  text-shadow: 0 1px 12px color-mix(in srgb, var(--ink) 92%, transparent);
-}
-
 /* A quiet link, not a button: underlined text that takes its own taps above the
    full-screen target, with the target's 44 px height without painting one. */
 .doorway__about {
@@ -367,11 +354,6 @@
   .doorway__bottom {
     min-height: 0;
     padding-block-end: 0;
-  }
-
-  .doorway__offer {
-    max-width: 42ch;
-    line-height: 1.7;
   }
 }
 

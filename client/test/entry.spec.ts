@@ -1,31 +1,30 @@
 // The entry surface — the door says what it is, and the one page behind it.
 //
 // The app became the site on 2026-12-20, so a visitor from search meets the shut
-// book cold. This spec holds the two things that decision added: the promise is
-// real body copy in the server-rendered HTML (not a poster and a tap hint), and
-// «دربارهٔ فال» is a quiet link that leaves for the explainer instead of opening
-// the book. It also holds the explainer's own contract: indexable, self-
-// canonical, one h1, and one way back to the door.
+// book cold. This spec holds the decision that followed: the door keeps the
+// explainer as real body copy in the server-rendered HTML (not a poster and a
+// tap hint), and «دربارهٔ فال» is a quiet link that leaves for it instead of
+// opening the book. It also holds the explainer's own contract: indexable,
+// self-canonical, one h1, and one way back to the door.
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from 'playwright/test';
 
-const OFFER = 'یک فال کامل؛ یک غزل از حافظ با تعبیرش، نه حسابی، نه دفتری که بماند';
 const ABOUT = 'دربارهٔ فال';
 const OPEN = 'گشودن دیوان';
 
-test('the door carries the promise as body copy and one quiet link', async ({ page }) => {
+test('the door carries one quiet link to the explainer', async ({ page }) => {
   await page.goto('/');
 
-  // The sentence is in the HTML the crawler reads, before any hydration.
+  // The link is in the HTML the crawler reads, before any hydration.
   const html = await page.request.get('/');
   const body = await html.text();
-  expect(body).toContain(OFFER);
   expect(body).toContain(`href="/درباره/"`);
+  expect(body).toContain(ABOUT);
 
   // It is painted on the shut book, not hidden.
-  await expect(page.locator('.doorway__offer')).toBeVisible();
-  await expect(page.locator('.doorway__offer')).toHaveText(OFFER);
+  await expect(page.locator('.doorway__about')).toBeVisible();
+  await expect(page.locator('.doorway__about')).toHaveText(ABOUT);
 
   // The book is still the first Tab stop; the link is the second and does not
   // steal the tap surface.

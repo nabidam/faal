@@ -200,11 +200,12 @@ state at first paint, no video is requested, and no transition is defined. Under
 ## Components
 
 **Doorway.** Poster of the closed book at 78vh on desktop, full-bleed on mobile; نیّت line; the
-book is a `<button>` labelled «گشودن دیوان» with a 64 px hit area; the image is `alt=""`. Under
-the نیّت heading sits one muted promise line — what a draw gives, and what it never keeps — and
-under the instruction the only other control on the night ground: «دربارهٔ فال», one quiet gold
-text link to the explainer, which keeps its own 44 px height without painting a button. It has
-three states: **idle** (a quiet `--text-muted` rule and `--text` label), **armed** (while pressed:
+book is a `<button>` labelled «گشودن دیوان» with a 64 px hit area; the image is `alt=""`. The
+night ground carries no selling line: it holds the نیّت heading, the instruction, and one other
+control, «دربارهٔ فال» — a quiet gold text link to the explainer, which keeps its own 44 px
+height without painting a button. What a draw gives is said in the head (title, description,
+JSON-LD), where the crawler and the search result read it. The door has three states: **idle** (a
+quiet `--text-muted` rule and `--text` label), **armed** (while pressed:
 the rule and label warm to `--gold` over an `--ink-800` inset, and the target lifts by 1.012 in
 180 ms), and **loading** (400 ms on the shut book, the target and the link gone, the poster
 unchanged). Nothing on the night ground animates on its own — no looping glow, no drifting
