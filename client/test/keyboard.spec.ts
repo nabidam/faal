@@ -27,7 +27,7 @@ import { expect, test, type Page } from 'playwright/test';
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
 const REDRAW = 'فال دوباره';
-const SHARE = 'ساخت تصویر';
+const SHARE = 'اشتراک‌گذاری';
 const SAVE = 'ذخیرهٔ تصویر';
 
 /** The 25-couplet layout record, so the field has something to scroll: every
@@ -138,22 +138,31 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
     timeout: 10_000,
   });
   await page.keyboard.press('Tab');
-  expect(await focused(page), 'Tab leaves the field for «تعبیر فال»').toBe('page__control');
-  await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
+  expect(await focused(page), 'Tab leaves the field for «تعبیر غزل»').toBe('page__control');
+  await expect(page.getByRole('button', { name: 'تعبیر غزل' })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
 
-  // 5b. Tab moves to the icon-only play button, then Shift+Tab returns to «تعبیر فال».
+  // 5b. Tab moves to the icon-only play button, then to «اشتراک‌گذاری», and
+  //     Shift+Tab returns through them to «تعبیر غزل».
   await page.keyboard.press('Tab');
-  expect(await focused(page), 'the audio play button follows «تعبیر فال»').toBe(
+  expect(await focused(page), 'the audio play button follows «تعبیر غزل»').toBe(
     'page__control page__control--audio',
   );
   await expect(page.getByRole('button', { name: /پخش صوت غزل/ })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
+  await page.keyboard.press('Tab');
+  expect(await focused(page), '«اشتراک‌گذاری» follows the audio play button').toBe(
+    'page__control page__control--primary',
+  );
+  await expect(page.getByRole('button', { name: SHARE })).toBeFocused();
+  expectPainted(await ring(page), GOLD_PAPER);
   await page.keyboard.press('Shift+Tab');
-  await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /پخش صوت غزل/ })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'تعبیر غزل' })).toBeFocused();
 
   // 5c. Enter turns the sheet. The فال page is where the reader's other two
-  //     actions live — «بازگشت به غزل», «فال دوباره», «ساخت تصویر» — and focus
+  //     actions live — «بازگشت به غزل», «فال دوباره», «اشتراک‌گذاری» — and focus
   //     goes to that side's heading, so Tab walks the poem, then the three
   //     controls (the foot carries no caption — owner, 2026-12-19).
   await page.keyboard.press('Enter');
@@ -174,7 +183,7 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   expectPainted(await ring(page), GOLD_PAPER);
 
   await page.keyboard.press('Tab');
-  expect(await focused(page), '«ساخت تصویر» follows «فال دوباره»').toBe(
+  expect(await focused(page), '«اشتراک‌گذاری» follows «فال دوباره»').toBe(
     'page__control page__control--primary',
   );
   await expect(page.getByRole('button', { name: SHARE })).toBeFocused();

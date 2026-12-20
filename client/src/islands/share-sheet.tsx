@@ -2,7 +2,7 @@
 //
 // A native `<dialog>` opened with `showModal()`: the rest of the page is inert,
 // the dialog is labelled by its heading, Escape closes it, and focus returns to
-// «ساخت تصویر». Tab wraps inside the modal loop so keyboard focus never escapes
+// «اشتراک‌گذاری». Tab wraps inside the modal loop so keyboard focus never escapes
 // to browser chrome.
 //
 // Every template and content mode exports EXACTLY ONE crisp 1080×1920 PNG.
@@ -39,7 +39,7 @@ const SAVED_TEXT = 'تصویر ذخیره شد';
 const SHARED_TEXT = 'تصویر به اشتراک گذاشته شد';
 const FAILED_TEXT = 'تصویر ذخیره نشد. دوباره بکوشید.';
 const SHARE_FAILED_TEXT = 'اشتراک‌گذاری انجام نشد. تصویر را ذخیره کنید.';
-const PENDING_TEXT = 'کارت آماده می‌شود…';
+const PENDING_TEXT = 'در حال آماده‌سازی…';
 const PREVIEW_ALT = 'پیش‌نمایش کارت';
 const REJECTED_TEXT = 'یک قالب خوانده نشد و در فهرست نیست.';
 const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
@@ -379,7 +379,7 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
     >
       <header className="sheet__head">
         <h2 className="sheet__title" id={TITLE_ID}>
-          ساخت تصویر
+          اشتراک‌گذاری
         </h2>
         <button
           type="button"

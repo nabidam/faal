@@ -202,7 +202,7 @@ async function enterReading(page: Page) {
 /** Turn to the فال page, where «فال دوباره» lives: the ghazal page's foot
     carries only «تعبیر فال» (DESIGN § Foot). */
 async function toFaal(page: Page) {
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
 }
 
@@ -275,7 +275,7 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   }
   // The new record's فال is on its own page; turning the sheet shows it, and
   // «بازگشت به غزل» brings the poem back before the redraws continue.
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await expect(page.locator('.page__faal-text')).toHaveText(second.faal.text);
   await page.getByRole('button', { name: 'بازگشت به غزل' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');

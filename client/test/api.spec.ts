@@ -40,7 +40,7 @@ const SERVICE = process.env.FAAL_API_ORIGIN;
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
-const INTERPRET = 'تعبیر فال';
+const INTERPRET = 'تعبیر غزل';
 const REDRAW = 'فال دوباره';
 
 // The fixtures build ships 30 records whose highest number is 32; a draw above

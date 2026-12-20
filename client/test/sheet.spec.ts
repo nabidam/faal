@@ -59,7 +59,7 @@ const RECORD = snapshot.records[PINNED_INDEX];
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
-const SHARE = 'ساخت تصویر';
+const SHARE = 'اشتراک‌گذاری';
 const CLOSE = 'بستن';
 const SAVE = 'ذخیرهٔ تصویر';
 const RETRY = 'تلاش دوباره';
@@ -140,7 +140,7 @@ async function enterReading(page: Page, viewport = { width: 390, height: 844 }) 
   });
   // Every journey in this file starts at «ساخت تصویر», and that control lives on
   // the فال page: the ghazal page's foot carries only «تعبیر فال» (DESIGN § Foot).
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
 }
 
@@ -298,7 +298,7 @@ test('R15: keyboard alone opens the sheet, and arrows re-render the preview', as
     presses += 1;
     if (
       await page.evaluate(
-        () => document.activeElement?.textContent?.trim() === 'ساخت تصویر',
+        () => document.activeElement?.textContent?.trim() === 'اشتراک‌گذاری',
       )
     ) {
       break;

@@ -753,7 +753,7 @@ export default function Doorway({ base }: { base: string }) {
  * only animates in `preparing`/`revealing`.
  *
  * The two controls are in the flow. «فال دوباره» is U5's and runs `onRedraw`;
- * «ساخت تصویر» is U7's and opens the share sheet (islands/share-sheet.tsx,
+ * «اشتراک‌گذاری» is U7's and opens the share sheet (islands/share-sheet.tsx,
  * a native `<dialog>` over the U6 composer). While a draw is in flight both
  * carry `aria-disabled` (rather than `disabled`, which would blur the control
  * the reader just pressed and drop their focus mid-flow). The error sentence
@@ -796,7 +796,7 @@ function Page({
   const [overflow, setOverflow] = useState(false);
   const [hinted, setHinted] = useState(false);
   // The reading surface has two pages: the ghazal, and the فال the reader asks
-  // for with «تعبیر فال». The فال never shares the poem's page — the prose alone
+  // for with «تعبیر غزل». The فال never shares the poem's page — the prose alone
   // fills the field — which is what lets every corpus ghazal sit on one page.
   const [view, setView] = useState<'ghazal' | 'faal'>('ghazal');
   // The sheet is a sibling of the page, not a child of the field: a modal
@@ -931,7 +931,7 @@ function Page({
       if (fieldRef.current) fieldRef.current.scrollTop = 0;
       setAnnouncement(
         next === 'faal'
-          ? `تعبیر فال، غزل شمارهٔ ${faDigits(ghazal.number)}`
+          ? `تعبیر غزل، غزل شمارهٔ ${faDigits(ghazal.number)}`
           : `غزل شمارهٔ ${faDigits(ghazal.number)}`,
       );
       headRef.current?.focus({ preventScroll: true });
@@ -989,7 +989,7 @@ function Page({
             <h1 className="page__head" ref={headRef} tabIndex={-1}>
               <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
               {view === 'faal' ? (
-                <span className="page__title">تعبیر فال</span>
+                <span className="page__title">تعبیر غزل</span>
               ) : ghazal.title ? (
                 <span className="page__title">{ghazal.title}</span>
               ) : null}
@@ -999,7 +999,7 @@ function Page({
             ref={fieldRef}
             className="page__field"
             role="region"
-            aria-label={view === 'ghazal' ? 'غزل' : 'تعبیر فال'}
+            aria-label={view === 'ghazal' ? 'غزل' : 'تعبیر غزل'}
             aria-busy={drawing ? 'true' : 'false'}
             tabIndex={0}
             data-overflow={overflow ? 'true' : 'false'}
@@ -1049,9 +1049,20 @@ function Page({
                       turnTo('faal');
                     }}
                   >
-                    تعبیر فال
+                    تعبیر غزل
                   </button>
                   <AudioPlayButton audio={audio} disabled={drawing} />
+                  <button
+                    type="button"
+                    className="page__control page__control--primary"
+                    aria-disabled={drawing ? 'true' : undefined}
+                    onClick={() => {
+                      if (drawing) return;
+                      setSharing(true);
+                    }}
+                  >
+                    اشتراک‌گذاری
+                  </button>
                 </>
               ) : (
                 <>
@@ -1079,7 +1090,7 @@ function Page({
                       setSharing(true);
                     }}
                   >
-                    ساخت تصویر
+                    اشتراک‌گذاری
                   </button>
                 </>
               )}

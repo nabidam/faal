@@ -5,7 +5,7 @@
 //   (`preload="none"`), and the foot trigger is icon-only (no text label).
 // - Pressing Play hides the trigger, opens the bottom player bar with Play/Pause,
 //   Stop, and a seekable progress slider, and fetches the default voice MP3.
-// - Turning to «تعبیر فال» keeps the player bar open and audio mounted.
+// - Turning to «تعبیر غزل» keeps the player bar open and audio mounted.
 // - Pressing Stop hides the bar, resets playback, restores the foot Play button,
 //   and returns keyboard focus to it.
 // - Redrawing resets playback and closes the bar without prefetching the next.
@@ -91,8 +91,8 @@ test('icon play button opens bottom player bar, stop closes it and restores focu
     await bar.getByRole('button', { name: 'پخش' }).click();
   }
 
-  // Player stays open across «تعبیر فال».
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  // Player stays open across «تعبیر غزل».
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
   await expect(bar).toBeVisible();
 
@@ -108,7 +108,7 @@ test('icon play button opens bottom player bar, stop closes it and restores focu
   await playTrigger.click();
   await expect(bar).toBeVisible();
   const beforeCount = audioRequests.length;
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await page.getByRole('button', { name: 'فال دوباره' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
   await expect(bar).toHaveCount(0);

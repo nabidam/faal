@@ -119,19 +119,19 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
   await expect(page.locator('h1')).toContainText(faDigits(record.ghazal.number));
   await expect(page.locator('.couplet')).toHaveCount(record.ghazal.couplets.length);
   // The ghazal page carries no caption (owner, 2026-12-19): no «متن از گنجور»,
-  // no source label, no edition — the foot is «تعبیر فال» and nothing else.
+  // no source label, no edition — the foot carries no caption.
   expect(text).not.toContain('متن از گنجور');
   expect(text).not.toContain('روایت کهن');
   expect(text).not.toContain('ganjoor-');
 
   // The فال is its own page now (the owner's 2026-12-19 decision): the reader
-  // turns the sheet by «تعبیر فال», the ghazal leaves the field and the
+  // turns the sheet by «تعبیر غزل», the ghazal leaves the field and the
   // interpretation takes its place, whole and reachable with the share control.
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
   await expect(page.locator('.page__faal-text')).toHaveText(record.faal.text);
   await expect(page.locator('.couplet')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'تعبیر فال' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'تعبیر غزل' })).toBeVisible();
 
   // R7 — nothing in the URL, nothing in the browser.
   expect(page.url()).toBe(href);

@@ -105,7 +105,7 @@ const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
 const HINT = 'برای خواندن، درون صفحه بکشید';
 const PORTRAIT = 'برای خواندن، گوشی را عمودی بگیرید';
-const SHARE = 'ساخت تصویر';
+const SHARE = 'اشتراک‌گذاری';
 
 /**
  * Enter the reading state through the skip path, with the draw pinned to the
@@ -427,7 +427,8 @@ test('R23/R20/R9: the still stays whole and the poem stays on the paper', async 
       // to it rather than the field carrying it. The ghazal page's foot carries
       // one control, the way to its interpretation.
       await page.locator('.page__foot').scrollIntoViewIfNeeded();
-      await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: 'تعبیر غزل' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: SHARE })).toBeInViewport();
 
       if (viewport.width === 320) {
         // R9 — nothing is clipped or spilled at the narrowest phone.
@@ -545,7 +546,7 @@ test('R8/R20: the 25-couplet stress record stays inside the field at every viewp
       // landscape window the page itself scrolls enough to bring it to the
       // viewport.
       await page.locator('.page__foot').scrollIntoViewIfNeeded();
-      await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: 'تعبیر غزل' })).toBeInViewport();
 
       // Keyboard reaches the field and pages it to the end of the ghazal.
       // The field is the only reachable node in the reading state until the
@@ -598,10 +599,10 @@ test('the field and both controls show a paper focus ring', async ({ page }) => 
   ).toEqual({ width: '2px', color: RING, style: 'solid' });
 
   // Tab leaves the field (R15) and lands on the ghazal page's controls:
-  // «تعبیر فال» then the icon-only play button — the foot carries no caption (owner, 2026-12-19).
+  // «تعبیر غزل», the icon-only play button, then «اشتراک‌گذاری».
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__control');
-  await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'تعبیر غزل' })).toBeFocused();
   expect(
     await page.evaluate(
       () => getComputedStyle(document.querySelector('.page__control:focus') as Element).outlineColor,
@@ -617,7 +618,21 @@ test('the field and both controls show a paper focus ring', async ({ page }) => 
       () => getComputedStyle(document.querySelector('.page__control:focus') as Element).outlineColor,
     ),
   ).toBe(RING);
-  // Shift+Tab walks back to «تعبیر فال» and then to the field.
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.className)).toBe(
+    'page__control page__control--primary',
+  );
+  await expect(page.getByRole('button', { name: SHARE })).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.querySelector('.page__control:focus') as Element).outlineColor,
+    ),
+  ).toBe(RING);
+  // Shift+Tab walks back through the play button and «تعبیر غزل» to the field.
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => document.activeElement?.className)).toBe(
+    'page__control page__control--audio',
+  );
   await page.keyboard.press('Shift+Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__control');
   await page.keyboard.press('Shift+Tab');
@@ -758,10 +773,10 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
     });
 
   // Start from the field itself, then walk to the ghazal page's controls:
-  // «تعبیر فال» and the icon-only play button.
+  // «تعبیر غزل», the icon-only play button, and «اشتراک‌گذاری».
   await field.focus();
   const stops = [await visibleChain()];
-  for (let press = 0; press < 2; press += 1) {
+  for (let press = 0; press < 3; press += 1) {
     await page.keyboard.press('Tab');
     stops.push(await visibleChain());
   }
@@ -769,6 +784,7 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
     'page__field',
     'page__control',
     'page__control page__control--audio',
+    'page__control page__control--primary',
   ]);
   expect(stops.every((stop) => stop.visible), 'every Tab stop is painted').toBe(true);
 });
@@ -873,7 +889,7 @@ test('R8: every corpus ghazal fits the field on one page, 320–768', async ({ p
 
       // «فال دوباره» is a step of the فال page; every draw comes back to the
       // ghazal, so the loop turns the sheet first each time.
-      await page.getByRole('button', { name: 'تعبیر فال' }).click();
+      await page.getByRole('button', { name: 'تعبیر غزل' }).click();
       for (const record of file.records) {
         const payload = { schema: file.schema, corpus: file.corpus, ...record };
         await page.evaluate((injected) => {
@@ -901,7 +917,7 @@ test('R8: every corpus ghazal fits the field on one page, 320–768', async ({ p
           fit.lastBottom,
           `ghazal ${record.ghazal.number} ends inside the field`,
         ).toBeLessThanOrEqual(fit.fieldBottom + 1);
-        await page.getByRole('button', { name: 'تعبیر فال' }).click();
+        await page.getByRole('button', { name: 'تعبیر غزل' }).click();
       }
     });
   }
@@ -915,16 +931,16 @@ test('the فال has its own page: ghazal hidden, prose whole, share at hand', a
   const couplets = await page.locator('.couplet').count();
   expect(couplets).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
 
   // The sheet is turned: the poem is gone, the interpretation is the field, and
   // the head says which side of the page this is.
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
   await expect(page.locator('.couplet')).toHaveCount(0);
   await expect(page.locator('.page__faal-text')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'تعبیر فال' })).toBeVisible();
-  await expect(page.locator('.page__title')).toHaveText('تعبیر فال');
-  await expect(page.locator('.page__live')).toContainText('تعبیر فال');
+  await expect(page.getByRole('region', { name: 'تعبیر غزل' })).toBeVisible();
+  await expect(page.locator('.page__title')).toHaveText('تعبیر غزل');
+  await expect(page.locator('.page__live')).toContainText('تعبیر غزل');
   await expect(page.locator('.page__head')).toBeFocused();
 
   // The whole interpretation fits the field, centred, with no scroll hint.
@@ -957,7 +973,7 @@ test('the فال has its own page: ghazal hidden, prose whole, share at hand', a
 
   // A redraw from the فال page turns back to a ghazal, never leaves the reader
   // on the previous interpretation.
-  await page.getByRole('button', { name: 'تعبیر فال' }).click();
+  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
   await page.getByRole('button', { name: 'فال دوباره' }).click();
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
