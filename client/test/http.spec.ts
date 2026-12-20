@@ -141,7 +141,7 @@ function healthy() {
 }
 
 async function openBook(page: Page) {
-  await page.goto(`${origin}/app/`);
+  await page.goto(`${origin}/`);
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
 }

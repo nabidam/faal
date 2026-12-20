@@ -121,7 +121,7 @@ async function enterReading(page: Page, viewport: { width: number; height: numbe
     { index: LONGEST_INDEX, count: snapshot.records.length },
   );
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
 
@@ -152,7 +152,7 @@ async function enterStressReading(
     (window as unknown as { __faalDraw: () => unknown }).__faalDraw = () => ({ ok: payload });
   }, record);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
 
@@ -622,7 +622,7 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/app/');
+  await page.goto('/');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
 
@@ -764,7 +764,7 @@ test('R21: the foot fades in over 300 ms and is never a stop while unseen', asyn
   // order is kept clean by `inert` until the surface is `settled`, which is what
   // lets the fade be painted instead of held at 0 until the last frame.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/app/');
+  await page.goto('/');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
 
@@ -848,7 +848,7 @@ test('R8: every corpus ghazal fits the field on one page, 320–768', async ({ p
   ]) {
     await test.step(`${viewport.width}×${viewport.height}`, async () => {
       await page.setViewportSize(viewport);
-      await page.goto('/app/');
+      await page.goto('/');
       await page.getByRole('button', { name: OPEN }).click();
       await page.getByRole('button', { name: SKIP }).click();
       await expect(page.locator('.page__still')).toBeVisible();

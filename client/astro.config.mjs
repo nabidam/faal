@@ -1,4 +1,4 @@
-// Astro configuration for the app at /app/.
+// Astro configuration for the site at `/` (client/dist is the whole site).
 //
 // The production CSP is `script-src 'self'; style-src 'self'` with no
 // `unsafe-inline`, so the built HTML may not carry an inline `<style>` or an
@@ -13,14 +13,14 @@
 //   production header blocks. The component is still server-rendered by
 //   `@astrojs/react` and hydrated in place, so the first paint is the book.
 //
-// `base: '/app'` keeps every asset URL under the app's own root; `outDir:
-// 'dist'` is what deploy rsyncs to `$DEST/app/`.
+// `base` is left at Astro's default (`/`): the app owns the domain root, and
+// every asset URL is absolute. `outDir: 'dist'` is what deploy rsyncs to
+// `$DEST/`.
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 
 export default defineConfig({
   site: 'https://faal.navidam.ir',
-  base: '/app',
   output: 'static',
   outDir: 'dist',
   build: {

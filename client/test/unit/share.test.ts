@@ -102,7 +102,7 @@ function makeRecord(index = 0): DrawResponse {
 function serve(directory: string): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://faal.test');
-    const file = url.pathname.replace(/^\/app\/templates\//, '');
+    const file = url.pathname.replace(/^\/templates\//, '');
     try {
       const body = readFileSync(join(directory, file), 'utf8');
       return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
@@ -143,7 +143,7 @@ describe('template loader', () => {
   });
 
   it('offers a seventh template installed as files, with no code change (R11)', async () => {
-    const list = await loadTemplates({ base: '/app/', fetch: serve(directory) });
+    const list = await loadTemplates({ base: '/', fetch: serve(directory) });
     expect(list.rejected).toEqual([]);
     expect(list.templates.map((t: ShareTemplate) => t.id)).toEqual([...SHIPPED, 'sabz']);
     expect(list.templates.map((t) => t.label)).toEqual([...SHIPPED_LABELS, 'سبز']);
@@ -155,7 +155,7 @@ describe('template loader', () => {
     delete (broken.slots as Record<string, unknown>).faal;
     writeFileSync(join(directory, 'sabz.json'), JSON.stringify(broken), 'utf8');
 
-    const list = await loadTemplates({ base: '/app/', fetch: serve(directory) });
+    const list = await loadTemplates({ base: '/', fetch: serve(directory) });
     expect(list.templates.map((t) => t.id)).toEqual(SHIPPED);
     expect(list.rejected.map((entry) => entry.id)).toEqual(['sabz']);
   });

@@ -110,7 +110,7 @@ async function watch(page: Page): Promise<Wire> {
 
 /** Open the book and skip the cinematic, landing on the ghazal page. */
 async function openBook(page: Page) {
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();

@@ -192,7 +192,7 @@ async function setSeam(page: Page, patch: Partial<SeamState>) {
 const numberText = (page: Page) => page.locator('.page__number').textContent();
 
 async function enterReading(page: Page) {
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
@@ -396,7 +396,7 @@ test('R6/R12: a record without reviewed is an error, not a page', async ({ page 
   const wire = await watch(page);
   await installSeam(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
 
   const record = snapshot.records[0];  const { reviewed: _reviewed, ...unreviewed } = record.faal;
@@ -484,7 +484,7 @@ test('R12: a skip during a pending draw never leaves a blank surface', async ({ 
     window.__faalDraw = () => new Promise<never>(() => {});
   });
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await page.waitForTimeout(120);
@@ -526,7 +526,7 @@ test('R12: a skip during a failed draw leaves both recovery controls live', asyn
     };
   });
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await page.waitForTimeout(120);
@@ -575,7 +575,7 @@ test('R12: a draw that never settles hits the deadline and offers the retry', as
     };
   });
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await page.waitForTimeout(120);

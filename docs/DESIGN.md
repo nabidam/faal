@@ -1,4 +1,8 @@
-# Design notes
+# Design notes — the retired coming-soon page
+
+> Historical record. The app took the domain root on 2026-12-20; the live design is
+> described in [../client/DESIGN.md](../client/DESIGN.md). The tokens below moved to
+> `client/src/styles/tokens.css`.
 
 ## Concept
 

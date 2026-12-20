@@ -2,9 +2,8 @@
    families only; per-role sizes are set by the surfaces that use them
    (client/DESIGN.md § Typography).
 
-   The files are the root page's own, served from /assets/fonts: the app never
-   ships a second copy, and the unicode-ranges match assets/css/main.css so a
-   reader arriving from `/` re-uses the faces already in cache. */
+   The files live in client/public/assets/fonts and are served from
+   /assets/fonts. They are the only copy the site ships. */
 
 @import './tokens.css';
 

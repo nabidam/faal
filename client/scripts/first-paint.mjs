@@ -7,7 +7,7 @@
 //
 // Serves the built app exactly as the live site would (scripts/preview.py
 // --compress: gzip on the text types, the production CSP header), fetches
-// `/app/` and every subresource the first paint actually asks for — HTML, CSS,
+// `/` and every subresource the first paint actually asks for — HTML, CSS,
 // JS, the poster, and the font faces the rendered text can reach — and sums
 // the bytes as they travel on the wire (gzipped, not the inflated size).
 //
@@ -76,7 +76,7 @@ export async function waitFor(origin) {
   const deadline = Date.now() + 20_000;
   for (;;) {
     try {
-      const res = await request(`${origin}/app/`);
+      const res = await request(`${origin}/`);
       if (res.status === 200) return;
     } catch {
       // not listening yet
@@ -192,11 +192,11 @@ function fontsFor(css, text) {
 }
 
 export async function collect(origin) {
-  const page = await request(`${origin}/app/`);
-  if (page.status !== 200) throw new Error(`/app/ answered ${page.status}`);
+  const page = await request(`${origin}/`);
+  if (page.status !== 200) throw new Error(`/ answered ${page.status}`);
 
   const html = page.body.toString('utf8');
-  const htmlUrl = `${origin}/app/`;
+  const htmlUrl = `${origin}/`;
   const seen = new Map([[htmlUrl, 'html']]);
   const cssUrls = [];
 

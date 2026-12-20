@@ -1,7 +1,7 @@
 // Share templates as data — R11, client/DESIGN.md § Share card contract.
 //
 // A template is a preview PNG plus a manifest, both fetched at runtime from
-// `/app/templates/` (served from `client/public/templates/`, which Astro copies
+// `/templates/` (served from `client/public/templates/`, which Astro copies
 // to `dist/` — the app's own root). Nothing here is imported at build time, so
 // dropping `<id>.png`, `<id>.json` and an index entry adds a template with no
 // rebuild and no code change.
@@ -106,7 +106,7 @@ export interface ShareTemplate {
   id: string;
   /** Persian name for the chooser (U7's radios). */
   label: string;
-  /** Preview PNG, relative to `/app/templates/`. */
+  /** Preview PNG, relative to `/templates/`. */
   preview: string;
   size: [number, number];
   ground: Ground;
@@ -393,7 +393,7 @@ export function resolveStudio(template: ShareTemplate): StudioConfig {
   };
 }
 
-/** `/app/templates/<file>` for a base such as `/app/`. */
+/** `/templates/<file>` for a base such as `/`. */
 export function templateUrl(base: string, file: string): string {
   return `${base.endsWith('/') ? base : `${base}/`}templates/${file}`;
 }
@@ -404,7 +404,7 @@ export function resolveTemplateAsset(base: string, file: string, documentUrl: st
 }
 
 export interface LoadOptions {
-  /** The app's base, e.g. `/app/` — the island's `base` prop. */
+  /** The app's base, e.g. `/` — the island's `base` prop. */
   base: string;
   /** Injected so the unit suite can serve a temp directory as a template set. */
   fetch?: typeof fetch;

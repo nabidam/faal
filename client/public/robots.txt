@@ -1,5 +1,6 @@
 # robots.txt — فال حافظ (https://faal.navidam.ir/)
-# Coming-soon page: fully indexable by design.
+# The app is the site and it is meant to rank. A draw is URL-less, so there is
+# no per-ghazal surface here: only the root and the SEO files.
 
 User-agent: *
 Allow: /

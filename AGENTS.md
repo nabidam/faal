@@ -4,26 +4,22 @@ Guidance for any agent (or human) editing this repo. Read this before touching f
 
 ## What this repo is
 
-A site for فال حافظ at `https://faal.navidam.ir/`, in three areas:
+A site for فال حافظ at `https://faal.navidam.ir/`, in two areas:
 
-- **The root page** (`index.html`, `assets/`) — the temporary coming-soon page. It exists to
-  hold the domain, look finished, and start ranking in search before the app is ready.
-- **The app** (`client/`) — Astro 5 + React islands, built to `client/dist/` and served at
-  `/app/`. It is the product. The plan is [specs/001-client/PLAN.md](specs/001-client/PLAN.md).
+- **The site** (`client/`) — Astro 5 + React islands, built to `client/dist/` and served at
+  the domain root. It is the product: the closed book, the draw, one whole ghazal with its
+  فال, the share card. The plan is [specs/001-client/PLAN.md](specs/001-client/PLAN.md).
 - **The service** (`server/`) — one plain ASGI callable behind `/api/v1/`, serving the draw
   from the generated corpus. The plan is [specs/002-server/PLAN.md](specs/002-server/PLAN.md).
 
-The rules are split accordingly. **Root page** — do not break these without asking the owner:
+The coming-soon page is retired (2026-12-20): `client/dist` is the whole site, and the
+former `/app/` URL answers 301 to `/`. Site-wide rules — do not break these without asking
+the owner:
 
-- **No build step, no framework, no bundler, no package.json for the root page.** Plain HTML
-  + CSS, served as files.
-- **No JavaScript on the root page.** Zero. If a feature seems to need JS there, it does not
-  belong on that page. (JavaScript lives in `client/`, and only there.)
 - **No third-party requests** (no CDNs, no Google Fonts links, no analytics, no tracking).
 - **Persian only, `lang="fa-IR"`, `dir="rtl"`.** Latin is only for the domain text.
-- **No forms, no cookies, no backend.** Nothing that collects data.
-- Static hosting: nginx serves files from `/home/navid/projects/faal` on host `nl`
-  (the built app is a subdirectory of that root, `/app/`).
+- **No forms, no cookies, no backend writes.** A نیّت is never sent or stored.
+- Static hosting: nginx serves `client/dist` from `/home/navid/projects/faal` on host `nl`.
 
 ## Copy rules
 
@@ -31,17 +27,17 @@ The rules are split accordingly. **Root page** — do not break these without as
   marks, no emoji.
 - Use Persian typography correctly: `ی`/`ک` Persian forms, `نیم‌فاصله` (ZWNJ) where the
   language needs it (`به‌زودی`, `می‌شود`), Persian digits for Persian numbers (`۱۴۰۵`).
-- Do not promise features that are not planned; the three feature cards describe what the
-  app will do (نیت، غزل، تعبیر).
+- Do not promise features that are not planned. Describe what the draw does: نیت، غزل،
+  تعبیر.
 - The verse is Hafez and public domain. Keep the attribution line.
 - No contact/social links yet — the owner explicitly asked to skip them.
 
 ## Design rules
 
 - Concept: night ink + warm gold, a manuscript frame, typography-first. See
-  [docs/DESIGN.md](docs/DESIGN.md) for tokens.
-- Use the existing CSS custom properties in `assets/css/main.css`; do not hardcode new
-  hex values in components.
+  [client/DESIGN.md](client/DESIGN.md) for the app's tokens and intent.
+- Use the existing CSS custom properties in `client/src/styles/tokens.css`; do not hardcode
+  new hex values in components.
 - Gold text on ink only; body copy uses `--text` / `--text-soft` / `--text-muted`.
 - Icons are inline SVG, 1.5px stroke, `currentColor`. Never emoji as icons.
 - Motion: transform/opacity only, 150–300ms for UI, entrance ≤760ms, and everything must
@@ -52,10 +48,10 @@ The rules are split accordingly. **Root page** — do not break these without as
 
 | Output | Source | Command |
 | --- | --- | --- |
-| `assets/img/og.png` | `assets/img/og.svg` | `rsvg-convert -w 1200 -h 630 og.svg -o og.png` |
-| `assets/img/icon-192.png` | `assets/img/favicon.svg` | `rsvg-convert -w 192 -h 192 favicon.svg -o icon-192.png` |
-| `assets/img/icon-512.png` | `assets/img/favicon.svg` | `rsvg-convert -w 512 -h 512 …` |
-| `assets/img/apple-touch-icon.png` | `assets/img/favicon.svg` | `rsvg-convert -w 180 -h 180 …` |
+| `client/public/assets/img/og.png` | `client/public/assets/img/og.svg` | `rsvg-convert -w 1200 -h 630 og.svg -o og.png` |
+| `client/public/assets/img/icon-192.png` | `client/public/assets/img/favicon.svg` | `rsvg-convert -w 192 -h 192 favicon.svg -o icon-192.png` |
+| `client/public/assets/img/icon-512.png` | `client/public/assets/img/favicon.svg` | `rsvg-convert -w 512 -h 512 …` |
+| `client/public/assets/img/apple-touch-icon.png` | `client/public/assets/img/favicon.svg` | `rsvg-convert -w 180 -h 180 …` |
 
 Persian text inside SVG is shaped by pango; the host needs **Vazirmatn** and **Lalezar**
 installed in `~/.local/share/fonts` for correct rendering. If the OG card renders with
@@ -78,7 +74,6 @@ Checklist after edits: [docs/SEO.md](docs/SEO.md).
 
 ## Data and content (app phase)
 
-The coming-soon constraints above stay in force until a release explicitly replaces them.
 For the app's data, these are not negotiable:
 
 - Poem text comes from a **pinned Ganjoor snapshot** and a rebuild script; never hand-edit
@@ -107,12 +102,14 @@ TypeScript 5, plain CSS. Read [CONVENTIONS.md](CONVENTIONS.md) and
 - **The corpus is never bundled.** The client ships a handful of fixture records
   (`client/src/fixtures/corpus.json`, generated by `make app-fixtures`), never the divan.
   A draw is dynamic and URL-less; there are no per-ghazal routes.
-- **The app stays out of search.** `/app/` carries `noindex, nofollow`; robots.txt and
-  `sitemap.xml` never mention an app or ghazal URL.
+- **The app is the site and is indexable.** `/` carries `index, follow`, a canonical URL
+  and the `@graph`. A draw stays URL-less: `sitemap.xml` and `robots.txt` never grow a
+  per-ghazal entry.
 - **Tokens are the only colours.** Use the custom properties in
   `client/src/styles/tokens.css`; a new hex value in a component is a defect. No CSS framework.
-- **Fonts come from the root page's `/assets/fonts`** — never a duplicate copy, never a CDN.
-  Persian only, `lang="fa-IR"`, `dir="rtl"`; Persian digits in the UI, never in the data.
+- **Fonts live in `client/public/assets/fonts`** and are served from `/assets/fonts` —
+  never a duplicate copy, never a CDN. Persian only, `lang="fa-IR"`, `dir="rtl"`; Persian
+  digits in the UI, never in the data.
 - **Never hand-edit generated fixtures.** `make app-fixtures` is the only writer;
   `make app-fixtures-check` and `make verify-app` must be green.
 - `client/media-src/` holds supplied master assets: never deploy it, never delete it.
@@ -148,33 +145,31 @@ from the committed `uv.lock`. Read [CONVENTIONS.md](CONVENTIONS.md) and
 ## Deploy rules
 
 - Deploy only with `make deploy` / `scripts/deploy.sh` (rsync to `nl`). No manual file
-  copying, no editing files directly on the server. `--dry-run` prints the guards and all
-  three syncs and writes nothing; `--no-verify` syncs without the live check.
+  copying, no editing files directly on the server. `--dry-run` prints the guards and both
+  syncs and writes nothing; `--no-verify` syncs without the live check.
 - **The order is fixed, and it is the script's job:** corpus check (`make server-corpus-check`,
   aborting when the committed corpus is stale) → build-mode guard (`/api/v1/draw` must be in
   `client/dist`) → api sync (`server/`, `pyproject.toml`, `uv.lock`) → `uv sync --frozen` →
   `systemctl --user restart faal-api` (after proving the candidate imports) → health poll
-  (10 × 200 ms on loopback, then the public door) → `client/dist/` → `$DEST/app/` → the repo
-  root → `$DEST/` → `make verify`. `set -euo pipefail`; a failed api step, venv sync, import
-  proof, restart or health poll aborts before the app sync, so a new app is never published
-  over a service that did not come back. A failed loopback poll restores the previous
-  `server/` tree from `$DEST-prev` and restarts it. Do not reorder the steps by hand.
+  (10 × 200 ms on loopback, then the public door) → `client/dist/` → `$DEST/` → `make verify`.
+  `set -euo pipefail`; a failed api step, venv sync, import proof, restart or health poll
+  aborts before the site sync, so a new app is never published over a service that did not
+  come back. A failed loopback poll restores the previous `server/` tree from `$DEST-prev`
+  and restarts it. Do not reorder the steps by hand.
 - The deploy refuses a fixtures build — run `make app-build` (`PUBLIC_CORPUS=http`) first;
   `make app-build-fixtures` is the suites' build and must not be deployed. The api step needs
   no sudo, but it does need the unit installed once with `make api-install`; without it the
   deploy stops with that one command.
-- The app sync runs `--delete`, so the previous build's hashed assets go. The root sync
-  excludes `/client/` (tests, fixtures, masters and a duplicate `dist` must never appear at
-  the site root) and `/app/`, `/server/`, `/.venv/`, `pyproject.toml`, `uv.lock` (all
-  published or built by an earlier step). That sync runs `--delete-excluded`, so each of
-  those also carries a `protect` rule: the protect rule, not the exclusion, is what stops it
-  from deleting the tree the earlier steps just published. The vhost denies `/server/`,
+- The site sync is `client/dist/` → `$DEST/` with `--delete --delete-excluded`, so the
+  previous build's hashed assets go and the old `/app/` tree disappears. It protects
+  `/server/`, `/.venv/`, `pyproject.toml` and `uv.lock` — the trees the api step just
+  published — because `--delete` would otherwise remove them. Nothing outside `client/dist`
+  is ever synced: the repo root holds no public files any more. The vhost denies `/server/`,
   `/.venv/`, `/pyproject.toml` and `/uv.lock` — they are at the web root but never public —
   and `/api/v1/` logs the status only (no address, no request line) with its own
   `error_log … crit` (a passed limit otherwise logs the request line and address).
-- Anything not excluded becomes public at the site root. `data/`, `docs/`, `specs/`,
-  `scripts/`, `review/`, `deploy/`, `.git/`, `.githooks/`, `.brana/`, `*.md` and `.env*` are excluded
-  — keep it that way, and check any new directory against this rule before adding it.
+- `client/public/` is the only place a public file can live. Anything added to it becomes
+  public at the site root; anything in `client/media-src/` never is.
 - Vhost changes: edit `deploy/nginx/faal.navidam.ir.conf` (and
   `deploy/nginx/snippets/faal.navidam.ir.headers.conf` for the header set), then
   `make nginx` — it installs both files and runs `nginx -t` before the reload. Never
@@ -183,11 +178,10 @@ from the committed `uv.lock`. Read [CONVENTIONS.md](CONVENTIONS.md) and
 - **Never commit secrets.** The sudo password, tokens and Search Console values (once
   pasted) stay out of git. Do not print them into files, docs or shell history.
 - Verify after deploy: `make verify` and a real browser check of the page. `make verify`
-  is production-facing: the root page and its `<head>` checksum, `robots.txt`,
-  `sitemap.xml`, `og.png`, the app's perimeter — `/app/` 200 with
-  `noindex, nofollow`, `/app` 301 to `/app/`, the CSS/JS and share templates under the
-  app's CSP, and a missing `/app/_astro/…` as a real 404 — then the draw door:
-  `/api/v1/health`, one draw (shape, `no-store`), one `exclude` draw, and the bounded
+  is production-facing: `/` 200 with `index, follow`, canonical, title, one `h1`, valid
+  JSON-LD and the CSP; `robots.txt`, `sitemap.xml`, `og.png`; the CSS/JS and share templates
+  under the same CSP; a missing `/_astro/…` as a real 404; `/app/` 301 to `/`; then the draw
+  door: `/api/v1/health`, one draw (shape, `no-store`), one `exclude` draw, and the bounded
   26-request `429` trip plus its recovery. It fails loudly.
 - The site must never be left in a half-deployed state; `rsync` runs atomically enough for
   static files, but always confirm the HTTPS status code afterwards.
@@ -204,22 +198,21 @@ make serve
 - Keyboard: `Tab` reaches the skip link and shows a visible focus ring.
 - Contrast: body ≥ 4.5:1, large display text ≥ 3:1.
 - Console: no errors, no failed requests, no third-party hosts in the network panel.
-- `python3 -m http.server` + axe-core (or Lighthouse) → 0 violations, SEO ≥ 95.
+- `make preview` + axe-core (or Lighthouse) → 0 violations, SEO ≥ 95.
 
 For the app and the service, the checks live in the repo:
 
 ```bash
 make verify-app    # npm ci, astro check, build, fixtures --check, size, unit, contract, e2e, axe
 make verify-server # corpus --check, uv sync --frozen, server unittest, contract + api e2e
-make preview       # repo at / and client/dist at /app/ on :8080, gzip + the production CSP
-make verify        # the deployed site: root head, SEO files, /app/, the draw door
+make preview       # client/dist at / on :8080, gzip + the production CSP, API proxied
+make verify        # the deployed site: page head, SEO files, assets, the draw door
 ```
 
-- `make verify` is the only check that reads the deployed site. It covers the app's
-  perimeter (`/app/` 200 with `noindex, nofollow`, the 301, the app's CSS/JS and templates
-  under the same CSP, a real 404 for a missing hashed asset), proves the root `<head>`
-  is byte-identical to `index.html`, and checks the draw door (`/api/v1/health`, one draw
-  shape with `no-store`, one `exclude` draw, the bounded 26-request `429` trip and the
+- `make verify` is the only check that reads the deployed site. It checks the page's head
+  (robots meta, canonical, title, one `h1`, JSON-LD), the CSP, the hashed assets and
+  templates, a real 404, the old `/app/` redirect, and the draw door (`/api/v1/health`, one
+  draw shape with `no-store`, one `exclude` draw, the bounded 26-request `429` trip and the
   recovery). It fails loudly until the app and the service are deployed.
 
 - `make verify-server` is the service's local gate: the corpus is current, the venv is

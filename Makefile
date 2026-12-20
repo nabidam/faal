@@ -4,11 +4,11 @@ help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
 	@echo "make serve   - preview locally on http://localhost:8080"
 	@echo "make app-setup   - install the app's dependencies from the lockfile (npm ci)"
-	@echo "make app-dev     - astro dev server for /app/ (http://localhost:4321/app/)"
-	@echo "make app-build   - build the deployable app (PUBLIC_CORPUS=http) into client/dist"
+	@echo "make app-dev     - astro dev server for the site (http://localhost:4321/)"
+	@echo "make app-build   - build the deployable site (PUBLIC_CORPUS=http) into client/dist"
 	@echo "make app-build-fixtures - build the fixtures app the suites use into client/dist"
 	@echo "make app-fixtures - generate client fixtures from data/ (app-fixtures-check verifies only)"
-	@echo "make preview - repo at http://localhost:8080/ and the built app at /app/ (gzip, real CSP)"
+	@echo "make preview - the built site at http://localhost:8080/ (gzip, real CSP, API proxied)"
 	@echo "make verify-app - app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
 	@echo "make server-corpus - generate server/corpus.json from data/ (server-corpus-check verifies only)"
 	@echo "make api-setup   - install the service's dependencies from the lockfile (uv sync --frozen)"
@@ -16,9 +16,9 @@ help:
 	@echo "make api-test    - the service's unittest suite (no socket, no framework)"
 	@echo "make api-install - install the systemd user unit and enable linger (sudo once)"
 	@echo "make verify-server - corpus --check, uv sync, server unittest, and the suites that exist"
-	@echo "make deploy  - rsync public files to nl:/home/navid/projects/faal and verify"
+	@echo "make deploy  - rsync the site and api to nl:/home/navid/projects/faal and verify"
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
-	@echo "make verify  - check the live site: root page + head, SEO files, the app's perimeter"
+	@echo "make verify  - check the live site: page head, SEO files, assets, and the draw door"
 	@echo "make data    - rebuild data/hafez.json from the pinned Ganjoor snapshot"
 	@echo "make fal     - data/faal-draft.json + hand edits -> data/faal.json"
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
@@ -107,7 +107,7 @@ fal-conflicts:
 	python3 scripts/faal-conflicts.py --limit $(or $(LIMIT),25)
 
 serve:
-	python3 -m http.server 8080
+	python3 scripts/preview.py
 
 deploy:
 	./scripts/deploy.sh
@@ -115,16 +115,16 @@ deploy:
 nginx:
 	./scripts/install-nginx.sh
 
-# The live site, not a local build: the root page and its head checksum, the SEO
-# files, and the app's perimeter (/app/ 200 noindex, /app 301, the CSS/JS and
-# templates under the same CSP, a real 404 for a missing hashed asset). It fails
-# loudly, and it fails until the app is deployed — run it after `make deploy`.
+# The live site, not a local build: the page's head (indexable, canonical,
+# JSON-LD), the SEO files, the hashed assets and templates under the same CSP,
+# a real 404 for a missing hashed asset, the old /app/ redirect, and the draw
+# door. It fails loudly — run it after `make deploy`.
 verify:
 	python3 scripts/verify-live.py
 
 # --- app (client/) ----------------------------------------------------------
-# Everything the app needs lives under client/. The root page stays plain HTML
-# with no build step; these targets never touch it.
+# `client/` is the site: `client/dist` is what the domain root serves. There is
+# no separate root page to keep in step.
 
 APP := client
 

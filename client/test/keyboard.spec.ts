@@ -87,7 +87,7 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await page.addInitScript((payload) => {
     (window as unknown as { __faalDraw: () => unknown }).__faalDraw = () => ({ ok: payload });
   }, STRESS);
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
 
   // 1. The closed book is the first stop on the page, and it is the only one.

@@ -1,152 +1,104 @@
-# فال حافظ — coming-soon page
+# فال حافظ
 
-A single static, fully RTL Persian page that holds **https://faal.navidam.ir/** while the
-real فال حافظ (Hafez divination) app is being built. It is designed to be indexable from
-day one, so the domain starts collecting search presence before launch.
+The site for **https://faal.navidam.ir/**: one door, one نیّت, one whole ghazal with its
+فال. Persian, RTL, quiet, and nothing remembered afterwards.
 
 - **Live:** https://faal.navidam.ir/
 - **Host:** `nl` → `/home/navid/projects/faal` (nginx 1.24, Ubuntu 24.04)
 - **TLS:** certbot, `/etc/letsencrypt/live/faal.navidam.ir/`
 
-## Design intent
-
-One screen, no scrolling on desktop, three beats: the name, the promise, one Hafez verse.
-Deep ink, warm gold, a hairline frame with manuscript-style corners. Type does the work:
-**Lalezar** for the wordmark, **Vazirmatn** for everything else.
-
-Nothing is interactive yet, and nothing needs JavaScript. The page is HTML + one CSS file
-+ self-hosted fonts; the whole thing is smaller than a single photo.
+The coming-soon page is retired: `client/dist` is the whole site and the domain root. The
+old `/app/` URL answers 301 to `/`.
 
 ## Stack and constraints
 
 | Decision | Why |
 | --- | --- |
-| Plain HTML/CSS, no build step | The page is temporary; a toolchain would outlive its purpose. Edit and deploy. |
-| Zero JavaScript | Nothing to hydrate, nothing to break, no console errors, best possible LCP. |
-| Self-hosted fonts (woff2, `unicode-range` split) | No third-party requests, no CDN blocks, no font FOUT from another origin. |
-| No analytics, no cookies, no forms | No consent banner, no spam surface, no backend. |
-| Static files only | nginx serves bytes; the future app can replace `root` with `proxy_pass`. |
+| Astro 5 static output + React 19 islands, TypeScript, plain CSS | One page and one interactive surface without shipping a framework runtime twice. |
+| Self-hosted fonts (woff2, `unicode-range` split) | No third-party requests, no CDN blocks. |
+| No analytics, no cookies, no accounts, no history | A draw is an event, not a record; the نیّت never leaves the browser. |
+| One ASGI callable for the draw | The app is static; only `/api/v1/` is dynamic. |
+| Strict CSP, `script-src 'self'; style-src 'self'` | No inline script or style, on the page or on any asset. |
+| No per-ghazal routes | The draw is dynamic and URL-less; there is no divan to browse. |
+
+## Design
+
+Night ink + warm gold, a manuscript frame, typography first. Tokens live in
+`client/src/styles/tokens.css`; the intent is in [client/DESIGN.md](client/DESIGN.md). The
+retired coming-soon page keeps its record in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Structure
 
 ```
-index.html                 the page (content, meta, JSON-LD)
-404.html                   Persian not-found page
-robots.txt                 allow-all + sitemap pointer
-sitemap.xml                single URL, hreflang fa-IR / x-default
-site.webmanifest           PWA metadata (fa-IR, rtl, ink theme)
-assets/css/main.css        tokens, layout, components, motion (single file)
-assets/fonts/*.woff2       Vazirmatn 300/400/700 + Lalezar 400 (arabic + latin subsets)
-assets/img/favicon.svg     source mark → rasterised to PNG icons
-assets/img/og.svg          source card → rasterised to og.png (1200×630)
-assets/img/og.png          social preview image
-assets/img/icon-*.png      PWA icons
+client/                    the site — Astro app, built to client/dist/
+client/src/pages/           index.astro (the only page) + 404.astro
+client/src/islands/         doorway and share-sheet React islands
+client/src/corpus/          fixture vs HTTP adapter seam
+client/public/             everything served verbatim: fonts, icons, og card,
+                            robots.txt, sitemap.xml, site.webmanifest, templates/
+client/media-src/          supplied masters; never deployed
+server/                    the draw service (ASGI callable + generated corpus)
+server/corpus.json         generated; `make server-corpus` is its only writer
 data/hafez.json            pinned Hafez corpus (692 poems) — rebuilt by `make data`
-data/faal-draft.json       439 فال drafts, cut by page geometry and bound to their ghazal
-data/faal.json             the publishable set — drafts + the reviewed hand edits
-data/review-*.md           review sheets for the owner (ghazal + fal side by side)
+data/faal.json             the publishable فال set — drafts + reviewed hand edits
+data/review-*.md           review sheets for the owner (ghazal + فال side by side)
 scripts/build-data.py      ganjoor-data snapshot → data/hafez.json
-scripts/faal-repair.py     OCR text of the scanned appendix → draft فال texts
-scripts/faal-pages.py      splits the scan leaf by leaf (`make fal-pages`)
-scripts/faal-edit.py       draft → faal.json; holds every hand edit and its `note`
-scripts/faal-review.py     writes a review sheet for any range of entries
-scripts/faal-status.py     prints coverage and the known damage (`make fal-status`)
-scripts/faal-sources.py    compares every fal corpus we hold (`make fal-sources`)
-scripts/import-meykade.py  Meikade offline pack -> data/import/ (`make fal-import`)
-scripts/import-apks.py     APK survey, one adapter per app (`make fal-apks`)
-scripts/faaltext.py        normalise / letters helpers shared by the importers
-scripts/faal-align.py      asks a model which ghazal each draft belongs to
-deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP)
-scripts/deploy.sh          rsync public files to nl + HTTPS verification
-scripts/install-nginx.sh   install/update the vhost on nl (sudo on remote)
-Makefile                   make serve / deploy / nginx / verify
-docs/DATA.md               where the poem text, the فال texts and the audio come from
-docs/IMPORT.md             extracting fal texts from Android apps (extraction record)
-docs/DECISION.md           which corpus we publish, and why — read this first
-docs/ROADMAP.md            phases from this page to the real app
-docs/DEPLOY.md             host facts, certbot, troubleshooting
+scripts/faal-edit.py       draft → faal.json; holds every hand edit and its note
+scripts/app_fixtures.py    data/ → client fixture records + stress fixture
+scripts/server_corpus.py   data/ → server/corpus.json (reviewed pairs only)
+scripts/deploy.sh          corpus check, api sync, site sync, health poll, verify
+deploy/nginx/*.conf        production vhost (TLS, headers, caching, CSP, limits)
+Makefile                   make app-build / deploy / nginx / verify / preview
+docs/DEPLOY.md             host facts, rollback, certbot, troubleshooting
 docs/SEO.md                checklist and keyword map
-docs/DESIGN.md             tokens and design intent
+docs/DATA.md               where the text comes from and what must not be copied
 ```
 
 ## Local preview
 
 ```bash
-make serve            # http://localhost:8080
+make app-setup        # npm ci in client/
+make app-build        # PUBLIC_CORPUS=http build into client/dist
+make preview          # http://localhost:8080/ with the production CSP, API proxied
 ```
 
-Any static server works; paths in the HTML are root-absolute (`/assets/...`), so open the
-site from a server root, not with `file://`.
+Any static server works for the built files, but `make preview` is the honest surface: it
+serves `client/dist` at `/` with the real `Content-Security-Policy` and proxies
+`/api/v1/*` to the service.
 
 ## Deploy
 
 ```bash
-make deploy           # rsync + verify page, robots, sitemap, og image over HTTPS
+make server-corpus    # after a review batch
+make app-build        # client/dist must be the PUBLIC_CORPUS=http build
+make deploy           # corpus check, api sync + restart, site sync, verify
 ```
 
-The script copies **only public files** (HTML, assets, robots, sitemap, manifest) and keeps
-`docs/`, `scripts/`, `deploy/` and git metadata on the machine. It also ensures `www-data`
-can traverse `/home/navid` (`chmod o+x`), which nginx needs to reach the project folder.
+The script copies `client/dist/` to the site root and `server/` + `pyproject.toml` +
+`uv.lock` to the host, then runs the health poll and `make verify`. It never hand-copies a
+file and never publishes a fixtures build. Details and rollback: [docs/DEPLOY.md](docs/DEPLOY.md).
 
-First-time / vhost changes:
-
-```bash
-make nginx            # copies deploy/nginx/faal.navidam.ir.conf to nl and reloads nginx
-```
-
-Details, rollback and renewal notes: [docs/DEPLOY.md](docs/DEPLOY.md).
-
-## SEO — what is already in place
+## SEO
 
 - Absolute canonical, `hreflang` (`fa-IR`, `x-default`), `og:url`, `og:image` (1200×630).
-- Persian `<title>` (61 chars) + description (~150 chars) aimed at «فال حافظ» /
-  «فال حافظ آنلاین» / «فال Hafez».
-- `robots` = `index, follow, max-image-preview:large`; `robots.txt` allows all major
-  crawlers *and* AI crawlers explicitly, and points to the sitemap.
+- `<title>` + description aimed at «فال حافظ» / «فال حافظ آنلاین».
+- `robots` = `index, follow, max-image-preview:large`; `robots.txt` allows crawlers and
+  points to the sitemap; `sitemap.xml` has one URL.
 - JSON-LD `@graph`: `WebSite` + `Organization` + `WebPage` (fa-IR, publisher, primary image).
-- Readable, crawlable text (h1 → h2 → h3), a real Hafez couplet, no text in images.
-- `sitemap.xml` with `lastmod`, `changefreq=weekly`, `priority=1.0`.
-- Fast by construction: no JS, no external requests, ~206 KB total over the wire,
-  long-cacheable assets, HTML always revalidated, gzip, HSTS + CSP + `nosniff` from nginx.
-- Measured (Lighthouse 12, mobile throttling, production): **SEO 100, Accessibility 100,
-  Best Practices 100, Performance 93–94**; LCP ≈ 1.5–1.7 s, CLS 0. axe-core: 0 violations.
+- One `h1` in any state, real crawlable text, no text in images.
+- HTML revalidated; hashed assets `immutable`; gzip, HSTS + CSP + `nosniff` from nginx.
 
-### After the first deploy (you, once)
+Checklist and keyword map: [docs/SEO.md](docs/SEO.md).
 
-1. **Google Search Console** → property `https://faal.navidam.ir/` — **verified** via the
-   HTML tag in `index.html` (keep that meta; removing it unverifies).
-2. Submit `https://faal.navidam.ir/sitemap.xml`, request indexing for `/`.
-3. **Bing Webmaster Tools** → import from GSC, submit the same sitemap.
-4. Check the card in a preview debugger (`og:image` is live at
-   `https://faal.navidam.ir/assets/img/og.png`).
-5. Optional: add the domain to Yandex/Naver if you care about those markets.
-
-Full checklist and keyword map: [docs/SEO.md](docs/SEO.md).
-
-## Building the app on this domain
-
-The corpus and content plan is researched and written down, not guessed:
+## Corpus and audio
 
 - [docs/DATA.md](docs/DATA.md) — Ganjoor as the text source (495 غزل, with metre, radif
-  and مصراع-level verses), the six فال corpora found in the wild and why none of them is
-  the historical text, the scanned «تعبیر غزل» appendix as the register to write in.
-- [docs/ROADMAP.md](docs/ROADMAP.md) — text snapshot → 495 فال texts → MVP → **audio
-  (an MP3 recitation per ghazal is a launch requirement)** → release.
+  and مصراع-level verses), the scanned «تعبیر غزل» appendix as the register, and the
+  rewrites that must never be copied.
+- [docs/ROADMAP.md](docs/ROADMAP.md) — text snapshot → فال texts → MVP → audio (a recitation
+  per ghazal is a launch requirement) → release.
 
-Keep this page live until the app replaces it at the same URLs.
-
-## Replacing this page with the real app
-
-Keep everything under *TLS / headers / caching* in the vhost; change only the content
-handler. Two clean paths:
-
-- **SPA/static build:** build into `/home/navid/projects/faal` (or `…/dist`) and point
-  `root` there, keeping `try_files … /index.html` for client routes.
-- **Server app:** replace `location / { try_files … }` with `proxy_pass http://127.0.0.1:PORT`
-  and keep the ACME block, certificate paths and security headers.
-
-When the app ships, update `index.html` meta/JSON-LD, `sitemap.xml` (`lastmod`, real URLs),
-and re-run the SEO checklist. Do not drop the coming-soon page until the app is live.
+Audio ships only with rights in writing, self-hosted; no recording is in the repo today.
 
 ## Credits
 

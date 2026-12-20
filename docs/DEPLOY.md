@@ -7,8 +7,7 @@
 | SSH alias | `nl` (user `navid`, port 22, key auth) |
 | Hostname | `nl-green`, Ubuntu 24.04, nginx 1.24 |
 | Public IP | `185.214.10.121` |
-| Site root | `/home/navid/projects/faal` |
-| App root | `/home/navid/projects/faal/app` (a copy of `client/dist`) |
+| Site root | `/home/navid/projects/faal` (a copy of `client/dist`) |
 | API root | `/home/navid/projects/faal/server` (the callable; published by the api sync) |
 | API venv | `/home/navid/projects/faal/.venv` (`uv sync --frozen` from `uv.lock`) |
 | API unit | `~/.config/systemd/user/faal-api.service` (from `deploy/systemd/faal-api.service`) |
@@ -23,13 +22,13 @@
 `/home/navid` is `drwxr-x--x`, which lets `www-data` traverse it but not list it — exactly
 what nginx needs. The deploy script re-applies `chmod o+x` defensively.
 
-## Deploy the page, the app and the api
+## Deploy the site and the api
 
 ```bash
 make server-corpus     # after a review batch: regenerate the committed corpus
 make app-build         # client/dist must be the PUBLIC_CORPUS=http build
-make deploy            # corpus check, guards, three syncs, restart, health poll, verify
-./scripts/deploy.sh --dry-run    # print the guards and all three syncs; writes nothing
+make deploy            # corpus check, guards, two syncs, restart, health poll, verify
+./scripts/deploy.sh --dry-run    # print the guards and both syncs; writes nothing
 ```
 
 What happens, in order (R11: availability before freshness):
@@ -50,25 +49,19 @@ What happens, in order (R11: availability before freshness):
    request to the public door (`https://faal.navidam.ir/api/v1/health`) whose body must parse
    as the health JSON (`status: ok`, `schema: 1`). A service that did
    not come back, or a vhost that does not proxy `/api/` yet (run `make nginx`), aborts the
-   run here, before any new app or root file is published. A failed `uv sync`, import proof,
+   run here, before any new site file is published. A failed `uv sync`, import proof,
    restart or poll restores the previous release from `$DEST-prev` (package, project file,
    lockfile, then `uv sync` and a restart) and re-polls once, saying whether the draw answers
-   again; on success that copy is removed after the root sync.
-3. **The app.** `rsync -az --delete client/dist/` → `$DEST/app/`. `--delete` drops the
-   previous build's hashed assets.
-4. **The root page.** `rsync -az --delete --delete-excluded` of the public files only
-   (`index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `site.webmanifest`, `assets/`),
-   excluding `/client/`, `/app/`, `/server/`, `/.venv/`, `pyproject.toml`, `uv.lock`, `.git/`,
-   `.githooks/`, `.brana/`, `docs/`, `specs/`, `scripts/`, `deploy/`, `data/`, `*.md`,
-   `Makefile`, `.env*`. `--delete-excluded` deletes excluded files on the receiving side, so
-   each tree an earlier step published (`/app/`, `/server/`, `/.venv/`, the two project files)
-   also carries a `protect` rule. Without the protect rules the root sync would erase what
-   step 1 and step 3 just published.
-5. `chmod o+x /home/navid`, then `scripts/verify-live.py` over HTTPS: the root page and its
-   `<head>` checksum, robots, sitemap, og image, the app's perimeter (`/app/` 200 with
-   `noindex, nofollow`, `/app` 301, the app's CSS/JS and templates under the same CSP, a real
-   404 for a missing `/app/_astro/…`), then the draw door: `/api/v1/health`, one draw shape
-   with `no-store`, one `exclude` draw, and the bounded 26-request `429` trip plus recovery.
+   again; on success that copy is removed after the site sync.
+3. **The site.** `rsync -az --delete --delete-excluded client/dist/` → `$DEST/`. `--delete`
+   drops the previous build's hashed assets and the retired `/app/` tree. The sync protects
+   `/server/`, `/.venv/`, `pyproject.toml` and `uv.lock` — the trees step 1 just published.
+   Nothing outside `client/dist` is synced: the repo root has no public files.
+4. `chmod o+x /home/navid`, then `scripts/verify-live.py` over HTTPS: `/` (robots meta,
+   canonical, title, one `h1`, JSON-LD, CSP), robots, sitemap, og image, the hashed assets
+   and templates under the same CSP, a real 404 for a missing `/_astro/…`, `/app/` 301 to
+   `/`, then the draw door: `/api/v1/health`, one draw shape with `no-store`, one `exclude`
+   draw, and the bounded 26-request `429` trip plus recovery.
 
 The vhost is not served from the repo: after changing `deploy/nginx/` run `make nginx`
 (sudo) **before** `make deploy`, or the public-door poll stops the deploy. The vhost itself
@@ -88,7 +81,7 @@ Rollback: keep the previous release in git and re-run `make deploy` from that co
 revert commit is the honest form, not a detached checkout. Rebuild first
 (`make server-corpus && make app-build`), because deploy only syncs what is on disk. What
 rolls back is what deploy owns: `server/` and the corpus, `pyproject.toml`/`uv.lock`, the
-venv, a unit restart, `app/`, and the root files. The nginx vhost and the unit install are
+venv, a unit restart, and every site file. The nginx vhost and the unit install are
 not part of a deploy: roll those back with `make nginx` / `make api-install` from the old
 commit. Static files and one read-only service mean there is no data to restore. `--no-verify`
 skips only step 5.
@@ -161,22 +154,21 @@ it if you add a site.
 - `add_header` inherits **all or nothing**: a location that declares its own `add_header`
   loses the security headers from the server block. The header set therefore lives in
   `deploy/nginx/snippets/faal.navidam.ir.headers.conf`; locations that need a header
-  include that file again (`/app/_astro/` does, for its `immutable` Cache-Control).
+  include that file again (`/_astro/` does, for its `immutable` Cache-Control).
 - `expires -1` on HTML → it revalidates, so a deploy is visible immediately. That covers
-  `/` and `/app/` (the app's `location /app/` sets `expires -1` explicitly).
+  `/` (the server-level `expires -1` covers the HTML).
 - Fonts and images: 30 days. `assets/*` otherwise: 7 days.
-- `/app/_astro/` holds hash-named build files: `expires off` plus
+- `/_astro/` holds hash-named build files: `expires off` plus
   `Cache-Control: public, max-age=31536000, immutable`. A new build renames them, so the
   root sync's `--delete` is what retires the old names. The doorway clip is one of these:
   it is imported from `client/src/assets/media/`, so Vite hashes it
-  (`/app/_astro/doorway.<hash>.mp4`) and a re-encode lands on a new URL instead of hiding
+  (`/_astro/doorway.<hash>.mp4`) and a re-encode lands on a new URL instead of hiding
   behind a year of cache.
-- `/app/assets/` holds the app's unhashed images (the doorway poster, the page still):
+- `/assets/media/` holds the app's unhashed images (the doorway poster, the page still):
   7 days via `expires`, because their names do not change and `immutable` would be a lie.
-- `/app/templates/` is runtime data: the manifest JSON is `no-cache` (a template added to
+- `/templates/` is runtime data: the manifest JSON is `no-cache` (a template added to
   `dist` appears without a rebuild), the previews are 1 hour.
-- `/app` answers 301 to `/app/`; an unknown path under `/app/` is a 404, never the root
-  page as HTML.
+- `/app/…` answers 301 to `/`; an unknown path is a 404, never the app's index as 200.
 - `/api/v1/` answers `no-store` on every response, proxied or refused. The location includes
   the header snippet again (its `add_header` would otherwise cancel the server set) and sets
   `expires off` so no inherited `Cache-Control` is added on top.
@@ -205,8 +197,8 @@ adding another site on this host, use the same `webroot` authenticator with
 make verify
 curl -sI https://faal.navidam.ir/ | sed -n '1,20p'   # status + headers
 curl -s  https://faal.navidam.ir/robots.txt
-curl -sI https://faal.navidam.ir/app  | sed -n '1,3p'   # 301 -> /app/
-curl -s  https://faal.navidam.ir/app/ | grep -o 'name="robots"[^>]*'  # noindex, nofollow
+curl -s https://faal.navidam.ir/ | grep -o 'name="robots"[^>]*'  # index, follow
+curl -sI https://faal.navidam.ir/app/ | sed -n '1,3p'           # 301 -> /
 curl -s  https://faal.navidam.ir/api/v1/health       # {"status":"ok",…} no-store
 systemctl --user status faal-api
 journalctl --user -u faal-api -n 50
@@ -215,8 +207,8 @@ sudo tail -n 50 /var/log/nginx/faal.navidam.ir.error.log
 
 Expected: `200`, `content-type: text/html; charset=utf-8`, HSTS/CSP/`nosniff` present,
 `cache-control: no-cache` on the HTML, `max-age=2592000` on fonts, `max-age=604800` on
-`/app/assets/media/*`, `immutable` on `/app/_astro/*` (the doorway clip included), the same
-CSP on the app's assets as on `/app/`, `404` on a missing `/app/_astro/…`, and on
+`/assets/media/*`, `immutable` on `/_astro/*` (the doorway clip included), the same
+CSP on the app's assets as on `/`, `404` on a missing `/_astro/…`, and on
 `/api/v1/*` `200` JSON with `cache-control: no-store` (or the contract's `429`/`503` bodies
 when limited or down).
 
@@ -226,8 +218,8 @@ when limited or down).
 | --- | --- | --- |
 | 403 on `/` | `www-data` cannot traverse `/home/navid` or read the file | `chmod o+x /home/navid`; files `644`, dirs `755` |
 | 404 on `/assets/...` | wrong root or missing sync | check `root` and re-run `make deploy` |
-| 404 on `/app/_astro/...` | the app was never deployed, or the old build's hashes are gone | `make app-build`, then `make deploy` (the app sync still precedes the root sync) |
-| app missing after a deploy | the root sync lost its `protect /app/***` rule, so `--delete-excluded` removed `/app/` | re-run `make deploy` from this commit; never drop the protect rule |
+| 404 on `/_astro/...` | the app was never deployed, or the old build's hashes are gone | `make app-build`, then `make deploy` |
+| the api vanished after a deploy | the site sync lost a `protect` rule, so `--delete` removed `server/` or the venv | restore from `$DEST-prev` or re-run `make deploy`; never drop the protect rules |
 | deploy stops: `faal-api.service is not installed` | the one-time unit step was never run on this host | `make api-install` once, then `make deploy` again |
 | deploy stops: `no chunk naming /api/v1/draw` | `client/dist` is the fixtures build | `make app-build` (`PUBLIC_CORPUS=http`), then deploy |
 | 503 on `/api/v1/draw` | unit stopped, failed, or the venv/corpus is missing | `systemctl --user status faal-api`; `journalctl --user -u faal-api -n 50`; `make api-run` |

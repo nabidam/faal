@@ -1,5 +1,12 @@
 # 001-client — the app: book, draw, page, share card
 
+> **Change of direction, 2026-12-20.** The owner moved the app to the domain root and retired
+> the coming-soon page; the app is now `index, follow`. Where this plan still says `/app/`,
+> `noindex`, `base: '/app'`, a root page, or a two-sync deploy, the live system is the one in
+> [AGENTS.md](../../AGENTS.md), [docs/DEPLOY.md](../../docs/DEPLOY.md) and
+> [docs/SEO.md](../../docs/SEO.md). The draw contract and the requirements below are otherwise
+> unchanged, and a draw is still URL-less.
+
 ## 1. Goal & kernel journey
 
 **Core promise.** A visitor opens the book, makes a نیّت in silence, and reads one whole ghazal
@@ -68,7 +75,7 @@ offline, browse by radif.
 | R11 | **Templates are data.** Runtime files under `/app/templates/` listed in `index.json`; adding `<id>.png`, `<id>.json` and an index entry offers a template with no rebuild and no code change. A test installs a third and asserts three options. |
 | R12 | **The app fails calmly.** Adapter rejecting: book stays shut, one Persian message and «تلاش دوباره», no unhandled rejection in the console. |
 | R13 | **Production CSP holds.** Served by nginx (no `unsafe-inline`): zero CSP violations and zero `securitypolicyviolation` events per screen; no markup-level `style` attribute or inline `<style>` (CSSOM writes are allowed). Checked from U1. |
-| R14 | **The app stays out of search.** `/app/` returns 200 with `<meta name="robots" content="noindex, nofollow">`; robots and sitemap mention no app or ghazal URL; root head unchanged. |
+| R14 | **The app is the indexed site.** Superseded 2026-12-20 (see the note at the top): `/` returns 200 with `<meta name="robots" content="index, follow">`, a canonical URL and the `@graph`; robots and sitemap mention no ghazal URL; `/app/…` answers 301 to `/`. |
 | R15 | **Keyboard only works.** Tab reaches skip, the field (scrollable, named), then the page's controls — «تعبیر فال» on the ghazal page, «بازگشت به غزل», «فال دوباره», «ساخت تصویر» on the فال page — plus template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
 | R16 | **The sheet is a dialog.** Native `<dialog>` (or `role="dialog"` + `aria-modal`), labelled by its heading, focus contained, background inert. |
 | R17 | **The corpus is not bundled.** Gzipped JS for first paint ≤ 350 KB, at most the fixture records, never the divan. `npm run size`. |
@@ -227,8 +234,9 @@ ship `src/assets/media/doorway.mp4` (H.264, 720×1280, CRF 30, 30 fps, `faststar
 **Share templates** are runtime files under `client/public/templates/` (Astro copies `public/` to
 the app root, so they land at `/app/templates/`), not build inputs.
 
-**Deploy.** Exactly one thing publishes the app: a second rsync of `client/dist/` →
-`$DEST/app/`. The root sync gains `--exclude='/client/'` and `--exclude='/app/'`, because it runs
+**Deploy.** (Historical; the live deploy syncs `client/dist/` → `$DEST/` — see
+[docs/DEPLOY.md](../../docs/DEPLOY.md).) Exactly one thing publishes the app: a second rsync of
+`client/dist/` → `$DEST/app/`. The root sync gains `--exclude='/client/'` and `--exclude='/app/'`, because it runs
 `--delete-excluded` and would otherwise erase the deployed app and publish `client/test/`, the
 fixture corpus and a duplicate `dist` at `/client/...`. The app sync runs **before** the root sync;
 a failed app sync aborts the deploy. `make verify` gains `/app/` 200, the `noindex` meta and the

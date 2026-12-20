@@ -1,5 +1,10 @@
 # 002-server — the draw endpoint, its limits, and its deploy
 
+> **Change of direction, 2026-12-20.** The app now runs at `/` and is indexable; `/app/…`
+> answers 301 to `/`. Read `/app/` below as `/`, and `GET /app/` as `GET /` (now 301). The
+> draw endpoint, its limits and the corpus gate are unchanged — see
+> [AGENTS.md](../../AGENTS.md) and [docs/DEPLOY.md](../../docs/DEPLOY.md).
+
 ## 1. Goal & kernel journey
 
 **Core promise.** Every draw in `/app/` comes from the whole reviewed corpus, not from 30

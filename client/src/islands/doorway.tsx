@@ -87,7 +87,7 @@ import {
 import { assertDrawResponse } from '../corpus/validate';
 import ShareSheet from './share-sheet.tsx';
 // The clip is a build asset, not a `public/` file: Vite hashes it into
-// `/app/_astro/`, which nginx serves `public, max-age=31536000, immutable`. A
+// `/_astro/`, which nginx serves `public, max-age=31536000, immutable`. A
 // re-encode therefore gets a new name instead of hiding behind a stale cache —
 // the reason the other media (poster, still) can only be cached for days.
 import clipUrl from '../assets/media/doorway.mp4?url';

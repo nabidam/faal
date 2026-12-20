@@ -63,7 +63,7 @@ const isClip = (url: string) => /\/doorway\.[A-Za-z0-9_-]+\.mp4$/.test(url);
 test('the target arms on press, then 400 ms on the shut book', async ({ page }) => {
   const wire = await watch(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
 
   const opener = page.getByRole('button', { name: OPEN });
@@ -119,7 +119,7 @@ test('the clip is fetched at the tap, never at load, and the hairline follows pl
 }) => {
   const wire = await watch(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   expect(wire.clips, 'no .mp4 before the tap (R2)').toEqual([]);
 
@@ -202,7 +202,7 @@ test('the clip is fetched at the tap, never at load, and the hairline follows pl
 test('the clip runs to its end and leaves the page in place of the book', async ({ page }) => {
   const wire = await watch(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
 
@@ -237,7 +237,7 @@ test('a refused play() is the reading state, not an error', async ({ page }) => 
     };
   });
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
 
@@ -254,7 +254,7 @@ test('reduced motion is poster only: no clip, straight to the page', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const wire = await watch(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
 
@@ -278,7 +278,7 @@ test('the night ground is still: the poster is the only image and nothing runs',
     }).observe({ entryTypes: ['longtask'] });
   });
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(500);
 
@@ -287,7 +287,7 @@ test('the night ground is still: the poster is the only image and nothing runs',
   const images = await page.evaluate(() =>
     [...document.images].map((image) => new URL(image.currentSrc || image.src).pathname),
   );
-  expect(images).toEqual(['/app/assets/media/book-poster.jpg']);
+  expect(images).toEqual(['/assets/media/book-poster.jpg']);
   expect(wire.clips).toEqual([]);
   expect(wire.stills).toEqual([]);
 
@@ -333,7 +333,7 @@ test('R4/R12: a slow draw under reduced motion is a busy shut book, not a dead o
       new Promise((resolve) => setTimeout(() => resolve(undefined), 1_500));
   });
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   const opener = page.getByRole('button', { name: OPEN });
   await opener.click();

@@ -8,7 +8,7 @@
 // astro.config.mjs).
 //
 // `base` travels on the element's data attribute so the module needs no build
-// define to find `/app/assets/...`.
+// define to find `/assets/...`.
 
 import { createElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -18,7 +18,7 @@ import { installShareSeam } from '../share/seam.ts';
 const root = document.getElementById('app-root');
 
 if (root) {
-  const base = root.dataset.base || '/app/';
+  const base = root.dataset.base || '/';
   hydrateRoot(root, createElement(Doorway, { base }));
   // U6's documented test seam; U7's sheet calls the same modules directly.
   installShareSeam(base);

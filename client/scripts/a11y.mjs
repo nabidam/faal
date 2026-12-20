@@ -126,7 +126,7 @@ async function installSeam(page, options = {}) {
 }
 
 async function openDoorway(page) {
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.waitForSelector('.doorway__open');
 }
@@ -411,7 +411,7 @@ async function main() {
   let runs = 0;
   let stateRuns = 0;
 
-  console.log(`a11y: axe ${AXE_TAGS.join(', ')} against ${preview.origin}/app/ (production CSP)`);
+  console.log(`a11y: axe ${AXE_TAGS.join(', ')} against ${preview.origin}/ (production CSP)`);
   console.log(`      ${states.length} states; excluded rules: ${EXCLUDED.length ? EXCLUDED.map((rule) => rule.id).join(', ') : 'none'}`);
   console.log('');
 

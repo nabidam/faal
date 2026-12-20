@@ -1,22 +1,17 @@
-// One origin for the HTTP e2e: the app built with `PUBLIC_CORPUS=http` at
-// `/app/`, the repo's root assets at `/` (fonts, favicon), and the mock corpus
-// API at `/api/v1/draw` — the same origin the browser sees, because the plan's
-// `connect-src 'self'` forbids anything else.
+// One origin for the HTTP e2e: the app built with `PUBLIC_CORPUS=http` at `/`
+// and the mock corpus API at `/api/v1/draw` — the same origin the browser sees,
+// because the plan's `connect-src 'self'` forbids anything else.
 //
 // This mirrors `scripts/preview.py` in the two ways that matter to a browser
-// test: the URL space (`/app` redirects, a missing `/app/_astro/...` is a real
-// 404) and the production CSP, minus `upgrade-insecure-requests`/HSTS because
-// this is plain HTTP on localhost. It is test support, Node-only, no
-// dependency, and it is never deployed.
+// test: the URL space (`/` is the app, `/app/…` redirects to it, a missing
+// `/_astro/...` is a real 404) and the production CSP, minus
+// `upgrade-insecure-requests`/HSTS because this is plain HTTP on localhost. It
+// is test support, Node-only, no dependency, and it is never deployed.
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createDrawHandler, mockState } from './mock-api.mjs';
-
-const HERE = fileURLToPath(new URL('.', import.meta.url));
-const REPO = resolve(HERE, '../../..'); // repo root (client/test/support -> repo)
 
 const CSP =
   "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
@@ -64,11 +59,12 @@ function send(res, status, headers, body) {
 }
 
 /**
- * Serve an app build at `/app/` and the mock API beside it.
+ * Serve an app build at `/` and the mock API beside it.
  * `dist` is the `--outDir` of a `PUBLIC_CORPUS=http` build.
  */
-export function startHttpApp({ dist, host = '127.0.0.1', port = 0, state, root = REPO } = {}) {
+export function startHttpApp({ dist, host = '127.0.0.1', port = 0, state } = {}) {
   if (!dist) throw new Error('startHttpApp needs the built app directory');
+  const root = resolve(dist);
   const mock = state ?? mockState();
   const api = createDrawHandler(mock);
 
@@ -77,16 +73,13 @@ export function startHttpApp({ dist, host = '127.0.0.1', port = 0, state, root =
 
     if (api(req, res, url)) return;
 
-    if (url.pathname === '/app') {
-      send(res, 301, { Location: `/app/${url.search}`, 'Content-Type': 'text/plain; charset=utf-8' }, '');
+    // The app left `/` for the root; old test URLs and old links land here.
+    if (url.pathname === '/app' || url.pathname.startsWith('/app/')) {
+      send(res, 301, { Location: `/${url.search}`, 'Content-Type': 'text/plain; charset=utf-8' }, '');
       return;
     }
 
-    const underApp = url.pathname.startsWith('/app/');
-    const base = underApp ? dist : root;
-    const rel = underApp ? url.pathname.slice('/app'.length) : url.pathname;
-
-    let target = resolveIn(base, decodeURIComponent(rel));
+    let target = resolveIn(root, decodeURIComponent(url.pathname));
     if (target && url.pathname.endsWith('/')) target = join(target, 'index.html');
 
     if (!target) {
@@ -105,7 +98,7 @@ export function startHttpApp({ dist, host = '127.0.0.1', port = 0, state, root =
     const type = contentType(target);
     const cache = type.startsWith('text/html')
       ? 'no-cache'
-      : underApp && url.pathname.includes('/_astro/')
+      : url.pathname.startsWith('/_astro/')
         ? 'public, max-age=31536000, immutable'
         : 'no-cache';
     send(res, 200, { 'Content-Type': type, 'Cache-Control': cache }, body);

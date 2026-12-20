@@ -195,7 +195,7 @@ const waitForPoem = (page: Page) =>
   );
 
 async function enterReading(page: Page) {
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
@@ -388,7 +388,7 @@ test('R4: reduced motion paints the poetry final, with nothing running', async (
     if (request.url().endsWith('.mp4')) clips.push(request.url());
   });
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await page.waitForFunction(() => window.__reveal.entryAt !== null);

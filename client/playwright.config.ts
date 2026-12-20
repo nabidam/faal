@@ -1,10 +1,9 @@
 // Playwright setup for the kernel e2e — client/test/kernel.spec.ts.
 //
 // One browser (chromium family), one viewport (the kernel journey's 390×844),
-// one server: `scripts/preview.py --compress` serves the repo at `/` and
-// `client/dist` at `/app/` with the production CSP header, so a policy
-// violation fails here before it reaches nginx. The build runs first because
-// the preview serves `dist/`, never source.
+// one server: `scripts/preview.py --compress` serves `client/dist` at `/` with
+// the production CSP header, so a policy violation fails here before it reaches
+// nginx. The build runs first because the preview serves `dist/`, never source.
 //
 // `channel: 'chrome'` rather than the bundled Chromium: the app plays H.264,
 // and the installed stable Chrome guarantees the codecs and the pinned
@@ -46,7 +45,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `${BUILD} && python3 ../scripts/preview.py --compress --port ${PORT}`,
-    url: `${ORIGIN}/app/`,
+    url: `${ORIGIN}/`,
     reuseExistingServer: !SERVICE,
     timeout: 180_000,
   },

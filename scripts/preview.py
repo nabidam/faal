@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Local preview: the repo at `/` and the built app at `/app/`, one origin.
+"""Local preview of the real site: `client/dist` at `/`, with the API proxied.
 
     make preview                 # python3 scripts/preview.py --compress
     python3 scripts/preview.py   # same, without gzip
 
-The point is to reproduce, locally and with no nginx, the two things that make
-`/app/` different from a plain static directory:
+The point is to reproduce, locally and with no nginx, the three things that
+make production different from a plain static directory:
 
-1. **The URL space.** The root page is served from the repo root; the app is
-   served from `client/dist` under `/app/`, and `/app` answers 301 to `/app/`.
-   A missing `/app/_astro/...` is a real 404, never the root page as HTML.
+1. **The URL space.** `client/dist` is the whole site: `/` is the app, a
+   missing `/_astro/...` is a real 404 (never the page as HTML), and the old
+   `/app` links answer 301 to `/`.
 2. **The production policy.** Every response carries the security headers from
    `deploy/nginx/faal.navidam.ir.conf`, so inline `<style>` and markup `style`
    attributes fail here exactly as they fail in production.
-
 3. **The API door.** `/api/v1/*` is proxied to the draw service (the systemd
    unit's `127.0.0.1:8091`, or `FAAL_API_ORIGIN` for `make verify-server`), with
    `Cache-Control: no-store`, the same security headers and the contract's JSON
@@ -45,8 +44,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_DIR = ROOT / "client" / "dist"
-APP_PREFIX = "/app"
+DIST = ROOT / "client" / "dist"
 
 # The draw service, proxied exactly as nginx proxies it in production: same
 # origin, `/api/v1/*` only, `Cache-Control: no-store`, and the contract's
@@ -125,15 +123,12 @@ class PreviewHandler(BaseHTTPRequestHandler):
             self.proxy(split, send_body)
             return
 
-        if path == APP_PREFIX:
-            self.redirect(f"{APP_PREFIX}/{query}")
+        # The app left `/app/` for the root; old links keep working.
+        if path == "/app" or path.startswith("/app/"):
+            self.redirect(f"/{query}")
             return
-        if path.startswith(f"{APP_PREFIX}/"):
-            base, rel = APP_DIR, path[len(APP_PREFIX) :]
-        else:
-            base, rel = ROOT, path
 
-        target = self.resolve(base, rel)
+        target = self.resolve(DIST, path)
         if target is None:
             self.send_error_page(404, send_body)
             return
@@ -217,7 +212,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
         headers = {"Content-Type": ctype}
         if ctype.startswith("text/html"):
             headers["Cache-Control"] = "no-cache"
-        elif f"{APP_PREFIX}/_astro/" in self.path:
+        elif self.path.startswith("/_astro/"):
             headers["Cache-Control"] = "public, max-age=31536000, immutable"
         else:
             headers["Cache-Control"] = "no-cache"
@@ -240,7 +235,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
         )
 
     def send_error_page(self, status: int, send_body: bool) -> None:
-        page = ROOT / "404.html"
+        page = DIST / "404.html"
         if status == 404 and page.is_file():
             body = page.read_bytes()
             ctype = "text/html; charset=utf-8"
@@ -271,14 +266,14 @@ class PreviewHandler(BaseHTTPRequestHandler):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Serve the repo at / and client/dist at /app/.")
+    parser = argparse.ArgumentParser(description="Serve client/dist at /.")
     parser.add_argument("--port", type=int, default=8080, help="port to listen on (default 8080)")
     parser.add_argument("--host", default="127.0.0.1", help="address to bind (default 127.0.0.1)")
     parser.add_argument("--compress", action="store_true", help="gzip text responses, like the live nginx")
     args = parser.parse_args(argv)
 
-    if not (APP_DIR / "index.html").is_file():
-        print(f"preview: {APP_DIR.relative_to(ROOT)}/index.html is missing; run `make app-build`", file=sys.stderr)
+    if not (DIST / "index.html").is_file():
+        print(f"preview: {DIST.relative_to(ROOT)}/index.html is missing; run `make app-build`", file=sys.stderr)
 
     PreviewHandler.compress = args.compress
     PreviewHandler.api_origin = (
@@ -286,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     ).rstrip("/")
     server = ThreadingHTTPServer((args.host, args.port), PreviewHandler)
     gzip_note = "gzip on" if args.compress else "gzip off"
-    print(f"preview: http://{args.host}:{args.port}/  and  /app/  ({gzip_note}, production CSP)", flush=True)
+    print(f"preview: http://{args.host}:{args.port}/  ({gzip_note}, production CSP)", flush=True)
     print(f"preview: /api/v1/* -> {PreviewHandler.api_origin} (no-store, JSON 503 when down)", flush=True)
     try:
         server.serve_forever()

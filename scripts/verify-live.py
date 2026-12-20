@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
-"""Perimeter check for the live site: the root page, the app at `/app/`, the api.
+"""Perimeter check for the live site: the app at `/`, its files, and the api.
 
     make verify                                   # https://faal.navidam.ir/
     python3 scripts/verify-live.py                # same
     python3 scripts/verify-live.py http://127.0.0.1:8080/   # against `make preview`
 
 It is the production check (R13, R14): it reads the deployed site, not a local
-build, and it fails loudly — a missing app, a missing `noindex`, a dropped CSP
-header on an asset or a root page whose head drifted all exit non-zero.
+build, and it fails loudly — a missing page, a lost `index, follow`, a dropped
+CSP header on an asset, a broken canonical URL or a dead draw door all exit
+non-zero.
 
 What it asserts, in order:
 
     page       `/` is 200
-    root head  the served `<head>` block is byte-identical to `index.html`'s
-    robots     `/robots.txt` is 200 and still carries `Allow: /` and `Sitemap:`
-    sitemap    `/sitemap.xml` is 200 and still carries exactly one `<loc>`
+    robots meta `index, follow` (the app is the product and meant to rank)
+    canonical  absolute `https://faal.navidam.ir/`
+    head       a non-empty title and meta description
+    h1         exactly one in the server-rendered HTML
+    json-ld    the application/ld+json block parses and carries an fa-IR node
+    csp        the production policy on the page
+    robots     `/robots.txt` is 200 and carries `Allow: /` and `Sitemap:`
+    sitemap    `/sitemap.xml` is 200 and carries exactly one `<loc>`
     og image   `/assets/img/og.png` is 200
-    /app       `/app` answers 301 to `/app/`
-    /app/      200, `<meta name="robots" content="noindex, nofollow">`, production CSP
     _astro     the page's own CSS and JS are 200, immutable, under the same CSP
-    templates  `/app/templates/index.json` parses and its previews are 200 under that CSP
+    templates  `/templates/index.json` parses and its previews are 200 under that CSP
+    404        a missing `/_astro/…` is a real 404, never the page as 200
+    /app/      the old app URL answers 301 to `/`
     api wall   `/server/…` and `/uv.lock` are 403; unknown `/api/` is JSON 404
-    app 404    a missing `/app/_astro/…` is a real 404, never the root page as 200
     api health `/api/v1/health` is 200, JSON `{status, schema, corpus, published}`, no-store
     api draw   `/api/v1/draw` is 200, the frozen contract shape, no-store
     api exclude one `?exclude=<drawn>` draw answers 200 and a different number
@@ -42,7 +47,6 @@ from __future__ import annotations
 
 import concurrent.futures
 import datetime
-import hashlib
 import json
 import os
 import re
@@ -50,10 +54,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SITE = "https://faal.navidam.ir/"
 PRODUCTION_HOST = "faal.navidam.ir"
 TIMEOUT = 20
@@ -118,19 +120,6 @@ def header(headers: dict[str, str], name: str) -> str:
         if key.lower() == name.lower():
             return value
     return ""
-
-
-def head_block(document: bytes) -> bytes | None:
-    lower = document.lower()
-    start = lower.find(b"<head")
-    end = lower.find(b"</head>")
-    if start < 0 or end < 0:
-        return None
-    return document[start : end + len(b"</head>")]
-
-
-def digest(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()[:16]
 
 
 def meta_robots(document: str) -> str:
@@ -232,28 +221,74 @@ def main(argv: list[str]) -> int:
         site += "/"
     report = Report()
 
-    # --- the root page ------------------------------------------------------
-    status, headers, body, seconds = fetch(site)
+    # --- the page -----------------------------------------------------------
+    status, page_headers, body, seconds = fetch(site)
     if status == 200:
         report.ok("page", f"{status}  {seconds:.2f}s  {len(body)}B")
     else:
         report.fail("page", f"expected 200, got {status}")
         return finish(report)
 
-    served_head = head_block(body)
-    local_head = head_block((ROOT / "index.html").read_bytes())
-    if served_head is None:
-        report.fail("root head", "the served page has no <head> block")
-    elif local_head is None:
-        report.fail("root head", "index.html has no <head> block")
-    elif served_head == local_head:
-        report.ok("root head", f"byte-identical to index.html  sha256:{digest(served_head)}")
+    document = body.decode("utf-8", "replace")
+
+    # The page is the product now: it must be crawlable and self-identifying.
+    robots_meta = meta_robots(document)
+    if "index" in robots_meta and "noindex" not in robots_meta:
+        report.ok("robots meta", robots_meta)
+    else:
+        report.fail("robots meta", f"is {robots_meta!r}, expected index, follow")
+
+    canonical = re.search(
+        r'<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"', document, re.IGNORECASE
+    )
+    if canonical and canonical.group(1).rstrip("/") == "https://faal.navidam.ir":
+        report.ok("canonical", canonical.group(1))
     else:
         report.fail(
-            "root head",
-            f"served <head> sha256:{digest(served_head)} != index.html "
-            f"sha256:{digest(local_head)}",
+            "canonical",
+            f"is {canonical.group(1) if canonical else '(missing)'!r}, expected the absolute root URL",
         )
+
+    title = re.search(r"<title>(.*?)</title>", document, re.IGNORECASE | re.DOTALL)
+    description = re.search(
+        r'<meta\b[^>]*name="description"[^>]*content="([^"]*)"', document, re.IGNORECASE
+    )
+    if title and title.group(1).strip() and description and description.group(1).strip():
+        report.ok("head", "title + description")
+    else:
+        report.fail("head", "title or meta description is missing")
+
+    if len(re.findall(r"<h1\b", document, re.IGNORECASE)) == 1:
+        report.ok("h1", "exactly one")
+    else:
+        report.fail("h1", "the served HTML does not carry exactly one <h1>")
+
+    schema = re.search(
+        r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',
+        document,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not schema:
+        report.fail("json-ld", "no application/ld+json block")
+    else:
+        try:
+            data = json.loads(schema.group(1))
+        except json.JSONDecodeError as error:
+            report.fail("json-ld", f"block is not JSON: {error}")
+        else:
+            graph = data.get("@graph") if isinstance(data, dict) else None
+            if isinstance(graph, list) and any(
+                isinstance(node, dict) and node.get("inLanguage") == "fa-IR" for node in graph
+            ):
+                report.ok("json-ld", f"valid, {len(graph)} nodes, fa-IR")
+            else:
+                report.fail("json-ld", "the @graph is missing or carries no fa-IR node")
+
+    page_csp = header(page_headers, "Content-Security-Policy")
+    if csp_ok(page_csp):
+        report.ok("csp", "script-src 'self'; style-src 'self'")
+    else:
+        report.fail("csp", f"missing or weakened: {page_csp or '(no header)'}")
 
     status, _, text, _ = fetch(urljoin(site, "robots.txt"))
     robots = text.decode("utf-8", "replace")
@@ -276,58 +311,21 @@ def main(argv: list[str]) -> int:
     else:
         report.fail("og image", f"expected 200, got {status}")
 
-    # --- the app ------------------------------------------------------------
-    status, headers, _, _ = fetch(urljoin(site, "app"))
-    location = header(headers, "Location")
-    # nginx answers with an absolute URL (absolute_redirect), the preview with a
-    # path only; the path is what this asserts.
-    location_path = urlsplit(location).path if location else ""
-    if status == 301 and location_path.rstrip("/") == "/app":
-        report.ok("/app", "301 -> /app/")
-    else:
-        report.fail(
-            "/app",
-            f"expected 301 to /app/, got {status}"
-            + (f" -> {location}" if location else ""),
-        )
-
-    app_url = urljoin(site, "app/")
-    status, app_headers, body, seconds = fetch(app_url)
-    if status != 200:
-        report.fail(
-            "/app/",
-            f"expected 200, got {status} — the app is not deployed; "
-            "run `make app-build` then `make deploy`",
-        )
-        return finish(report)
-
-    document = body.decode("utf-8", "replace")
-    robots_meta = meta_robots(document)
-    if "noindex" in robots_meta and "nofollow" in robots_meta:
-        report.ok("/app/", f"200  {seconds:.2f}s  robots: {robots_meta}")
-    else:
-        report.fail("/app/", f"robots meta is {robots_meta!r}, expected noindex, nofollow")
-
-    app_csp = header(app_headers, "Content-Security-Policy")
-    if csp_ok(app_csp):
-        report.ok("/app/ csp", "script-src 'self'; style-src 'self'")
-    else:
-        report.fail("/app/ csp", f"missing or weakened: {app_csp or '(no header)'}")
-
-    # Subresources: whatever the served HTML actually names, under /app/_astro/.
-    assets = sorted(set(re.findall(r'(?:src|href)="(/app/_astro/[^"]+)"', document)))
+    # --- the app's files ----------------------------------------------------
+    # Subresources: whatever the served HTML actually names, under /_astro/.
+    assets = sorted(set(re.findall(r'(?:src|href)="(/_astro/[^"]+)"', document)))
     css = [path for path in assets if path.endswith(".css")]
     scripts = [path for path in assets if path.endswith(".js")]
     if not css or not scripts:
         report.fail("_astro", f"the served HTML names {len(css)} css and {len(scripts)} js files")
     else:
-        problems: list[str] = []
+        problems = []
         for path in assets:
             code, asset_headers, payload, _ = fetch(urljoin(site, path.lstrip("/")))
             if code != 200 or not payload:
                 problems.append(f"{path} -> {code}")
-            elif header(asset_headers, "Content-Security-Policy") != app_csp:
-                problems.append(f"{path} served without the app's CSP")
+            elif header(asset_headers, "Content-Security-Policy") != page_csp:
+                problems.append(f"{path} served without the page's CSP")
             elif path.endswith(".js") and "immutable" not in header(asset_headers, "Cache-Control"):
                 problems.append(f"{path} is not cached immutably")
         if problems:
@@ -336,8 +334,8 @@ def main(argv: list[str]) -> int:
             report.ok("_astro", f"{len(assets)} files 200  same CSP  immutable")
 
     # Templates are runtime files (R11), so the manifest has to be reachable and
-    # fresh, and the previews have to live under the same CSP as the app.
-    status, manifest_headers, body, _ = fetch(urljoin(site, "app/templates/index.json"))
+    # fresh, and the previews have to live under the same CSP as the page.
+    status, manifest_headers, body, _ = fetch(urljoin(site, "templates/index.json"))
     if status != 200:
         report.fail("templates", f"index.json -> {status}")
     else:
@@ -354,27 +352,35 @@ def main(argv: list[str]) -> int:
             if "no-cache" not in header(manifest_headers, "Cache-Control"):
                 problems.append("index.json is cacheable; a new template would not appear")
             for template in ids[:5]:
-                # The share studio's templates are runtime files: each id has a
-                # `-thumb.jpg` preview and a `-bg.jpg` ground. The preview is the
-                # one a reader sees before the card is chosen.
+                # Each id has a `-thumb.jpg` preview and a `-bg.jpg` ground. The
+                # preview is the one a reader sees before the card is chosen.
                 code, preview_headers, _, _ = fetch(
-                    urljoin(site, f"app/templates/{template}-thumb.jpg")
+                    urljoin(site, f"templates/{template}-thumb.jpg")
                 )
                 if code != 200:
                     problems.append(f"{template}-thumb.jpg -> {code}")
-                elif header(preview_headers, "Content-Security-Policy") != app_csp:
-                    problems.append(f"{template}-thumb.jpg served without the app's CSP")
+                elif header(preview_headers, "Content-Security-Policy") != page_csp:
+                    problems.append(f"{template}-thumb.jpg served without the page's CSP")
             if problems:
                 report.fail("templates", "; ".join(problems))
             else:
                 report.ok("templates", f"index.json + {len(ids[:5])} previews  same CSP")
 
     # A missing hashed asset must not fall back to anything: it is a 404.
-    status, _, _, _ = fetch(urljoin(site, "app/_astro/missing.verify.js"))
+    status, _, _, _ = fetch(urljoin(site, "_astro/missing.verify.js"))
     if status == 404:
-        report.ok("app 404", "missing /app/_astro/… -> 404")
+        report.ok("404", "missing /_astro/… -> 404")
     else:
-        report.fail("app 404", f"missing /app/_astro/… answered {status}, expected 404")
+        report.fail("404", f"missing /_astro/… answered {status}, expected 404")
+
+    # The app used to live at /app/; old links must land on the root.
+    status, headers, _, _ = fetch(urljoin(site, "app/"))
+    location = header(headers, "Location")
+    location_path = urlsplit(location).path if location else ""
+    if status == 301 and location_path.rstrip("/") == "":
+        report.ok("/app/", "301 -> /")
+    else:
+        report.fail("/app/", f"expected 301 to /, got {status}" + (f" -> {location}" if location else ""))
 
     # --- the api wall -------------------------------------------------------
     # The api trees sit at the web root after a deploy and must never be served,

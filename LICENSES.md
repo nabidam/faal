@@ -1,7 +1,7 @@
 # Fonts and third-party assets
 
-All fonts are self-hosted as `woff2`, split into `arabic` and `latin` subsets via
-`unicode-range` in `assets/css/main.css` (and `client/src/styles/base.css`).
+All fonts are self-hosted as `woff2` in `client/public/assets/fonts`, split into `arabic`
+and `latin` subsets via `unicode-range` in `client/src/styles/base.css`.
 
 | File | Family | Weight | Upstream | License |
 | --- | --- | --- | --- | --- |
@@ -25,5 +25,5 @@ The Hafez couplet on the page is public domain (14th century), and the poem corp
 taken from the pinned Ganjoor snapshot (`docs/DATA.md`); the فال texts are ours and carry
 their own `source` and `reviewed` fields.
 
-The geometric mark in `assets/img/favicon.svg` and the frame corners are original vector
+The geometric mark in `client/public/assets/img/favicon.svg` and the frame corners are original vector
 art drawn for this project.

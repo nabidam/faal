@@ -1,16 +1,13 @@
 # Conventions
 
-One page. Applies to the whole repo: the root coming-soon page, `client/` (the app) and
-`server/` (the draw service).
+One page. Applies to the whole repo: `client/` (the site) and `server/` (the draw service).
 
-## Three areas, three rule sets
+## Two areas, two rule sets
 
-- **Root page** (`index.html`, `assets/css/main.css`): still no build step, **no JavaScript**,
-  no third-party requests. The SEO invariants in `AGENTS.md` remain in force. Do not add app
-  code here.
-- **App** (`client/`): Astro 5 + React islands + TypeScript. This is the only place JavaScript
-  lives. It must run under the production CSP (`script-src 'self'`, no `unsafe-inline`) and
-  must not ship the full corpus.
+- **Site** (`client/`): Astro 5 + React islands + TypeScript. This is the only place
+  JavaScript lives, and `client/dist` is the whole site. It must run under the production CSP
+  (`script-src 'self'`, no `unsafe-inline`) and must not ship the full corpus. Public files
+  live in `client/public/`; no public file lives at the repo root.
 - **Service** (`server/`): one plain ASGI callable on uvicorn, standard library only. No
   framework, no ORM, no database, no per-request file read.
 
@@ -74,7 +71,7 @@ the gitignored masters in `client/media-src/` (never deployed), never in the bui
 ```bash
 # the doorway clip: one asset, H.264, 720×1280, CRF 30, 30 fps, +faststart, audio
 # stripped. It lives under client/src/assets/media/ (not client/public/): the
-# island imports it, so Vite hashes it into /app/_astro/ and nginx serves it
+# island imports it, so Vite hashes it into /_astro/ and nginx serves it
 # `immutable`. The three supplied shots are joined here, with their dead holds
 # trimmed and each shot played at its own rate (5 s masters at 1.5×, the 3 s zoom
 # at 1.75×):
@@ -110,7 +107,7 @@ Conventional, imperative, scoped, cycle-qualified unit id:
 ```
 feat: open the book into the page [001-client/U1]
 fix: keep the فال block inside the page field [001-client/U2]
-docs: scope the no-JS rule to the root page [001-client/U0]
+docs: retire the coming-soon page [001-client/U9]
 chore: re-encode the doorway clips [001-client/U3]
 ```
 
@@ -123,8 +120,8 @@ make app-fixtures   # regenerate client fixtures from data/ (fails on unreviewed
 make verify-app     # app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe
 make server-corpus-check  # fail if server/corpus.json is stale or hand-edited
 make verify-server  # corpus --check, uv sync --frozen, server unittest, contract + api e2e
-make verify         # live site: root page + head checksum, SEO files, /app/, the draw door
-make preview        # repo at /  and client/dist at /app/ on :8080
+make verify         # live site: head, SEO files, assets, the draw door
+make preview        # client/dist at / on :8080, production CSP
 ```
 
 `npm run measure` is R1's own number: Lighthouse mobile at 390×844 against the same

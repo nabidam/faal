@@ -127,7 +127,7 @@ async function enterReading(page: Page, viewport = { width: 390, height: 844 }) 
     { index: PINNED_INDEX, count: snapshot.records.length },
   );
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible();

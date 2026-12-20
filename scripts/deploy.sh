@@ -3,17 +3,16 @@
 #
 #   0. the committed corpus (make server-corpus-check) and the build mode
 #   1. the api        server/ + pyproject.toml + uv.lock -> $DEST
-#   2. the app        client/dist -> $DEST/app/
-#   3. the root page  the repo root -> $DEST (server/ and .venv/ protected)
+#   2. the site       client/dist -> $DEST/ (the app owns the domain root)
 #
 # The order is the availability rule (R11): the service is refreshed, `uv sync`
-# runs and a health poll answers before any new app is published, so a failed
+# runs and a health poll answers before the new site is published, so a failed
 # api step never leaves a new app pointing at a dead service. Any failed step
 # stops the run before the next sync.
 #
 #   ./scripts/deploy.sh              # sync, then verify over HTTPS
 #   ./scripts/deploy.sh --no-verify  # sync only
-#   ./scripts/deploy.sh --dry-run    # print the guard and all three syncs; write nothing
+#   ./scripts/deploy.sh --dry-run    # print the guard and both syncs; write nothing
 #
 # Env overrides: HOST (default: nl), DEST (default: /home/navid/projects/faal)
 set -euo pipefail
@@ -32,7 +31,6 @@ PREV="${DEST%/}-prev"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIST="$REPO_ROOT/client/dist"
-APP_DEST="$DEST/app"
 # The one string that proves `client/dist` is the HTTP-adapter build (R9). A
 # fixtures build has no reachable reference to the adapter, so the chunk that
 # names it is absent and the deploy refuses to publish an app that would draw
@@ -82,7 +80,7 @@ RSYNC=(rsync -az --chmod=D755,F644)
 
 if [[ "$DRY_RUN" == "0" ]]; then
   echo "==> creating $HOST:$DEST"
-  ssh "$HOST" "mkdir -p '$DEST' '$APP_DEST'"
+  ssh "$HOST" "mkdir -p '$DEST'"
 
   # The unit is a documented one-time operator step (`make api-install`, which
   # needs sudo for linger). Deploy never installs it silently: without it the
@@ -202,7 +200,7 @@ else
     exit 1
   fi
 
-  # The health poll gates the app/root syncs: a new app must never be published
+  # The health poll gates the site sync: a new app must never be published
   # over a service that did not come back (R11).
   echo "==> polling $API_HEALTH on $HOST ($HEALTH_TRIES x ${HEALTH_SLEEP}s)"
   if ! ssh "$HOST" "for _ in \$(seq 1 $HEALTH_TRIES); do
@@ -225,7 +223,7 @@ else
   # operator's step).
   echo "==> checking the public door $PUBLIC_HEALTH"
   # A body check, not a status check: a vhost without the /api/ location serves
-  # the root page's own HTML 404/200 here, and that must not pass. Captured to a
+  # the site's own HTML 404/200 here, and that must not pass. Captured to a
   # variable so `pipefail` does not read grep's early exit as curl's failure.
   door_body="$(curl -fsS --max-time 3 "$PUBLIC_HEALTH" 2>/dev/null || true)"
   if [[ -z "$door_body" ]]; then
@@ -245,51 +243,18 @@ sys.exit(0 if isinstance(health, dict) and health.get("status") == "ok" and heal
   echo "==> public door healthy"
 fi
 
-# 2. The app. `client/dist` is its own tree and publishes to $DEST/app/ only.
-#    --delete drops the hashed assets of the previous build.
-echo "==> syncing $APP_DIST -> $HOST:$APP_DEST"
-"${RSYNC[@]}" --delete "$APP_DIST/" "$HOST:$APP_DEST/"
-
-# 3. The root page. Only public files leave this machine: docs, scripts, nginx
-#    config, data, git metadata, the server tree and the app's own sources stay
-#    in the repo.
-#
-#    --delete-excluded purges anything on the host that is now excluded (an old
-#    leak, a stale /client/), and that is exactly why the trees the earlier
-#    steps publish need both an exclude (never send them from here) and a
-#    protect rule (never delete what step 1 or 2 just published).
-echo "==> syncing $REPO_ROOT -> $HOST:$DEST"
+# 2. The site. `client/dist` is the whole site: the app's HTML, its hashed
+#    build assets, the share templates, fonts, icons, robots and sitemap. It
+#    publishes to $DEST/ with --delete, so the previous build's hashed assets
+#    go. The api trees and the venv are protected — the earlier step put them
+#    there and this sync must not remove them.
+echo "==> syncing $APP_DIST -> $HOST:$DEST"
 "${RSYNC[@]}" --delete --delete-excluded \
-  --filter='protect /app/***' \
   --filter='protect /server/***' \
   --filter='protect /.venv/***' \
   --filter='protect /pyproject.toml' \
   --filter='protect /uv.lock' \
-  --exclude='/app/' \
-  --exclude='/server/' \
-  --exclude='/.venv/' \
-  --exclude='/pyproject.toml' \
-  --exclude='/uv.lock' \
-  --exclude='/assets/templates/' \
-  --exclude='/client/' \
-  --exclude='/review/' \
-  --exclude='.git/' \
-  --exclude='.gitignore' \
-  --exclude='.editorconfig' \
-  --exclude='.githooks/' \
-  --exclude='.brana/' \
-  --exclude='*.md' \
-  --exclude='docs/' \
-  --exclude='specs/' \
-  --exclude='scripts/' \
-  --exclude='deploy/' \
-  --exclude='Makefile' \
-  --exclude='*.log' \
-  --exclude='.DS_Store' \
-  --exclude='.env' \
-  --exclude='.env.*' \
-  --exclude='data/' \
-  "$REPO_ROOT/" "$HOST:$DEST/"
+  "$APP_DIST/" "$HOST:$DEST/"
 
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "==> would: remove the previous api $PREV on $HOST"
@@ -297,7 +262,7 @@ if [[ "$DRY_RUN" == "1" ]]; then
   exit 0
 fi
 
-# The new api is healthy and the app/root syncs succeeded: the rollback copy is
+# The new api is healthy and the site sync succeeded: the rollback copy is
 # no longer needed.
 ssh "$HOST" "rm -rf '$PREV'" || echo "deploy: could not remove $PREV; it is outside the web root" >&2
 

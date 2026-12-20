@@ -5,7 +5,7 @@
 // starts a clip and offers a way out; either path lands on a page that carries
 // one whole fixture ghazal and its فال. Along the way it holds the promises
 // that are cheap to break and expensive to notice — no CSP violation, no
-// console error, no failed request, no URL change, no storage, noindex.
+// console error, no failed request, no URL change, no storage, and an indexable page.
 //
 // Everything runs at 390×844, the kernel journey's phone.
 
@@ -81,7 +81,7 @@ async function expectQuiet(page: Page, result: Probe) {
 test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ page }) => {
   const watched = await probe(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   const href = page.url();
 
@@ -143,8 +143,8 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
     })),
   ).toEqual({ local: 0, session: 0, cookie: '' });
 
-  // R14 — the app stays out of search.
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+  // The app is the product: the root must stay indexable.
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /index, follow/);
 
   await expectQuiet(page, watched);
 });
@@ -152,7 +152,7 @@ test('KJ1–KJ3: the closed book opens into one ghazal on the page', async ({ pa
 test('«رد کردن» reaches the page in 400 ms', async ({ page }) => {
   const watched = await probe(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
   await expect(page.getByRole('button', { name: SKIP })).toBeVisible({ timeout: 200 });
@@ -189,7 +189,7 @@ test('reduced motion goes straight to the page and requests no clip', async ({ p
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const watched = await probe(page);
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: OPEN }).click();
 

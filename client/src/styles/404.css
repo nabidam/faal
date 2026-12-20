@@ -1,0 +1,52 @@
+/* Not-found page — base.css carries the fonts and tokens; this file is the
+   whole surface. Colours come from tokens.css, never a hex literal. */
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 2rem;
+  background: var(--ink);
+  color: var(--text);
+  text-align: center;
+}
+
+.not-found {
+  max-width: 34rem;
+}
+
+.not-found__code {
+  margin: 0 0 1.25rem;
+  font-family: 'Lalezar', serif;
+  font-size: clamp(3rem, 2rem + 6vw, 5rem);
+  line-height: 1;
+  color: var(--gold);
+}
+
+.not-found h1 {
+  margin: 0 0 1rem;
+  font-family: 'Lalezar', serif;
+  font-weight: 400;
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.2rem);
+  line-height: 1.3;
+}
+
+.not-found p {
+  margin: 0 0 1.75rem;
+  color: var(--text-soft);
+  line-height: 1.9;
+}
+
+.not-found a {
+  display: inline-block;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.not-found a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}

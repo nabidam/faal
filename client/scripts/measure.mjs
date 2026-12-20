@@ -55,7 +55,7 @@ async function idleLongTasks(origin) {
         }
       }).observe({ type: 'longtask', buffered: true });
     });
-    await page.goto(`${origin}/app/`);
+    await page.goto(`${origin}/`);
     await page.waitForLoadState('networkidle');
     // Everything from here on is the reader doing nothing.
     const settled = await page.evaluate(() => window.__longTasks.length);
@@ -89,7 +89,7 @@ async function main() {
   }
 
   try {
-    const result = await lighthouse(`${preview.origin}/app/`, {
+    const result = await lighthouse(`${preview.origin}/`, {
       port: chrome.port,
       output: 'json',
       logLevel: 'error',
@@ -113,7 +113,7 @@ async function main() {
     const firstPaint = rows.reduce((sum, row) => sum + row.bytes, 0);
 
     console.log(`measure: lighthouse ${lhr.lighthouseVersion}, mobile 390×844, simulated throttling`);
-    console.log(`         ${preview.origin}/app/ (gzip, production CSP)`);
+    console.log(`         ${preview.origin}/ (gzip, production CSP)`);
     console.log('');
     console.log(`  LCP                  ${(lcp / 1000).toFixed(2)} s   (budget ${(LCP_BUDGET_MS / 1000).toFixed(2)} s)`);
     console.log(`  CLS                  ${cls.toFixed(3)}     (budget < ${CLS_BUDGET.toFixed(1)})`);

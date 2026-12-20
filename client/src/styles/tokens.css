@@ -1,4 +1,4 @@
-/* App tokens — the single source of colour and radius for /app/.
+/* App tokens — the single source of colour and radius for the site root.
    Values are exactly client/DESIGN.md § Tokens. No component may declare a
    raw hex value; it references one of these custom properties instead. */
 

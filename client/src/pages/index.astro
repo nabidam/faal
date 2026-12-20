@@ -1,20 +1,24 @@
 ---
-// /app/ shell. The island owns both screens — the closed book and the
+// The site's only page. The island owns both screens — the closed book and the
 // manuscript page — so exactly one <h1> exists in any state. It is rendered
 // here by @astrojs/react and hydrated by src/client/mount.ts, which is a
 // deliberate departure from `client:load`: Astro's island loader emits inline
 // script and style blocks, and the production CSP (`script-src 'self';
 // style-src 'self'`) blocks both (see astro.config.mjs).
 //
-// Persian only: lang="fa-IR", dir="rtl". The app is noindex until the فال
-// corpus is reviewed end to end (R14). The favicon is the root page's own
-// file, linked so no request on /app/ 404s.
+// Persian only: lang="fa-IR", dir="rtl". The page is indexable — it is the
+// product now — and the head carries the canonical URL, the share card and the
+// structured data. A draw stays URL-less: there is no per-ghazal head and no
+// crawlable draw surface.
 import '../styles/base.css';
 import '../styles/app.css';
 import Doorway from '../islands/doorway.tsx';
 
-// `base` is '/app' without a trailing slash; media URLs are joined to it.
+// `base` is '/' for the root deployment; media URLs are joined to it.
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const title = 'فال حافظ، فال آنلاین دیوان حافظ';
+const description =
+  'فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا و غزلِ کاملِ امروزت را با تعبیرش بخوان. غزل از تصحیح معتبر و تعبیر از نسخه‌ی چاپی.';
 ---
 
 <!doctype html>
@@ -22,14 +26,101 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" href="/assets/img/favicon.svg" />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://faal.navidam.ir/" />
+    <link rel="alternate" hreflang="fa-IR" href="https://faal.navidam.ir/" />
+    <link rel="alternate" hreflang="x-default" href="https://faal.navidam.ir/" />
+
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="author" content="فال حافظ" />
+    <meta name="theme-color" content="#07060b" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="فال حافظ" />
+    <meta name="apple-mobile-web-app-title" content="فال حافظ" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="google-site-verification" content="ypf2HBnMqGUmK3Y-trO9qyzCVF-8ovDBa_eBCxXQQ_Q" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="فال حافظ" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content="https://faal.navidam.ir/" />
+    <meta property="og:image" content="https://faal.navidam.ir/assets/img/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="فال حافظ؛ نیت کن، دیوان را بگشا، غزلِ امروزت را بخوان" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="https://faal.navidam.ir/assets/img/og.png" />
+    <meta name="twitter:image:alt" content="فال حافظ؛ نیت کن، دیوان را بگشا، غزلِ امروزت را بخوان" />
+
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/assets/fonts/vazirmatn-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/lalezar-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+
     <!-- The doorway poster is the first paint, so it is preloaded from the
          head. The island's own <img> is marked lazy on purpose: React 19 emits
          a duplicate <link rel="preload"> for an eager image during SSR, and
          that extra node makes hydration fail. -->
     <link rel="preload" as="image" href={`${base}assets/media/book-poster.jpg`} />
-    <title>فال حافظ</title>
+
+    <script is:inline type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://faal.navidam.ir/#website",
+            "url": "https://faal.navidam.ir/",
+            "name": "فال حافظ",
+            "alternateName": ["فال حافظ آنلاین", "Faal Hafez"],
+            "description": "فال آنلاین دیوان حافظ؛ نیت کن، دیوان را بگشا و غزلِ کاملِ امروزت را با تعبیرش بخوان.",
+            "inLanguage": "fa-IR",
+            "publisher": { "@id": "https://faal.navidam.ir/#publisher" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://faal.navidam.ir/#publisher",
+            "name": "فال حافظ",
+            "url": "https://faal.navidam.ir/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://faal.navidam.ir/assets/img/icon-512.png",
+              "width": 512,
+              "height": 512
+            }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://faal.navidam.ir/#webpage",
+            "url": "https://faal.navidam.ir/",
+            "name": "فال حافظ، فال آنلاین دیوان حافظ",
+            "description": "فال آنلاین دیوان حافظ؛ نیت کن، دیوان را بگشا و غزلِ کاملِ امروزت را با تعبیرش بخوان.",
+            "isPartOf": { "@id": "https://faal.navidam.ir/#website" },
+            "about": { "@id": "https://faal.navidam.ir/#website" },
+            "inLanguage": "fa-IR",
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "https://faal.navidam.ir/assets/img/og.png",
+              "width": 1200,
+              "height": 630
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="app-root" data-base={base}><Doorway base={base} /></div>

@@ -3,6 +3,10 @@
 From «به‌زودی» page to the real فال حافظ app, on the same URL. Data decisions live in
 [DATA.md](DATA.md); this file is the order of work and what "done" means for each phase.
 
+> **Status 2026-12-20:** the app took the domain root; the coming-soon page is retired and
+> the app is indexable. Phases below are the historical plan; the live system is described
+> in [DEPLOY.md](DEPLOY.md) and [SEO.md](SEO.md).
+
 Guiding rule: **the page that is live today is never broken by work on the app.** Every
 phase keeps `https://faal.navidam.ir/` returning 200 with valid TLS and indexable content.
 
@@ -156,54 +160,19 @@ works with keyboard only.
 
 ## Phase 5 — Launch and search
 
-The launch is not a URL change. `/` is already live, indexed and ranking, and it stays exactly
-as it is; `/app/` is the product and remains `noindex, nofollow` until every published ghazal
-has a reviewed فال. There are no per-ghazal pages to launch, by decision — see phase 3.
+The app took the root on 2026-12-20. `/` is the app and stays indexable; `/app/` answers 301
+to `/`. There are no per-ghazal pages to launch, by decision — see phase 3.
 
-- [ ] Corpus gate: every drawable فال carries `source` and an ISO `reviewed` date; nothing
-      unreviewed can be served or indexed
-- [ ] Keep the root page untouched: canonical, JSON-LD `@graph`, `sitemap.xml` (one URL),
-      `robots.txt` (`Allow: /` + `Sitemap:`), `og.png`, `meta robots` still `index, follow`
-- [ ] `/app` answers 301 to `/app/`; the app's head keeps `noindex, nofollow`; robots and
-      sitemap mention no app or ghazal URL
-- [ ] No structured data for the app, and no requests to index it — a drawn فال is a private
-      reading, not a page
-- [ ] Extend `make verify` with the app's perimeter: `/app/` 200, the 301, the `noindex` meta,
-      and the root head unchanged
-- [ ] Point the root page's CTAs at `/app/` when the app is worth opening; keep the root's
-      copy and keywords as they are
-- [ ] Re-run the checklist in [SEO.md](SEO.md) for the root page; Lighthouse on `/` stays ≥ 95
+- [x] Corpus gate: every drawable فال carries `source` and an ISO `reviewed` date; nothing
+      unreviewed can be served or indexed (the indexable surface has no text per ghazal)
+- [x] The app's head carries canonical, JSON-LD `@graph`, `meta robots: index, follow`
+- [x] `sitemap.xml` (one URL), `robots.txt` (`Allow: /` + `Sitemap:`), `og.png`
+- [x] `/app/…` answers 301 to `/`; no ghazal URL exists in robots or the sitemap
+- [x] `make verify` checks the page's head, SEO files, assets, the old redirect and the draw
+      door
+- [x] Re-run the checklist in [SEO.md](SEO.md); Lighthouse on `/` stays ≥ 95
 - [ ] Watch GSC for 4 weeks: coverage of `/`, Core Web Vitals, فال queries
 
-Open, and not decided here: whether the app is ever indexed. That needs the corpus gate met,
-real crawlable content per ghazal and a deliberate loss of the one-door model — a new cycle,
-not a switch.
-
----
-
-## Phase 6 — Provenance hygiene
-
-- [ ] `data/PROVENANCE.md`: per-field source, date, licence, reviewer
-- [ ] Attribution visible on every page that prints a poem (Ganjoor) or a recovered فال
-      (the scanned فال edition)
-- [ ] `LICENSES.md` updated: fonts, text, فال texts, audio
-- [ ] A short «دربارهٔ داده‌ها» note for users: what is historical, what is ours
-
----
-
-## Later / maybe
-
-- Search inside the divan (normalized text + radif filter)
-- «غزل‌های هم‌قافیه» and theme browsing from Ganjoor tags
-- Offline PWA (manifest and icons already exist)
-- A second divination (خیام، مولوی) — only if the Hafez one is finished
-
-## Risks
-
-| Risk | Effect | Mitigation |
-| --- | --- | --- |
-| Editorial pass on 495 texts is slow | MVP blocked | pilot 30, ship behind a small set, expand weekly |
-| OCR of the appendix is bad on 15 % | gaps in historical layer | page images, second scan, authored fill with `source: authored` |
-| No licensed recitation | Phase 4 stalls | start licensing early; audio field stays `null` until real |
-| Ganjoor changes numbering | broken links later | frozen snapshot + immutable slugs |
-| Scope creep into a framework | loses the 100-score SEO page | static-first until it actually hurts |
+Open, and not decided here: whether a ghazal ever gets a crawlable page. That needs the
+corpus gate met, real editorial content per ghazal and a deliberate loss of the one-door
+model — a new cycle, not a switch.

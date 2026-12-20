@@ -84,7 +84,7 @@ async function enterReading(page: Page) {
     { index: PINNED_INDEX, count: snapshot.records.length },
   );
 
-  await page.goto('/app/');
+  await page.goto('/');
   await page.getByRole('button', { name: OPEN }).click();
   await page.getByRole('button', { name: SKIP }).click();
   await expect(page.getByRole('region', { name: 'غزل' })).toBeVisible();
@@ -238,10 +238,10 @@ test('R11: templates are fetched at runtime, never imported by the build', async
   await enterReading(page);
   const options = await seamList(page);
 
-  expect(requests.some((url) => url.endsWith('/app/templates/index.json'))).toBe(true);
+  expect(requests.some((url) => url.endsWith('/templates/index.json'))).toBe(true);
   for (const option of options) {
-    expect(requests.some((url) => url.endsWith(`/app/templates/${option.id}.json`))).toBe(true);
-    expect(option.previewUrl).toContain('/app/templates/');
+    expect(requests.some((url) => url.endsWith(`/templates/${option.id}.json`))).toBe(true);
+    expect(option.previewUrl).toContain('/templates/');
   }
   expect(options.map((option) => option.label)).toEqual([
     'میراث',

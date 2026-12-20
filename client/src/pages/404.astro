@@ -1,0 +1,31 @@
+---
+// The site's not-found page. nginx serves this file for a 404 (`error_page`),
+// so it must stand on its own: the same fonts and night ground as the app,
+// one Persian sentence, one way back.
+import '../styles/base.css';
+import '../styles/404.css';
+---
+
+<!doctype html>
+<html lang="fa-IR" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>صفحه پیدا نشد | فال حافظ</title>
+    <meta name="description" content="این صفحه در فال حافظ پیدا نشد. به صفحه‌ی اصلی برگرد." />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#07060b" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/fonts/vazirmatn-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/lalezar-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <main class="not-found">
+      <p class="not-found__code" aria-hidden="true">۴۰۴</p>
+      <h1>این صفحه در دیوان پیدا نشد</h1>
+      <p>نشانی‌ای که باز کردی وجود ندارد. برگرد به صفحه‌ی اصلی و دیوان را بگشا.</p>
+      <a href="/">بازگشت به صفحه‌ی اصلی</a>
+    </main>
+  </body>
+</html>

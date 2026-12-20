@@ -1,6 +1,6 @@
 # App design — the book, the page, the card
 
-Scope: `/app/` only. The coming-soon page keeps its record in `docs/DESIGN.md`; this file
+Scope: the app at `/`. The retired coming-soon page keeps its record in `docs/DESIGN.md`; this file
 governs the app. Concept, extended: the page was one idea — «شب، مُهر، غزل». The app adds the
 object it always implied: a book that opens into a page. Two grounds, one story — **night for
 the doorway, paper for the reading**. No third surface.
@@ -52,7 +52,7 @@ hairlines and frame rules only, never a glyph.
 
 Persian only, `lang="fa-IR"`, `dir="rtl"`. Mirza 400 sets the verse, Vazirmatn 300/400/700
 sets everything else, Lalezar 400 the number, the wordmark and the card mark. Families load
-from the root page's `/assets/fonts` — no duplicate copies. All three are SIL OFL 1.1 and the
+from `client/public/assets/fonts`, served at `/assets/fonts` — no duplicate copies. All three are SIL OFL 1.1 and the
 owner holds the licence for every face shipped (`LICENSES.md`).
 
 | Role | Family / weight | Size | Notes |
@@ -252,7 +252,7 @@ border; preview keeps exactly 9:16.
 
 ## Share card contract
 
-A template is a PNG plus a manifest, fetched at runtime from `/app/templates/` — not imported at
+A template is a PNG plus a manifest, fetched at runtime from `/templates/` — not imported at
 build time, so dropping a file adds a template with no rebuild and no code change.
 
 `index.json` is `{"templates": ["end-frame"]}`; each `<id>.json` is:
@@ -286,7 +286,7 @@ hard error, never a silent fallback to Tahoma.
 The first template derives from `end_frame.jpg` at 1080×1920; `field` is that still's measured
 ornament-free rectangle, `[279, 445, 836, 1509]` in card pixels, and the slots are sized to it
 (48 px matla, 34 px فال, ~22–25 characters a line). It ships at
-`client/public/app/templates/end-frame.png` with its manifest beside it.
+`client/public/templates/end-frame.png` with its manifest beside it.
 
 ## Accessibility decisions
 
