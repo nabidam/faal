@@ -597,9 +597,8 @@ test('the field and both controls show a paper focus ring', async ({ page }) => 
     }),
   ).toEqual({ width: '2px', color: RING, style: 'solid' });
 
-  // Tab leaves the field (R15) and lands on the ghazal page's one control,
-  // «تعبیر فال» — the foot carries no caption (owner, 2026-12-19). Redraw and
-  // share are steps of the فال page, so they are not stops here.
+  // Tab leaves the field (R15) and lands on the ghazal page's controls:
+  // «تعبیر فال» then the icon-only play button — the foot carries no caption (owner, 2026-12-19).
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__control');
   await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
@@ -608,7 +607,19 @@ test('the field and both controls show a paper focus ring', async ({ page }) => 
       () => getComputedStyle(document.querySelector('.page__control:focus') as Element).outlineColor,
     ),
   ).toBe(RING);
-  // Shift+Tab returns to the field: the ghazal page has two stops, no more.
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.className)).toBe(
+    'page__control page__control--audio',
+  );
+  await expect(page.getByRole('button', { name: /پخش صوت غزل/ })).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.querySelector('.page__control:focus') as Element).outlineColor,
+    ),
+  ).toBe(RING);
+  // Shift+Tab walks back to «تعبیر فال» and then to the field.
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__control');
   await page.keyboard.press('Shift+Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('page__field');
 });
@@ -746,15 +757,19 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
       return { className: active.className, visible };
     });
 
-  // Start from the field itself, then walk to the ghazal page's only other
-  // stop: «تعبیر فال».
+  // Start from the field itself, then walk to the ghazal page's controls:
+  // «تعبیر فال» and the icon-only play button.
   await field.focus();
   const stops = [await visibleChain()];
-  for (let press = 0; press < 1; press += 1) {
+  for (let press = 0; press < 2; press += 1) {
     await page.keyboard.press('Tab');
     stops.push(await visibleChain());
   }
-  expect(stops.map((stop) => stop.className)).toEqual(['page__field', 'page__control']);
+  expect(stops.map((stop) => stop.className)).toEqual([
+    'page__field',
+    'page__control',
+    'page__control page__control--audio',
+  ]);
   expect(stops.every((stop) => stop.visible), 'every Tab stop is painted').toBe(true);
 });
 

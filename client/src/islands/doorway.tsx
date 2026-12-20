@@ -85,6 +85,12 @@ import {
   type DrawResponse,
 } from '../corpus/types';
 import { assertDrawResponse } from '../corpus/validate';
+import {
+  AudioElement,
+  AudioPlayButton,
+  AudioPlayerBar,
+  useGhazalAudio,
+} from './audio-player.tsx';
 import ShareSheet from './share-sheet.tsx';
 // The clip is a build asset, not a `public/` file: Vite hashes it into
 // `/_astro/`, which nginx serves `public, max-age=31536000, immutable`. A
@@ -778,6 +784,7 @@ function Page({
   onRetry,
 }: PageProps) {
   const { ghazal, faal } = draw;
+  const audio = useGhazalAudio(ghazal.number, base);
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const stillRef = useRef<HTMLImageElement | null>(null);
   const surfaceRef = useRef<HTMLElement | null>(null);
@@ -961,7 +968,13 @@ function Page({
       <p className="page__live" role="status" aria-live="polite">
         {announcement}
       </p>
-      <main className="reading" data-reveal={reveal} data-view={view} ref={surfaceRef}>
+      <main
+        className="reading"
+        data-reveal={reveal}
+        data-view={view}
+        data-player={audio.open ? 'open' : 'closed'}
+        ref={surfaceRef}
+      >
         <article className="page">
           <img
             ref={stillRef}
@@ -1023,19 +1036,23 @@ function Page({
               press, so no ring can paint on an ancestor that is invisible or
               half-faded (R15). */}
           <footer className="page__foot" inert={reveal !== 'settled'}>
+            <AudioElement audio={audio} />
             <div className="page__controls">
               {view === 'ghazal' ? (
-                <button
-                  type="button"
-                  className="page__control"
-                  aria-disabled={drawing ? 'true' : undefined}
-                  onClick={() => {
-                    if (drawing) return;
-                    turnTo('faal');
-                  }}
-                >
-                  تعبیر فال
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="page__control"
+                    aria-disabled={drawing ? 'true' : undefined}
+                    onClick={() => {
+                      if (drawing) return;
+                      turnTo('faal');
+                    }}
+                  >
+                    تعبیر فال
+                  </button>
+                  <AudioPlayButton audio={audio} disabled={drawing} />
+                </>
               ) : (
                 <>
                   <button
@@ -1086,6 +1103,7 @@ function Page({
           </footer>
         </article>
       </main>
+      <AudioPlayerBar audio={audio} />
       <ShareSheet
         open={sharing}
         record={draw}

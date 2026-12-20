@@ -1,4 +1,4 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-build-fixtures app-fixtures app-fixtures-check preview verify-app api-setup api-run api-test api-install server-corpus server-corpus-check verify-server
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-build-fixtures app-fixtures app-fixtures-check preview verify-app api-setup api-run api-test api-install server-corpus server-corpus-check verify-server audio-fetch audio-check audio-sync
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
@@ -20,6 +20,9 @@ help:
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
 	@echo "make verify  - check the live site: page head, SEO files, assets, and the draw door"
 	@echo "make data    - rebuild data/hafez.json from the pinned Ganjoor snapshot"
+	@echo "make audio-fetch - download self-hosted ghazal MP3s (default: soheil-ghassemi)"
+	@echo "make audio-check - verify all 495 MP3s exist locally"
+	@echo "make audio-sync  - rsync audio/ to nl:/home/navid/projects/faal/audio/"
 	@echo "make fal     - data/faal-draft.json + hand edits -> data/faal.json"
 	@echo "make fal-review FROM=31 TO=60 - write a review sheet for that range"
 	@echo "make fal-review-app - review in the console (localhost:8765, and the LAN for a phone)"
@@ -232,3 +235,17 @@ verify-server:
 	uv sync --frozen
 	uv run python -m unittest discover -s server/test -t .
 	python3 scripts/verify_server.py
+
+# --- audio (gitignored, self-hosted at /audio/<voice>/ghazal-NNN.mp3) -------
+AUDIO_VOICE ?= soheil-ghassemi
+AUDIO_DEST ?= nl:/home/navid/projects/faal/audio/
+
+audio-fetch:
+	python3 scripts/fetch-audio.py --voice $(AUDIO_VOICE)
+
+audio-check:
+	python3 scripts/fetch-audio.py --voice $(AUDIO_VOICE) --check
+
+audio-sync:
+	python3 scripts/fetch-audio.py --voice $(AUDIO_VOICE) --check
+	rsync -az --size-only --chmod=D755,F644 --exclude='*.part' audio/ $(AUDIO_DEST)

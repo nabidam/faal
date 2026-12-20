@@ -701,6 +701,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 0.2em 1em;
 }
 
@@ -760,6 +761,259 @@
   margin-block-start: 0.3em;
   border-block-end-color: var(--gold-paper);
   color: var(--gold-paper);
+}
+
+/* Icon-only play trigger inside the fixed colophon: sits quietly beside
+   «تعبیر فال» with no text label, matching the manuscript ink palette. When
+   pressed, it hides and the docked bottom player bar takes over. */
+.page__control--audio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0.2em 0.35em;
+  border: 1px solid color-mix(in srgb, var(--rule-paper) 70%, transparent);
+  border-radius: 999px;
+  color: var(--gold-paper);
+  line-height: 1;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.page__control--audio:hover:not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--gold-paper) 12%, transparent);
+  border-color: var(--gold-paper);
+}
+
+.audio-icon {
+  display: block;
+  flex: none;
+}
+
+/* Slight optical nudge so the play triangle reads centered in its circle. */
+.audio-icon--play {
+  transform: translateX(0.5px);
+}
+
+/* Reserve bottom clearance while the docked player bar is open so the whole
+   manuscript sheet and its foot controls stay scrollable above it. */
+.reading[data-player='open'] {
+  padding-block-end: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+/* Docked music-player navbar on the night ground (`--ink-800`), matching the
+   share studio's palette and visual hierarchy. Zero raw hex, zero inline style. */
+@keyframes player-rise {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.player {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: 20;
+  border-block-start: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+  background: color-mix(in srgb, var(--ink-800) 96%, var(--ink));
+  color: var(--text);
+  box-shadow: 0 -10px 30px color-mix(in srgb, var(--ink) 70%, transparent);
+  padding-block: 0.6rem calc(0.65rem + env(safe-area-inset-bottom));
+  padding-inline: max(0.9rem, env(safe-area-inset-left)) max(0.9rem, env(safe-area-inset-right));
+  animation: player-rise 220ms ease-out both;
+}
+
+.player__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.player__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline: 0.15rem;
+}
+
+.player__title {
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.player__voice {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+.player__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.player__buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.player__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--text-muted) 42%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+}
+
+.player__btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.player__btn:active {
+  transform: scale(0.95);
+}
+
+.player__btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.player__btn--primary {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold);
+}
+
+.player__btn--primary:hover {
+  background: color-mix(in srgb, var(--gold) 24%, transparent);
+}
+
+.player__track {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.player__time {
+  flex: none;
+  min-width: 2.6ch;
+  color: var(--text-soft);
+  font-size: 0.75rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+.player__seek {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.player__seek:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.player__seek:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.player__seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to left,
+    var(--gold) var(--seek-pct, 0%),
+    color-mix(in srgb, var(--text-muted) 34%, transparent) var(--seek-pct, 0%)
+  );
+}
+
+.player__seek::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.player__seek::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 34%, transparent);
+}
+
+.player__seek::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+.player__seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+.player__error {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player {
+    animation: none;
+  }
+  .page__control--audio,
+  .player__btn {
+    transition: none;
+  }
+  .player__btn:active {
+    transform: none;
+  }
 }
 
 /* The redraw announcement (DESIGN.md § Accessibility decisions): in the DOM

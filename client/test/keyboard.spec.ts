@@ -142,7 +142,17 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
 
-  // 5b. Enter turns the sheet. The فال page is where the reader's other two
+  // 5b. Tab moves to the icon-only play button, then Shift+Tab returns to «تعبیر فال».
+  await page.keyboard.press('Tab');
+  expect(await focused(page), 'the audio play button follows «تعبیر فال»').toBe(
+    'page__control page__control--audio',
+  );
+  await expect(page.getByRole('button', { name: /پخش صوت غزل/ })).toBeFocused();
+  expectPainted(await ring(page), GOLD_PAPER);
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'تعبیر فال' })).toBeFocused();
+
+  // 5c. Enter turns the sheet. The فال page is where the reader's other two
   //     actions live — «بازگشت به غزل», «فال دوباره», «ساخت تصویر» — and focus
   //     goes to that side's heading, so Tab walks the poem, then the three
   //     controls (the foot carries no caption — owner, 2026-12-19).

@@ -45,6 +45,8 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "client" / "dist"
+AUDIO_ROOT = ROOT / "audio"
+AUDIO_PREFIX = "/audio/"
 
 # The draw service, proxied exactly as nginx proxies it in production: same
 # origin, `/api/v1/*` only, `Cache-Control: no-store`, and the contract's
@@ -76,6 +78,7 @@ CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".mp3": "audio/mpeg",
     ".mp4": "video/mp4",
     ".svg": "image/svg+xml",
     ".txt": "text/plain; charset=utf-8",
@@ -126,6 +129,18 @@ class PreviewHandler(BaseHTTPRequestHandler):
         # The app left `/app/` for the root; old links keep working.
         if path == "/app" or path.startswith("/app/"):
             self.redirect(f"/{query}")
+            return
+
+        # Self-hosted ghazal audio sits in repo-root `audio/`, gitignored and
+        # kept outside `client/dist/` so builds stay fast. Supports Range so
+        # browsers can seek cleanly during local preview.
+        if path.startswith(AUDIO_PREFIX):
+            rel = path[len(AUDIO_PREFIX):]
+            target = self.resolve(AUDIO_ROOT, rel)
+            if target is None or not target.is_file():
+                self.send_error_page(404, send_body)
+                return
+            self.serve_audio(target, send_body)
             return
 
         target = self.resolve(DIST, path)
@@ -195,6 +210,53 @@ class PreviewHandler(BaseHTTPRequestHandler):
         if retry_after:
             headers["Retry-After"] = retry_after
         self.write(status, headers, body, send_body)
+
+    def serve_audio(self, target: Path, send_body: bool) -> None:
+        """Serve one audio file with `Accept-Ranges: bytes` and 206 support."""
+        size = target.stat().st_size
+        ctype = content_type(target)
+        range_header = self.headers.get("Range")
+        headers = {
+            "Content-Type": ctype,
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "public, max-age=2592000",
+        }
+        start, end = 0, size - 1
+        status = 200
+        if range_header and range_header.startswith("bytes="):
+            spec = range_header[6:].split(",", 1)[0].strip()
+            parts = spec.split("-", 1)
+            if len(parts) == 2:
+                try:
+                    if parts[0] == "":
+                        suffix = int(parts[1])
+                        start = max(0, size - suffix)
+                    else:
+                        start = int(parts[0])
+                        end = int(parts[1]) if parts[1] else size - 1
+                except ValueError:
+                    self.write(416, {"Content-Range": f"bytes */{size}"}, b"", False)
+                    return
+                if start >= size or end < start:
+                    self.write(416, {"Content-Range": f"bytes */{size}"}, b"", False)
+                    return
+                end = min(end, size - 1)
+                status = 206
+                headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+        length = max(0, end - start + 1)
+        if not send_body:
+            headers["Content-Length"] = str(length)
+            self.send_response(status)
+            for key, value in SECURITY_HEADERS.items():
+                self.send_header(key, value)
+            for key, value in headers.items():
+                self.send_header(key, value)
+            self.end_headers()
+            return
+        with target.open("rb") as fh:
+            fh.seek(start)
+            data = fh.read(length)
+        self.write(status, headers, data, send_body=True)
 
     def resolve(self, base: Path, rel: str) -> Path | None:
         """Join `rel` under `base`, refusing anything that escapes it."""

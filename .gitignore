@@ -34,3 +34,6 @@ assets/*.zip
 *.key
 *secret*
 credentials*
+
+# Self-hosted audio files — never commit (fetched via `make audio-fetch`)
+/audio/

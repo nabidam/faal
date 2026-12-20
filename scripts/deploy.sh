@@ -252,6 +252,7 @@ echo "==> syncing $APP_DIST -> $HOST:$DEST"
 "${RSYNC[@]}" --delete --delete-excluded \
   --filter='protect /server/***' \
   --filter='protect /.venv/***' \
+  --filter='protect /audio/***' \
   --filter='protect /pyproject.toml' \
   --filter='protect /uv.lock' \
   "$APP_DIST/" "$HOST:$DEST/"
