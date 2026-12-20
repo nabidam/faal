@@ -7,9 +7,12 @@ import '../styles/base.css';
 import '../styles/about.css';
 
 const url = 'https://faal.navidam.ir/درباره/';
+const ogImage = 'https://faal.navidam.ir/assets/img/og.png';
 const title = 'فال حافظ چگونه گرفته می‌شود | فال حافظ';
 const description =
   'نیت، گشودن دیوان، یک غزل کامل با تعبیرش. متن از تصحیح گنجور و تعبیر از نسخهٔ چاپی؛ بدون حساب، بدون تاریخچه، بدون ذخیرهٔ نیت.';
+const ogImageAlt =
+  'فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا و غزل کامل را با تعبیر غزل و خوانش صوتی بخوان';
 ---
 
 <!doctype html>
@@ -22,9 +25,17 @@ const description =
     <link rel="canonical" href={url} />
     <link rel="alternate" hreflang="fa-IR" href={url} />
     <link rel="alternate" hreflang="x-default" href={url} />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="author" content="فال حافظ" />
     <meta name="theme-color" content="#07060b" />
     <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="فال حافظ" />
+    <meta name="apple-mobile-web-app-title" content="فال حافظ" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="فال حافظ" />
@@ -32,18 +43,22 @@ const description =
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
-    <meta property="og:image" content="https://faal.navidam.ir/assets/img/og.png" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:secure_url" content={ogImage} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://faal.navidam.ir/assets/img/og.png" />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href="/assets/fonts/vazirmatn-arabic-300.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/mirza-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
 
@@ -52,14 +67,62 @@ const description =
         "@context": "https://schema.org",
         "@graph": [
           {
+            "@type": "WebSite",
+            "@id": "https://faal.navidam.ir/#website",
+            "url": "https://faal.navidam.ir/",
+            "name": "فال حافظ",
+            "alternateName": ["فال حافظ آنلاین", "دیوان حافظ", "Faal Hafez"],
+            "description": "گرفتن فال حافظ آنلاین؛ نیت کن، دیوان حافظ را بگشا، غزل کامل را با تعبیر غزل و خوانش صوتی بخوان و به اشتراک بگذار. غزل از تصحیح گنجور و تعبیر از نسخهٔ چاپی.",
+            "inLanguage": "fa-IR",
+            "publisher": { "@id": "https://faal.navidam.ir/#publisher" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://faal.navidam.ir/#publisher",
+            "name": "فال حافظ",
+            "url": "https://faal.navidam.ir/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://faal.navidam.ir/assets/img/icon-512.png",
+              "width": 512,
+              "height": 512
+            }
+          },
+          {
             "@type": "WebPage",
             "@id": "https://faal.navidam.ir/درباره/#webpage",
             "url": "https://faal.navidam.ir/درباره/",
-            "name": "فال حافظ چگونه گرفته می‌شود",
-            "description": "نیت، گشودن دیوان، یک غزل کامل با تعبیرش؛ متن از تصحیح گنجور و تعبیر از نسخهٔ چاپی.",
+            "name": "فال حافظ چگونه گرفته می‌شود | فال حافظ",
+            "description": "نیت، گشودن دیوان، یک غزل کامل با تعبیرش. متن از تصحیح گنجور و تعبیر از نسخهٔ چاپی؛ بدون حساب، بدون تاریخچه، بدون ذخیرهٔ نیت.",
+            "dateModified": "2026-12-21",
+            "isAccessibleForFree": true,
             "inLanguage": "fa-IR",
             "isPartOf": { "@id": "https://faal.navidam.ir/#website" },
-            "about": { "@id": "https://faal.navidam.ir/#website" }
+            "about": { "@id": "https://faal.navidam.ir/#website" },
+            "breadcrumb": { "@id": "https://faal.navidam.ir/درباره/#breadcrumb" },
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "https://faal.navidam.ir/assets/img/og.png",
+              "width": 1200,
+              "height": 630
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://faal.navidam.ir/درباره/#breadcrumb",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "فال حافظ",
+                "item": "https://faal.navidam.ir/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "درباره"
+              }
+            ]
           }
         ]
       }

@@ -20,18 +20,19 @@ Do not add unrelated keywords; relevance is the whole point.
 
 | Element | Value / rule |
 | --- | --- |
-| `<html lang>` | `fa-IR`, `dir="rtl"` |
-| `<title>` | `فال حافظ، فال آنلاین دیوان حافظ با تعبیر و صوت` |
-| Description | ~155 chars, includes the action, full ghazal, تعبیر غزل, audio, sharing, and text sources |
-| Canonical | `https://faal.navidam.ir/` (absolute, no trailing variants) |
-| hreflang | `fa-IR` + `x-default` → same URL (single-language site) |
-| robots meta | `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1` |
-| OG / Twitter | title, description, 1200×630 PNG, `og:locale=fa_IR` |
-| Headings | exactly one `h1` in any state (the doorway and the manuscript share it) |
+| `<html lang>` | `fa-IR`, `dir="rtl"`, on both pages |
+| `<title>` | `/`: `فال حافظ، فال آنلاین دیوان حافظ با تعبیر و صوت` · `/درباره/`: `فال حافظ چگونه گرفته می‌شود \| فال حافظ` |
+| Description | ~155 chars, action + full ghazal + تعبیر غزل + audio + sources; the explainer's own says how a draw works |
+| Canonical | `/` → `https://faal.navidam.ir/`; `/درباره/` → `https://faal.navidam.ir/درباره/` |
+| hreflang | `fa-IR` + `x-default` → the page's own URL (single-language site) |
+| robots meta | `index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1` on both |
+| Verification | `google-site-verification` on `/` only — the property is verified from the root |
+| OG / Twitter | title, description, alt text, 1200×630 PNG, `og:locale=fa_IR`, `og:image:secure_url` |
+| Headings | exactly one `h1` per page; the doorway and the manuscript share the root's |
 | Body copy | real text, no image-only copy, no lorem ipsum |
-| Internal links | one: «درباره‌ی فال حافظ» on the door, and one way back from it; a draw is URL-less |
+| Internal links | root → «درباره‌ی فال حافظ»; the explainer → «بازگشت به دیوان»; a draw is URL-less |
 | External links | none (zero third-party requests) |
-| Structured data | `WebSite` + `Organization` + `WebPage`, all `fa-IR` |
+| Structured data | `/`: `WebSite` + `Organization` + `WebPage`; `/درباره/`: the same three plus `BreadcrumbList`, so no `@id` points off-page |
 | Sitemap | two URLs (`/` and `/درباره/`), `lastmod`, `changefreq`, `priority` |
 | 404 | Astro page, Persian, `noindex, follow`, link home |
 
