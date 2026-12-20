@@ -1,0 +1,283 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-300.woff2") format("woff2");
+      font-weight: 300;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-latin-300.woff2") format("woff2");
+      font-weight: 300;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-latin-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Lalezar";
+      src: url("assets/fonts/lalezar-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background-color: #07060b;
+      direction: rtl;
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    #s6-bg-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    #s6-book-img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+      transform-origin: 50% 48%;
+      opacity: 0.34;
+    }
+
+    #s6-veil {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 72% 62% at 50% 48%, rgba(54, 14, 22, 0.42) 0%, rgba(7, 6, 11, 0.92) 70%, rgba(7, 6, 11, 0.99) 100%);
+    }
+
+    #s6-fade-in {
+      position: absolute;
+      inset: 0;
+      background: #07060b;
+    }
+
+    /* Final lockup strictly centered within Reels/Stories safe zone */
+    #s6-lockup {
+      position: absolute;
+      left: 160px;
+      top: 520px;
+      width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 5;
+    }
+
+    #s6-mark {
+      width: 96px;
+      height: 96px;
+      margin-bottom: 36px;
+      opacity: 0;
+    }
+
+    #s6-brand {
+      margin: 0 0 18px 0;
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 400;
+      font-size: 32px;
+      color: #e3c078;
+      opacity: 0;
+    }
+
+    #s6-cta {
+      margin: 0;
+      font-family: "Lalezar", sans-serif;
+      font-weight: 400;
+      font-size: 72px;
+      line-height: 1.3;
+      color: #f4eedd;
+      opacity: 0;
+    }
+
+    #s6-rule {
+      width: 112px;
+      height: 2px;
+      background: #e3c078;
+      margin: 34px 0 30px 0;
+      transform-origin: center center;
+    }
+
+    #s6-secondary {
+      margin: 0 0 42px 0;
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 300;
+      font-size: 40px;
+      line-height: 1.4;
+      color: #cfc6b4;
+      opacity: 0;
+    }
+
+    /* Clean bordered URL frame — editable via data-var-text="app_url" */
+    #s6-url-box {
+      padding: 16px 42px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(227, 192, 120, 0.55);
+      background: rgba(11, 9, 18, 0.85);
+      opacity: 0;
+    }
+
+    #s6-attr {
+      margin: 28px 0 0 0;
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 300;
+      font-size: 28px;
+      line-height: 1.5;
+      color: #a89f8f;
+      opacity: 0;
+    }
+
+    #s6-music-credit {
+      margin: 6px 0 0 0;
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 300;
+      font-size: 28px;
+      line-height: 1.45;
+      color: #a89f8f;
+      opacity: 0;
+    }
+
+    #s6-url {
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 400;
+      font-size: 34px;
+      line-height: 1.2;
+      color: #e3c078;
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-06-ending" data-width="1080" data-height="1920">
+    <div id="s6-bg-wrap" data-layout-allow-overflow>
+      <img id="s6-book-img" src="assets/media/book-poster.jpg" alt="" />
+      <div id="s6-veil"></div>
+      <div id="s6-fade-in"></div>
+    </div>
+
+    <div id="s6-lockup" class="clip" data-start="0.3" data-duration="6.9" data-beat="cta" data-hold>
+      <!-- Official 8-pointed gold star mark from client/public/assets/img/favicon.svg -->
+      <svg id="s6-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="s6-gold-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fbf3dc" />
+            <stop offset=".55" stop-color="#e3c078" />
+            <stop offset="1" stop-color="#a87f36" />
+          </linearGradient>
+        </defs>
+        <g fill="none" stroke="url(#s6-gold-grad)" stroke-width="1.6" stroke-linejoin="round">
+          <path d="M32 6 40.5 23.5 58 32 40.5 40.5 32 58 23.5 40.5 6 32 23.5 23.5Z" />
+          <circle cx="32" cy="32" r="8.5" stroke-width="1.3" />
+          <circle cx="32" cy="32" r="2.4" fill="url(#s6-gold-grad)" stroke="none" />
+        </g>
+      </svg>
+
+      <p id="s6-brand" data-var-text="app_name">یلدایتان مبارک</p>
+      <h2 id="s6-cta" data-var-text="cta_title">فالت رو از حافظ بگیر</h2>
+      <div id="s6-rule"></div>
+      <p id="s6-secondary" data-var-text="cta_sub">همین امشب، تجربه‌اش کن</p>
+      <div id="s6-url-box">
+        <span id="s6-url" data-var-text="app_url">faal.navidam.ir</span>
+      </div>
+      <p id="s6-attr" data-var-text="attribution">اشعار از دیوان حافظ شیرازی</p>
+      <p id="s6-music-credit" data-var-text="music_credit">سه‌تار: Alireza Farrokhzadi · CC BY 3.0</p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Soft return from previous scene into quiet ink
+    tl.fromTo(
+      "#s6-fade-in",
+      { opacity: 1 },
+      { opacity: 0, duration: 0.7, ease: "power2.out" },
+      0
+    );
+
+    // Subtle settle on the closed Divan backdrop, finishing calmly
+    tl.fromTo(
+      "#s6-book-img",
+      { scale: 1.07 },
+      { scale: 1.01, duration: 4.5, ease: "power2.out" },
+      0
+    );
+
+    // Lockup enters gently and holds dead still for ~4.8 s
+    tl.fromTo(
+      "#s6-mark",
+      { opacity: 0, scale: 0.88 },
+      { opacity: 1, scale: 1, duration: 0.55, ease: "expo.out" },
+      0.4
+    );
+    tl.fromTo(
+      "#s6-brand",
+      { opacity: 0, filter: "blur(6px)", y: 8 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.42, ease: "expo.out" },
+      0.65
+    );
+    tl.fromTo(
+      "#s6-cta",
+      { opacity: 0, filter: "blur(8px)", y: 12 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.55, ease: "expo.out" },
+      0.85
+    );
+    tl.fromTo(
+      "#s6-rule",
+      { scaleX: 0, opacity: 0 },
+      { scaleX: 1, opacity: 1, duration: 0.5, ease: "expo.out" },
+      1.15
+    );
+    tl.fromTo(
+      "#s6-secondary",
+      { opacity: 0, filter: "blur(6px)", y: 8 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.45, ease: "expo.out" },
+      1.35
+    );
+    tl.fromTo(
+      "#s6-url-box",
+      { opacity: 0, y: 10 },
+      { opacity: 1, y: 0, duration: 0.48, ease: "expo.out" },
+      1.65
+    );
+    tl.fromTo(
+      "#s6-attr",
+      { opacity: 0 },
+      { opacity: 1, duration: 0.45, ease: "power2.out" },
+      1.95
+    );
+    tl.fromTo(
+      "#s6-music-credit",
+      { opacity: 0 },
+      { opacity: 0.9, duration: 0.45, ease: "power2.out" },
+      2.12
+    );
+
+    window.__timelines["scene-06-ending"] = tl;
+  </script>
+</template>

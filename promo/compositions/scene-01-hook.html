@@ -1,0 +1,405 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-300.woff2") format("woff2");
+      font-weight: 300;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Lalezar";
+      src: url("assets/fonts/lalezar-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background-color: #07060b;
+      direction: rtl;
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    /* Digital distraction world — cold muted slate, distinct from Hafez's warm ink & gold */
+    #s1-noise-wrap {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #10141c 0%, #181f2c 50%, #0d1118 100%);
+      overflow: hidden;
+    }
+
+    .s1-col {
+      position: absolute;
+      top: -400px;
+      width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    #s1-col-right {
+      right: 40px;
+    }
+    #s1-col-left {
+      left: 40px;
+    }
+
+    /* Minimal abstract feed/notification fragments — zero fake app UI */
+    .s1-frag {
+      width: 100%;
+      border-radius: 22px;
+      background: #1f2735;
+      border: 1px solid rgba(173, 189, 214, 0.16);
+      padding: 26px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .s1-frag--tall {
+      height: 360px;
+      background: #232c3d;
+    }
+    .s1-frag--media {
+      height: 440px;
+      background: linear-gradient(135deg, #273142 0%, #1c2432 100%);
+    }
+    .s1-frag--notif {
+      height: 120px;
+      flex-direction: row;
+      align-items: center;
+      gap: 18px;
+      background: rgba(45, 56, 76, 0.72);
+    }
+    .s1-dot {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(160, 178, 206, 0.28);
+      flex-shrink: 0;
+    }
+    .s1-dot--round {
+      border-radius: 999px;
+      background: rgba(208, 124, 124, 0.34);
+    }
+    .s1-lines {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .s1-bar {
+      height: 14px;
+      border-radius: 7px;
+      background: rgba(186, 202, 224, 0.24);
+    }
+    .s1-bar--wide { width: 88%; }
+    .s1-bar--mid { width: 62%; }
+    .s1-bar--short { width: 38%; }
+    .s1-bar--bright {
+      background: rgba(214, 226, 242, 0.42);
+    }
+    .s1-block {
+      flex: 1;
+      border-radius: 14px;
+      background: rgba(154, 171, 196, 0.14);
+    }
+
+    /* Flying alert flashes across the frame (pure abstract rhythm) */
+    .s1-flash-band {
+      position: absolute;
+      left: 110px;
+      right: 110px;
+      height: 106px;
+      border-radius: 26px;
+      background: rgba(54, 65, 86, 0.88);
+      border: 1px solid rgba(200, 214, 232, 0.22);
+      display: flex;
+      align-items: center;
+      padding: 0 28px;
+      gap: 20px;
+      box-sizing: border-box;
+    }
+    #s1-flash-1 { top: 440px; }
+    #s1-flash-2 { top: 760px; }
+    #s1-flash-3 { top: 1080px; }
+
+    /* Quiet cold veil that collapses everything to ink silence */
+    #s1-silence-veil {
+      position: absolute;
+      inset: 0;
+      background: #07060b;
+      opacity: 0;
+    }
+
+    /* Scroll-stopping Persian hook line visible immediately from frame 0 */
+    #s1-hook-wrap {
+      position: absolute;
+      left: 160px;
+      top: 760px;
+      width: 760px;
+      padding: 36px 40px;
+      border-radius: 28px;
+      background: rgba(12, 16, 24, 0.84);
+      border: 1px solid rgba(208, 220, 238, 0.24);
+      text-align: center;
+      z-index: 8;
+      box-sizing: border-box;
+    }
+    #s1-hook-line {
+      margin: 0;
+      font-family: "Lalezar", sans-serif;
+      font-weight: 400;
+      font-size: 58px;
+      line-height: 1.3;
+      color: #eef3fa;
+    }
+
+    /* Pause text stage */
+    #s1-copy-stage {
+      position: absolute;
+      left: 180px;
+      top: 660px;
+      width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 34px;
+      z-index: 10;
+    }
+
+    #s1-headline {
+      margin: 0;
+      font-family: "Lalezar", sans-serif;
+      font-weight: 400;
+      font-size: 64px;
+      line-height: 1.38;
+      color: #f4eedd;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 18px;
+    }
+    .s1-word--gold {
+      color: #e3c078;
+    }
+    /* Ultra-subtle Yalda crimson warmth deep behind the pause headline */
+    #s1-yalda-tint {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 75% 45% at 50% 42%, rgba(76, 18, 28, 0.36) 0%, rgba(7, 6, 11, 0) 72%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .s1-word {
+      display: inline-block;
+      opacity: 0;
+    }
+
+    #s1-hairline {
+      width: 96px;
+      height: 2px;
+      background: #e3c078;
+      transform-origin: center center;
+    }
+
+    #s1-subtle-tag {
+      position: absolute;
+      left: 180px;
+      top: 560px;
+      width: 720px;
+      text-align: center;
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 300;
+      font-size: 30px;
+      color: #8d99ae;
+      opacity: 0;
+      z-index: 5;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-01-hook" data-width="1080" data-height="1920">
+    <!-- Abstract digital noise (0.0 - 2.2s) -->
+    <div id="s1-noise-wrap" class="clip" data-start="0" data-duration="2.35" data-layout-ignore>
+      <div id="s1-col-right" class="s1-col">
+        <div class="s1-frag s1-frag--notif"><div class="s1-dot s1-dot--round"></div><div class="s1-lines"><div class="s1-bar s1-bar--wide s1-bar--bright"></div><div class="s1-bar s1-bar--short"></div></div></div>
+        <div class="s1-frag s1-frag--media"><div class="s1-block"></div><div class="s1-bar s1-bar--mid"></div></div>
+        <div class="s1-frag s1-frag--tall"><div class="s1-bar s1-bar--wide"></div><div class="s1-bar s1-bar--mid"></div><div class="s1-block"></div></div>
+        <div class="s1-frag s1-frag--notif"><div class="s1-dot"></div><div class="s1-lines"><div class="s1-bar s1-bar--mid s1-bar--bright"></div><div class="s1-bar s1-bar--wide"></div></div></div>
+        <div class="s1-frag s1-frag--media"><div class="s1-block"></div><div class="s1-bar s1-bar--wide"></div></div>
+        <div class="s1-frag s1-frag--tall"><div class="s1-block"></div><div class="s1-bar s1-bar--short"></div></div>
+      </div>
+
+      <div id="s1-col-left" class="s1-col">
+        <div class="s1-frag s1-frag--tall"><div class="s1-block"></div><div class="s1-bar s1-bar--wide"></div><div class="s1-bar s1-bar--short"></div></div>
+        <div class="s1-frag s1-frag--notif"><div class="s1-dot"></div><div class="s1-lines"><div class="s1-bar s1-bar--wide s1-bar--bright"></div><div class="s1-bar s1-bar--mid"></div></div></div>
+        <div class="s1-frag s1-frag--media"><div class="s1-block"></div><div class="s1-bar s1-bar--mid"></div></div>
+        <div class="s1-frag s1-frag--notif"><div class="s1-dot s1-dot--round"></div><div class="s1-lines"><div class="s1-bar s1-bar--mid s1-bar--bright"></div><div class="s1-bar s1-bar--short"></div></div></div>
+        <div class="s1-frag s1-frag--tall"><div class="s1-bar s1-bar--wide"></div><div class="s1-block"></div></div>
+        <div class="s1-frag s1-frag--media"><div class="s1-block"></div><div class="s1-bar s1-bar--wide"></div></div>
+      </div>
+
+      <div id="s1-flash-1" class="s1-flash-band">
+        <div class="s1-dot s1-dot--round"></div>
+        <div class="s1-lines">
+          <div class="s1-bar s1-bar--mid s1-bar--bright"></div>
+          <div class="s1-bar s1-bar--wide"></div>
+        </div>
+      </div>
+      <div id="s1-flash-2" class="s1-flash-band">
+        <div class="s1-dot"></div>
+        <div class="s1-lines">
+          <div class="s1-bar s1-bar--wide s1-bar--bright"></div>
+          <div class="s1-bar s1-bar--short"></div>
+        </div>
+      </div>
+      <div id="s1-flash-3" class="s1-flash-band">
+        <div class="s1-dot s1-dot--round"></div>
+        <div class="s1-lines">
+          <div class="s1-bar s1-bar--mid s1-bar--bright"></div>
+          <div class="s1-bar s1-bar--mid"></div>
+        </div>
+      </div>
+
+      <div id="s1-silence-veil"></div>
+    </div>
+
+    <!-- Subtle Yalda crimson warmth sits behind the pause headline for the entire hold -->
+    <div id="s1-yalda-tint"></div>
+
+    <!-- Immediate scroll-stopping hook visible on frame 0 (0.0 - 1.75s) -->
+    <div id="s1-hook-wrap" class="clip" data-start="0" data-duration="1.8" data-beat="hook-open">
+      <p id="s1-hook-line">توی این همه شلوغی...</p>
+    </div>
+
+    <!-- Poetic Yalda headline (2.10 - 5.2s) -->
+    <div id="s1-copy-stage" class="clip" data-start="2.08" data-duration="3.12" data-beat="hook-pause">
+      <h1 id="s1-headline">
+        <span class="s1-word" id="s1-w1">شب</span>
+        <span class="s1-word" id="s1-w2">یلدا</span>
+        <span class="s1-word" id="s1-w3">و</span>
+        <span class="s1-word s1-word--gold" id="s1-w4">فالِ</span>
+        <span class="s1-word s1-word--gold" id="s1-w5">حافظش</span>
+      </h1>
+      <div id="s1-hairline"></div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Frame 0 starts mid-scroll with urgent momentum — never black
+    tl.fromTo(
+      "#s1-col-right",
+      { y: 0, filter: "blur(3px)" },
+      { y: -1150, filter: "blur(6px)", duration: 1.55, ease: "none" },
+      0
+    );
+    tl.fromTo(
+      "#s1-col-left",
+      { y: -900, filter: "blur(3px)" },
+      { y: 120, filter: "blur(6px)", duration: 1.55, ease: "none" },
+      0
+    );
+
+    // Rapid notification flashes crossing the vertical scroll
+    tl.fromTo(
+      "#s1-flash-1",
+      { x: -160, opacity: 0 },
+      { x: 0, opacity: 0.95, duration: 0.22, ease: "power3.out" },
+      0.18
+    );
+    tl.to("#s1-flash-1", { x: 140, opacity: 0, duration: 0.2, ease: "power2.in" }, 0.65);
+
+    tl.fromTo(
+      "#s1-flash-2",
+      { x: 180, opacity: 0 },
+      { x: 0, opacity: 0.95, duration: 0.2, ease: "power3.out" },
+      0.52
+    );
+    tl.to("#s1-flash-2", { x: -140, opacity: 0, duration: 0.18, ease: "power2.in" }, 1.02);
+
+    tl.fromTo(
+      "#s1-flash-3",
+      { x: -140, opacity: 0 },
+      { x: 0, opacity: 0.9, duration: 0.18, ease: "power3.out" },
+      0.88
+    );
+    tl.to("#s1-flash-3", { scale: 0.92, opacity: 0, duration: 0.22, ease: "power3.in" }, 1.38);
+
+    // Hard brake into deep night silence
+    tl.to("#s1-col-right", { y: -1240, filter: "blur(12px)", opacity: 0.25, duration: 0.52, ease: "expo.out" }, 1.55);
+    tl.to("#s1-col-left", { y: 180, filter: "blur(12px)", opacity: 0.25, duration: 0.52, ease: "expo.out" }, 1.55);
+    tl.fromTo(
+      "#s1-silence-veil",
+      { opacity: 0 },
+      { opacity: 1, duration: 0.48, ease: "power3.inOut" },
+      1.58
+    );
+
+    // Hook line is already crisp on frame 0 (social thumbnail!), clears into the silence brake
+    tl.fromTo(
+      "#s1-hook-wrap",
+      { opacity: 1, scale: 1 },
+      { opacity: 1, scale: 1.03, duration: 1.4, ease: "none" },
+      0
+    );
+    tl.to(
+      "#s1-hook-wrap",
+      { opacity: 0, scale: 0.96, filter: "blur(8px)", duration: 0.28, ease: "power3.in" },
+      1.48
+    );
+
+    // Quiet, restrained word-by-word reveal into stillness (snappy cohesive arrival)
+    const words = ["#s1-w1", "#s1-w2", "#s1-w3", "#s1-w4", "#s1-w5"];
+    words.forEach((sel, idx) => {
+      tl.fromTo(
+        sel,
+        { opacity: 0, filter: "blur(8px)", y: 8 },
+        { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.3, ease: "expo.out" },
+        2.16 + idx * 0.075
+      );
+    });
+
+    tl.fromTo(
+      "#s1-hairline",
+      { scaleX: 0, opacity: 0 },
+      { scaleX: 1, opacity: 1, duration: 0.55, ease: "expo.out" },
+      2.65
+    );
+
+    // Subtle warm Yalda oxblood glow rises softly behind silence
+    tl.fromTo(
+      "#s1-yalda-tint",
+      { opacity: 0 },
+      { opacity: 1, duration: 0.9, ease: "power2.out" },
+      1.95
+    );
+
+    // Gentle blur-out handoff into the closed book scene
+    tl.to(
+      "#s1-headline",
+      { opacity: 0, filter: "blur(6px)", duration: 0.3, ease: "power3.in" },
+      4.78
+    );
+    tl.to(
+      "#s1-hairline",
+      { scaleX: 0, opacity: 0, duration: 0.25, ease: "power3.in" },
+      4.8
+    );
+
+    window.__timelines["scene-01-hook"] = tl;
+  </script>
+</template>

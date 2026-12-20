@@ -37,3 +37,9 @@ credentials*
 
 # Self-hosted audio files — never commit (fetched via `make audio-fetch`)
 /audio/
+
+# HyperFrames promo — source stays, outputs and masters do not
+promo/.hyperframes/
+promo/renders/
+promo/assets/audio/
+promo/assets/media/

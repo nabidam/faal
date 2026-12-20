@@ -1,0 +1,233 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-300.woff2") format("woff2");
+      font-weight: 300;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Lalezar";
+      src: url("assets/fonts/lalezar-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background-color: #07060b;
+      direction: rtl;
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    /* Anticipation still matching frame 0 of book-open-master.mp4 */
+    #s3-poster-wrap {
+      position: absolute;
+      inset: 0;
+    }
+    #s3-poster {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+    }
+
+    /* The REAL authentic book-opening master sequence (first + second + third) */
+    #s3-video {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+      z-index: 2;
+    }
+
+    /* Subtle dark top wash ONLY during the opening beat so text reads effortlessly
+       without touching the embossed book cover or opening animation */
+    #s3-top-wash {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 520px;
+      background: linear-gradient(180deg, rgba(7, 6, 11, 0.85) 0%, rgba(7, 6, 11, 0.35) 55%, rgba(7, 6, 11, 0) 100%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Restrained tactile touch ring cue on the book cover — zero cartoon hands */
+    #s3-tap-wrap {
+      position: absolute;
+      left: 540px;
+      top: 960px;
+      width: 140px;
+      height: 140px;
+      margin-left: -70px;
+      margin-top: -70px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    #s3-tap-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      border: 2.5px solid rgba(244, 238, 221, 0.85);
+      opacity: 0;
+    }
+    #s3-tap-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-radius: 999px;
+      background: rgba(244, 238, 221, 0.78);
+      opacity: 0;
+    }
+
+    /* Minimal upper-band titles — clear completely before zoom fills frame */
+    .s3-caption-box {
+      position: absolute;
+      left: 160px;
+      top: 248px;
+      width: 760px;
+      text-align: center;
+      z-index: 6;
+    }
+
+    #s3-txt-1 {
+      margin: 0;
+      font-family: "Lalezar", sans-serif;
+      font-weight: 400;
+      font-size: 62px;
+      line-height: 1.3;
+      color: #f4eedd;
+      text-shadow: 0 2px 18px rgba(7, 6, 11, 0.85);
+      opacity: 0;
+    }
+
+    #s3-txt-2 {
+      margin: 0;
+      font-family: "Lalezar", sans-serif;
+      font-weight: 400;
+      font-size: 56px;
+      line-height: 1.3;
+      color: #e3c078;
+      text-shadow: 0 3px 22px rgba(7, 6, 11, 0.96), 0 1px 6px rgba(7, 6, 11, 0.95);
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-03-experience" data-width="1080" data-height="1920">
+    <!-- Closed book opening beat (0.0 - 0.8s) seamlessly matching book-open-master.mp4 frame 0 -->
+    <div id="s3-poster-wrap" class="clip" data-start="0" data-duration="0.9">
+      <img id="s3-poster" src="assets/media/book-poster.jpg" alt="دیوان حافظ" />
+    </div>
+
+    <!-- Real app doorway book-opening footage (0.73 - 10.0s) -->
+    <video
+      id="s3-video"
+      class="clip"
+      src="assets/media/book-open-master.mp4"
+      data-start="0.73"
+      data-hf-media-start-basis="local"
+      data-duration="9.27"
+      muted
+      playsinline
+      data-beat="book-open"
+    ></video>
+
+    <div id="s3-top-wash" class="clip" data-start="0" data-duration="5.1"></div>
+
+    <!-- Restrained touch cue right before cover lifts (0.35 - 1.15s) -->
+    <div id="s3-tap-wrap" class="clip" data-start="0.25" data-duration="1.1">
+      <div id="s3-tap-dot"></div>
+      <div id="s3-tap-ring"></div>
+    </div>
+
+    <!-- Text 1: «نیت کن...» (clears completely before flipping top corner reaches header!) -->
+    <div id="s3-cap-1" class="s3-caption-box clip" data-start="0.1" data-duration="1.75">
+      <p id="s3-txt-1">نیت کن...</p>
+    </div>
+
+    <!-- Text 2: «تفألی به حضرت حافظ بزن» (clears cleanly by 4.1s before zoom fills frame) -->
+    <div id="s3-cap-2" class="s3-caption-box clip" data-start="1.95" data-duration="2.35">
+      <p id="s3-txt-2">تفألی به حضرت حافظ بزن</p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Subtle tap cue pressing the cover at 0.58s, triggering the real opening at 0.73s
+    tl.fromTo(
+      "#s3-tap-dot",
+      { opacity: 0, scale: 1.15 },
+      { opacity: 0.9, scale: 0.78, duration: 0.24, ease: "power2.in" },
+      0.34
+    );
+    tl.to(
+      "#s3-tap-dot",
+      { opacity: 0, scale: 1.0, duration: 0.22, ease: "power2.out" },
+      0.62
+    );
+    tl.fromTo(
+      "#s3-tap-ring",
+      { opacity: 0.85, scale: 0.32 },
+      { opacity: 0, scale: 1.45, duration: 0.58, ease: "expo.out" },
+      0.56
+    );
+
+    // «نیت کن...»
+    tl.fromTo(
+      "#s3-txt-1",
+      { opacity: 0, filter: "blur(8px)", y: 8 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.36, ease: "expo.out" },
+      0.14
+    );
+    tl.to(
+      "#s3-txt-1",
+      { opacity: 0, filter: "blur(6px)", duration: 0.22, ease: "power3.in" },
+      1.58
+    );
+
+    // «تفألی به حضرت حافظ بزن»
+    tl.fromTo(
+      "#s3-txt-2",
+      { opacity: 0, filter: "blur(8px)", y: 8 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.38, ease: "expo.out" },
+      2.0
+    );
+    tl.to(
+      "#s3-txt-2",
+      { opacity: 0, filter: "blur(6px)", duration: 0.26, ease: "power3.in" },
+      3.98
+    );
+
+    // Fade top wash gently out so illuminated pages shine completely unshaded
+    tl.fromTo(
+      "#s3-top-wash",
+      { opacity: 1 },
+      { opacity: 0, duration: 0.65, ease: "power2.inOut" },
+      3.95
+    );
+
+    window.__timelines["scene-03-experience"] = tl;
+  </script>
+</template>

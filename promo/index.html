@@ -1,0 +1,328 @@
+<!doctype html>
+<html
+  lang="fa-IR"
+  dir="rtl"
+  data-composition-variables='[
+    {"id":"app_name","type":"string","label":"تبریک یلدا / نام","default":"یلدایتان مبارک"},
+    {"id":"cta_title","type":"string","label":"تیتر پایانی","default":"فالت رو از حافظ بگیر"},
+    {"id":"cta_sub","type":"string","label":"متن دعوت پایانی","default":"همین امشب، تجربه‌اش کن"},
+    {"id":"app_url","type":"string","label":"آدرس سایت / لینک","default":"faal.navidam.ir"},
+    {"id":"attribution","type":"string","label":"منبع اشعار","default":"اشعار از دیوان حافظ شیرازی"},
+    {"id":"music_credit","type":"string","label":"نوازندهٔ سه‌تار","default":"سه‌تار: Alireza Farrokhzadi · CC BY 3.0"}
+  ]'
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1" />
+    <title>شب یلدا و فالِ حافظش — ویدیوی معرفی ۹:۱۶</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #07060b;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #07060b;
+      }
+      /* Subtle organic paper/film grain overlay at 2.4% opacity */
+      #film-grain {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        pointer-events: none;
+        opacity: 0.024;
+        z-index: 90;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="46"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+    >
+      <!-- Scene 01: Hook — digital noise into silence & «شب یلدا و فالِ حافظش» (0.0 - 5.2s) -->
+      <div
+        id="scene-01-hook"
+        data-composition-id="scene-01-hook"
+        data-composition-src="compositions/scene-01-hook.html"
+        data-start="0"
+        data-duration="5.2"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <!-- Scene 02: Closed Divan — «اگر دیوان حافظ کنارت نیست...» + URL (5.2 - 11.8s) -->
+      <div
+        id="scene-02-invitation"
+        data-composition-id="scene-02-invitation"
+        data-composition-src="compositions/scene-02-invitation.html"
+        data-start="5.2"
+        data-duration="6.6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <!-- Scene 03: Real tap & book-opening sequence (11.8 - 21.8s) -->
+      <div
+        id="scene-03-experience"
+        data-composition-id="scene-03-experience"
+        data-composition-src="compositions/scene-03-experience.html"
+        data-start="11.8"
+        data-duration="10"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <!-- Scene 04: Real Ghazal #31 & Faal interpretation (21.8 - 30.8s) -->
+      <div
+        id="scene-04-discovery"
+        data-composition-id="scene-04-discovery"
+        data-composition-src="compositions/scene-04-discovery.html"
+        data-start="21.8"
+        data-duration="9"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <!-- Scene 05: Real Share Sheet & 4 Story templates (30.8 - 38.8s) -->
+      <div
+        id="scene-05-share"
+        data-composition-id="scene-05-share"
+        data-composition-src="compositions/scene-05-share.html"
+        data-start="30.8"
+        data-duration="8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <!-- Scene 06: Yalda Night closing lockup & URL (38.8 - 46.0s) -->
+      <div
+        id="scene-06-ending"
+        data-composition-id="scene-06-ending"
+        data-composition-src="compositions/scene-06-ending.html"
+        data-start="38.8"
+        data-duration="7.2"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <!-- === MOTION & TACTILE SFX LANE (Track 2 — non-overlapping!) === -->
+      <audio
+        id="sfx-digital-noise"
+        class="clip"
+        src="assets/audio/sfx-digital-noise.wav"
+        data-start="0"
+        data-duration="1.65"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+
+      <audio
+        id="sfx-silence-drop"
+        class="clip"
+        src="assets/audio/sfx-silence-drop.wav"
+        data-start="1.68"
+        data-duration="1.1"
+        data-track-index="2"
+        data-volume="0.34"
+      ></audio>
+
+      <audio
+        id="sfx-soft-swell"
+        class="clip"
+        src="assets/audio/sfx-soft-swell.wav"
+        data-start="5.2"
+        data-duration="1.6"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+
+      <audio
+        id="sfx-tap"
+        class="clip"
+        src="assets/audio/sfx-tap.wav"
+        data-start="12.2"
+        data-duration="0.18"
+        data-track-index="2"
+        data-volume="0.32"
+      ></audio>
+
+      <!-- Authentic book-cover opening & page-flutter SFX (kept tactile & gentle!) -->
+      <audio
+        id="sfx-book-open"
+        class="clip"
+        src="assets/audio/book-open-sfx.wav"
+        data-start="12.53"
+        data-duration="7.28"
+        data-track-index="2"
+        data-volume="0.42"
+        data-fade-in="0.1"
+        data-fade-out="0.85"
+      ></audio>
+
+      <!-- Subtle harmonic zoom swell extracted from real third.mp4 -->
+      <audio
+        id="sfx-zoom-swell"
+        class="clip"
+        src="assets/audio/sfx-zoom-swell.wav"
+        data-start="19.82"
+        data-duration="2.0"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+
+      <!-- Soft parchment pull-back into real Ghazal app screen -->
+      <audio
+        id="sfx-whoosh-paper"
+        class="clip"
+        src="assets/audio/sfx-whoosh-paper.wav"
+        data-start="21.84"
+        data-duration="0.9"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+
+      <!-- Crisp single page turn when switching to «تعبیر غزل» -->
+      <audio
+        id="sfx-page-turn"
+        class="clip"
+        src="assets/audio/sfx-page-turn.wav"
+        data-start="26.22"
+        data-duration="0.63"
+        data-track-index="2"
+        data-volume="0.34"
+      ></audio>
+
+      <!-- Soft sheet-rise air whoosh for Share Sheet dialog -->
+      <audio
+        id="sfx-sheet-rise"
+        class="clip"
+        src="assets/audio/sfx-sheet-rise.wav"
+        data-start="30.86"
+        data-duration="0.55"
+        data-track-index="2"
+        data-volume="0.26"
+      ></audio>
+
+      <!-- 4 distinct tactile paper-card slide foley sounds (Story templates) -->
+      <audio
+        id="sfx-card-1"
+        class="clip"
+        src="assets/audio/sfx-card-1.wav"
+        data-start="33.16"
+        data-duration="0.43"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+      <audio
+        id="sfx-card-2"
+        class="clip"
+        src="assets/audio/sfx-card-2.wav"
+        data-start="34.5"
+        data-duration="0.44"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+      <audio
+        id="sfx-card-3"
+        class="clip"
+        src="assets/audio/sfx-card-3.wav"
+        data-start="35.86"
+        data-duration="0.43"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+      <audio
+        id="sfx-card-4"
+        class="clip"
+        src="assets/audio/sfx-card-4.wav"
+        data-start="37.14"
+        data-duration="0.46"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+
+      <!-- Quiet low warm closing settle as final Yalda lockup lands -->
+      <audio
+        id="sfx-ending-settle"
+        class="clip"
+        src="assets/audio/sfx-ending-settle.wav"
+        data-start="38.88"
+        data-duration="2.2"
+        data-track-index="2"
+        data-volume="0.28"
+      ></audio>
+
+      <!-- Recorded Persian narration (cleaned, gently leveled; original preserved at narration-placeholder.wav) -->
+      <audio
+        id="narration-track"
+        class="clip"
+        src="assets/audio/narration-mixed.wav"
+        data-start="0"
+        data-duration="44.5"
+        data-track-index="3"
+        data-volume="1"
+      ></audio>
+
+      <!--
+        Solo Persian Setar improvisation by Alireza Farrokhzadi (CC BY 3.0, Freesound #256120).
+        Starts right out of silence at 2.08s («شب یلدا و فالِ حافظش»), gently EQ-carved for voice,
+        ducked during speech, swelled through the book-opening pause & closing hold.
+        Credit in caption: Setar by Alireza Farrokhzadi (sonsbcnintercultural, Freesound, CC BY 3.0).
+      -->
+      <audio
+        id="music-bed"
+        class="clip"
+        src="assets/audio/setar-alireza-bed.wav"
+        data-start="2.08"
+        data-duration="43.92"
+        data-track-index="4"
+        data-volume="1"
+      ></audio>
+
+      <!-- Subtle static film grain for organic depth -->
+      <svg id="film-grain" viewBox="0 0 1080 1920" aria-hidden="true" data-layout-ignore>
+        <filter id="hf-grain-filter">
+          <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="1080" height="1920" filter="url(#hf-grain-filter)" />
+      </svg>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

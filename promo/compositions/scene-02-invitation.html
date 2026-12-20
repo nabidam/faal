@@ -1,0 +1,213 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-300.woff2") format("woff2");
+      font-weight: 300;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("assets/fonts/vazirmatn-latin-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "Lalezar";
+      src: url("assets/fonts/lalezar-arabic-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background-color: #07060b;
+      direction: rtl;
+      font-family: "Vazirmatn", sans-serif;
+    }
+
+    #s2-book-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    #s2-book-img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      object-fit: cover;
+      transform-origin: 50% 48%;
+    }
+
+    /* Candlelit vignette with ultra-subtle Yalda oxblood warmth at the dark edge */
+    #s2-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(7, 6, 11, 0.84) 0%, rgba(7, 6, 11, 0.28) 28%, rgba(7, 6, 11, 0) 48%, rgba(7, 6, 11, 0.22) 78%, rgba(7, 6, 11, 0.8) 100%),
+        radial-gradient(ellipse 80% 70% at 50% 48%, rgba(7, 6, 11, 0) 38%, rgba(44, 12, 18, 0.42) 86%, rgba(7, 6, 11, 0.65) 100%);
+      pointer-events: none;
+    }
+
+    #s2-curtain {
+      position: absolute;
+      inset: 0;
+      background: #07060b;
+    }
+
+    /* Text cleanly in the upper dark-wood negative space above the leather cover */
+    .s2-copy-wrap {
+      position: absolute;
+      left: 150px;
+      top: 266px;
+      width: 780px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      z-index: 5;
+    }
+
+    #s2-line-1, #s2-line-2 {
+      margin: 0;
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 400;
+      font-size: 44px;
+      line-height: 1.5;
+      color: #f4eedd;
+      text-shadow: 0 2px 18px rgba(7, 6, 11, 0.88);
+      opacity: 0;
+    }
+
+    #s2-url-pill {
+      margin-top: 6px;
+      padding: 8px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(227, 192, 120, 0.48);
+      background: rgba(11, 9, 18, 0.72);
+      font-family: "Vazirmatn", sans-serif;
+      font-weight: 400;
+      font-size: 30px;
+      line-height: 1.25;
+      color: #e3c078;
+      direction: ltr;
+      unicode-bidi: isolate;
+      opacity: 0;
+    }
+
+    #s2-rule {
+      position: absolute;
+      left: 512px;
+      top: 382px;
+      width: 56px;
+      height: 2px;
+      background: #e3c078;
+      transform-origin: center center;
+      z-index: 5;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-02-invitation" data-width="1080" data-height="1920">
+    <div id="s2-book-wrap" data-layout-allow-overflow>
+      <img id="s2-book-img" src="assets/media/book-poster.jpg" alt="دیوان حافظ بسته" />
+      <div id="s2-vignette"></div>
+      <div id="s2-curtain"></div>
+    </div>
+
+    <div id="s2-cap-1" class="s2-copy-wrap clip" data-start="0.35" data-duration="3.1" data-beat="no-book">
+      <p id="s2-line-1">اگر دیوان حافظ کنارت نیست...</p>
+    </div>
+
+    <div id="s2-cap-2" class="s2-copy-wrap clip" data-start="3.45" data-duration="3.0" data-beat="app-url">
+      <p id="s2-line-2">اینجا همیشه در دسترس است</p>
+      <span id="s2-url-pill" data-var-text="app_url">faal.navidam.ir</span>
+    </div>
+
+    <div id="s2-rule" class="clip" data-start="0.45" data-duration="5.9"></div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Emerge smoothly from pure night ink
+    tl.fromTo(
+      "#s2-curtain",
+      { opacity: 1 },
+      { opacity: 0, duration: 0.9, ease: "power2.out" },
+      0
+    );
+
+    // Majestic slow pull-back from embossed gold medallion to full book table —
+    // lands EXACTLY at scale 1.0 / y 0 so Scene 03 matches frame-perfectly!
+    tl.fromTo(
+      "#s2-book-img",
+      { scale: 1.16, y: 18 },
+      { scale: 1.0, y: 0, duration: 6.6, ease: "power2.out" },
+      0
+    );
+
+    // Line 1: «اگر دیوان حافظ کنارت نیست...»
+    tl.fromTo(
+      "#s2-line-1",
+      { opacity: 0, filter: "blur(8px)", y: 8 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.5, ease: "expo.out" },
+      0.42
+    );
+    tl.fromTo(
+      "#s2-rule",
+      { scaleX: 0, opacity: 0 },
+      { scaleX: 1, opacity: 1, duration: 0.48, ease: "expo.out" },
+      0.65
+    );
+    tl.to(
+      "#s2-line-1",
+      { opacity: 0, filter: "blur(6px)", duration: 0.25, ease: "power3.in" },
+      3.15
+    );
+
+    // Line 2: «اینجا همیشه در دسترس است» + app URL
+    tl.fromTo(
+      "#s2-line-2",
+      { opacity: 0, filter: "blur(8px)", y: 8 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.48, ease: "expo.out" },
+      3.52
+    );
+    tl.fromTo(
+      "#s2-url-pill",
+      { opacity: 0, y: 8 },
+      { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" },
+      3.82
+    );
+
+    // Fade cleanly before Scene 03 takes over
+    tl.to("#s2-rule", { opacity: 0, duration: 0.2 }, 3.15);
+    tl.to(
+      "#s2-line-2",
+      { opacity: 0, filter: "blur(6px)", duration: 0.28, ease: "power3.in" },
+      6.08
+    );
+    tl.to(
+      "#s2-url-pill",
+      { opacity: 0, filter: "blur(6px)", duration: 0.24, ease: "power3.in" },
+      6.1
+    );
+
+    window.__timelines["scene-02-invitation"] = tl;
+  </script>
+</template>
