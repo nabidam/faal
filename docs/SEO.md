@@ -29,10 +29,10 @@ Do not add unrelated keywords; relevance is the whole point.
 | OG / Twitter | title, description, 1200×630 PNG, `og:locale=fa_IR` |
 | Headings | exactly one `h1` in any state (the doorway and the manuscript share it) |
 | Body copy | real text, no image-only copy, no lorem ipsum |
-| Internal links | none (single page); a draw is URL-less |
+| Internal links | one: «دربارهٔ فال» on the door, and one way back from it; a draw is URL-less |
 | External links | none (zero third-party requests) |
 | Structured data | `WebSite` + `Organization` + `WebPage`, all `fa-IR` |
-| Sitemap | one URL, `lastmod`, `changefreq weekly`, `priority 1.0` |
+| Sitemap | two URLs (`/` and `/درباره/`), `lastmod`, `changefreq`, `priority` |
 | 404 | Astro page, Persian, `noindex, follow`, link home |
 
 ## Technical
@@ -106,7 +106,8 @@ Why there are no ghazal pages, though an earlier draft of the roadmap promised t
 
 What that means:
 
-- `sitemap.xml` keeps its single URL. It never grows a ghazal entry.
+- `sitemap.xml` carries two URLs — the door and «دربارهٔ فال». It never grows a ghazal
+  entry, and the explainer describes the draw rather than indexing poems.
 - `robots.txt` keeps `Allow: /` and the `Sitemap:` line; the app is indexable, so no rule
   is needed.
 - The head — title, description, canonical, `og:url`, `og:image`, JSON-LD `@graph`,

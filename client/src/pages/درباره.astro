@@ -1,0 +1,115 @@
+---
+// The one static page behind the door: how a draw works, where the text comes
+// from, and what the site refuses to remember. It is the only URL besides `/`
+// in the sitemap; there is still no per-ghazal page. Night ground only — paper
+// belongs to the reading, never to the approach.
+import '../styles/base.css';
+import '../styles/about.css';
+
+const url = 'https://faal.navidam.ir/درباره/';
+const title = 'فال حافظ چگونه گرفته می‌شود | فال حافظ';
+const description =
+  'نیت، گشودن دیوان، یک غزل کامل با تعبیرش. متن از تصحیح گنجور و تعبیر از نسخهٔ چاپی؛ بدون حساب، بدون تاریخچه، بدون ذخیرهٔ نیت.';
+---
+
+<!doctype html>
+<html lang="fa-IR" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="alternate" hreflang="fa-IR" href={url} />
+    <link rel="alternate" hreflang="x-default" href={url} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#07060b" />
+    <meta name="color-scheme" content="dark" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="فال حافظ" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content="https://faal.navidam.ir/assets/img/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="https://faal.navidam.ir/assets/img/og.png" />
+
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="preload" href="/assets/fonts/vazirmatn-arabic-300.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/mirza-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+
+    <script is:inline type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://faal.navidam.ir/درباره/#webpage",
+            "url": "https://faal.navidam.ir/درباره/",
+            "name": "فال حافظ چگونه گرفته می‌شود",
+            "description": "نیت، گشودن دیوان، یک غزل کامل با تعبیرش؛ متن از تصحیح گنجور و تعبیر از نسخهٔ چاپی.",
+            "inLanguage": "fa-IR",
+            "isPartOf": { "@id": "https://faal.navidam.ir/#website" },
+            "about": { "@id": "https://faal.navidam.ir/#website" }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <main class="about">
+      <article class="about__inner">
+        <h1>فال حافظ چگونه گرفته می‌شود</h1>
+        <p class="about__lead">
+          این سایت یک کار می‌کند: یک غزل کامل از حافظ را با تعبیرش نشان می‌دهد. نه بیشتر، نه
+          کمتر.
+        </p>
+
+        <section>
+          <h2>نیت، سپس گشودن</h2>
+          <p>
+            نیت را در دل می‌گیری و صفحه را لمس می‌کنی. کتاب باز می‌شود و یک غزل از دیوان برایت
+            گشوده می‌شود؛ همان لحظه، بی‌آنکه چیزی نوشته یا فرستاده شود.
+          </p>
+        </section>
+
+        <section>
+          <h2>غزل، نه یک بیت</h2>
+          <p>
+            هر فال یک غزل کامل است، از مطلع تا مقطع، با تعبیری که به همان غزل تعلق دارد. تعبیر
+            صفحهٔ جدای خودش را دارد؛ پس از خواندن غزل، «تعبیر فال» را باز می‌کنی.
+          </p>
+        </section>
+
+        <section>
+          <h2>متن از کجاست</h2>
+          <p>
+            متن غزل‌ها از تصحیح گنجور گرفته شده و در یک نسخهٔ ثابت نگه داشته می‌شود. تعبیرها از
+            ضمیمهٔ «تعبیر غزل» در یک دیوان چاپی خوانده شده‌اند و یکی‌یکی بازبینی می‌شوند؛ تعبیری
+            که بازبینی نشده باشد منتشر نمی‌شود.
+          </p>
+        </section>
+
+        <section>
+          <h2>چه چیزی نگه داشته نمی‌شود</h2>
+          <p>
+            هیچ چیزی از تو نگه داشته نمی‌شود: نه حسابی، نه تاریخچه‌ای از فال‌ها، نه کوکی‌ای که
+            نیت را یادش بماند. با بستن صفحه، فال تمام می‌شود؛ نشانی‌ای برای برگشتن به آن وجود
+            ندارد. اگر خواستی فال را با کسی قسمت کنی، می‌توانی از آن تصویر بسازی.
+          </p>
+        </section>
+
+        <p class="about__back"><a href="/">بازگشت به دیوان</a></p>
+      </article>
+    </main>
+  </body>
+</html>

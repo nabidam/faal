@@ -20,7 +20,8 @@ What it asserts, in order:
     json-ld    the application/ld+json block parses and carries an fa-IR node
     csp        the production policy on the page
     robots     `/robots.txt` is 200 and carries `Allow: /` and `Sitemap:`
-    sitemap    `/sitemap.xml` is 200 and carries exactly one `<loc>`
+    sitemap    `/sitemap.xml` is 200 and carries exactly the two indexable URLs
+    about      `/درباره/` is 200, `index, follow`, canonical, one <h1>, same CSP
     og image   `/assets/img/og.png` is 200
     _astro     the page's own CSS and JS are 200, immutable, under the same CSP
     templates  `/templates/index.json` parses and its previews are 200 under that CSP
@@ -54,10 +55,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 DEFAULT_SITE = "https://faal.navidam.ir/"
 PRODUCTION_HOST = "faal.navidam.ir"
+ABOUT_URL = "https://faal.navidam.ir/%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87/"
 TIMEOUT = 20
 
 # The rate-limit trip (R5): 25 draws in one burst, then one 2 s later — 26
@@ -299,11 +301,37 @@ def main(argv: list[str]) -> int:
 
     status, _, text, _ = fetch(urljoin(site, "sitemap.xml"))
     sitemap = text.decode("utf-8", "replace")
-    locs = sitemap.count("<loc>")
-    if status == 200 and locs == 1:
-        report.ok("sitemap", f"{status}  {locs} URL")
+    locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
+    expected_locs = ["https://faal.navidam.ir/", ABOUT_URL]
+    if status == 200 and locs == expected_locs:
+        report.ok("sitemap", f"{status}  {len(locs)} URLs")
     else:
-        report.fail("sitemap", f"status {status}; expected one <loc>, found {locs}")
+        report.fail("sitemap", f"status {status}; expected {expected_locs}, found {locs}")
+
+    # The explainer is the only second URL: indexable, self-canonical, one h1,
+    # and served under the same CSP as the page it explains.
+    status, about_headers, about_body, _ = fetch(site + quote("درباره/"))
+    about = about_body.decode("utf-8", "replace")
+    about_canonical = re.search(
+        r'<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"', about, re.IGNORECASE
+    )
+    about_robots = meta_robots(about)
+    if (
+        status == 200
+        and "index" in about_robots
+        and "noindex" not in about_robots
+        and about_canonical
+        and unquote(about_canonical.group(1)) == unquote(ABOUT_URL)
+        and len(re.findall(r"<h1\b", about, re.IGNORECASE)) == 1
+        and header(about_headers, "Content-Security-Policy") == page_csp
+    ):
+        report.ok("about", f"{status}  index, follow  canonical  one h1  same CSP")
+    else:
+        report.fail(
+            "about",
+            f"status {status}; robots {about_robots!r}; "
+            f"canonical {about_canonical.group(1) if about_canonical else '(missing)'!r}",
+        )
 
     status, _, _, _ = fetch(urljoin(site, "assets/img/og.png"))
     if status == 200:

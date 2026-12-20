@@ -200,12 +200,19 @@ state at first paint, no video is requested, and no transition is defined. Under
 ## Components
 
 **Doorway.** Poster of the closed book at 78vh on desktop, full-bleed on mobile; نیّت line; the
-book is a `<button>` labelled «گشودن دیوان» with a 64 px hit area; the image is `alt=""`. It has
+book is a `<button>` labelled «گشودن دیوان» with a 64 px hit area; the image is `alt=""`. Under
+the نیّت heading sits one muted promise line — what a draw gives, and what it never keeps — and
+under the instruction the only other control on the night ground: «دربارهٔ فال», one quiet gold
+text link to the explainer, which keeps its own 44 px height without painting a button. It has
 three states: **idle** (a quiet `--text-muted` rule and `--text` label), **armed** (while pressed:
 the rule and label warm to `--gold` over an `--ink-800` inset, and the target lifts by 1.012 in
-180 ms), and **loading** (400 ms on the shut book with «کتاب گشوده می‌شود…», the target disabled,
-the poster unchanged). Nothing on the night ground animates on its own — no looping glow, no
-drifting gradient.
+180 ms), and **loading** (400 ms on the shut book, the target and the link gone, the poster
+unchanged). Nothing on the night ground animates on its own — no looping glow, no drifting
+gradient.
+
+On a phone held sideways the two bands are one line deep, so the frame turns with the device: the
+poster keeps the whole height at the inline-end, its edges dissolved in the same candlelit
+vignette, and the copy column takes the ink beside it — nothing is painted on the cover.
 
 **Cinematic.** One `<video>` element for the whole ritual (the cover, the dive and the zoom are
 joined into a single asset), `playsinline muted`, no audio, no controls, no PiP; skip is the first

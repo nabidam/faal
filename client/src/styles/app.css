@@ -142,8 +142,10 @@
 
 .doorway__top {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   height: 22%;
   padding-block-start: max(1rem, env(safe-area-inset-top));
 }
@@ -217,6 +219,58 @@
   }
 }
 
+.doorway__band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 44ch;
+}
+
+/* The promise, before the instruction. Muted rather than gold: gold belongs to
+   the one interactive line below it. */
+.doorway__offer {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 300;
+  font-size: clamp(0.74rem, 0.7rem + 0.22vw, 0.86rem);
+  line-height: 1.75;
+  text-wrap: balance;
+  text-shadow: 0 1px 12px color-mix(in srgb, var(--ink) 92%, transparent);
+}
+
+/* A quiet link, not a button: underlined text that takes its own taps above the
+   full-screen target, with the target's 44 px height without painting one. */
+.doorway__about {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  color: var(--gold);
+  font-weight: 300;
+  font-size: clamp(0.78rem, 0.74rem + 0.2vw, 0.86rem);
+  line-height: 1.6;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.38em;
+  text-decoration-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  text-shadow: 0 1px 12px color-mix(in srgb, var(--ink) 92%, transparent);
+  pointer-events: auto;
+  border-radius: 2px;
+  transition: text-decoration-color 180ms ease-out, color 180ms ease-out;
+}
+
+.doorway__about:hover {
+  text-decoration-color: var(--gold);
+}
+
+.doorway__about:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
 .doorway__intent {
   max-width: 44ch;
   margin: 0;
@@ -275,6 +329,52 @@
   outline-offset: 3px;
 }
 
+/* A phone on its side has no height to spare: a full-height book leaves the
+   two wood bands about one line deep, and a second line would be painted on
+   the cover. So the frame turns with the device — the book keeps the whole
+   height at the inline-end, and the copy takes the ink beside it, where no
+   scrim is needed at all. */
+@media (max-height: 520px) and (min-aspect-ratio: 1 / 1) {
+  .doorway__poster {
+    inset-inline-start: auto;
+    inset-inline-end: max(5vw, 1.5rem);
+    margin-inline: 0;
+    mask-image: radial-gradient(
+      ellipse 50% 46% at 50% 50%,
+      var(--ink) 52%,
+      transparent 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      ellipse 50% 46% at 50% 50%,
+      var(--ink) 52%,
+      transparent 100%
+    );
+  }
+
+  .doorway__overlay {
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.75rem;
+    padding-inline-end: calc(56.25dvh + 9vw);
+  }
+
+  .doorway__top {
+    height: auto;
+    gap: 0.35rem;
+    padding-block-start: 0;
+  }
+
+  .doorway__bottom {
+    min-height: 0;
+    padding-block-end: 0;
+  }
+
+  .doorway__offer {
+    max-width: 42ch;
+    line-height: 1.7;
+  }
+}
+
 /* Under `prefers-reduced-motion: reduce` nothing moves or breathes; colour and
    state remain intact (R4). */
 @media (prefers-reduced-motion: reduce) {
@@ -291,6 +391,10 @@
   .doorway__intent {
     animation: none;
     opacity: 1;
+  }
+
+  .doorway__about {
+    transition: none;
   }
 }
 

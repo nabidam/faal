@@ -10,4 +10,12 @@
     <xhtml:link rel="alternate" hreflang="fa-IR" href="https://faal.navidam.ir/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://faal.navidam.ir/" />
   </url>
+  <url>
+    <loc>https://faal.navidam.ir/%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="fa-IR" href="https://faal.navidam.ir/%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://faal.navidam.ir/%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87/" />
+  </url>
 </urlset>

@@ -31,7 +31,7 @@ retired coming-soon page keeps its record in [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 client/                    the site — Astro app, built to client/dist/
-client/src/pages/           index.astro (the only page) + 404.astro
+client/src/pages/           index.astro (the door) + درباره.astro (the explainer) + 404.astro
 client/src/islands/         doorway and share-sheet React islands
 client/src/corpus/          fixture vs HTTP adapter seam
 client/public/             everything served verbatim: fonts, icons, og card,
@@ -83,7 +83,7 @@ file and never publishes a fixtures build. Details and rollback: [docs/DEPLOY.md
 - Absolute canonical, `hreflang` (`fa-IR`, `x-default`), `og:url`, `og:image` (1200×630).
 - `<title>` + description aimed at «فال حافظ» / «فال حافظ آنلاین».
 - `robots` = `index, follow, max-image-preview:large`; `robots.txt` allows crawlers and
-  points to the sitemap; `sitemap.xml` has one URL.
+  points to the sitemap; `sitemap.xml` has two URLs: the door and «دربارهٔ فال».
 - JSON-LD `@graph`: `WebSite` + `Organization` + `WebPage` (fa-IR, publisher, primary image).
 - One `h1` in any state, real crawlable text, no text in images.
 - HTML revalidated; hashed assets `immutable`; gzip, HSTS + CSP + `nosniff` from nginx.

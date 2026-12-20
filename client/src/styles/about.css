@@ -1,0 +1,105 @@
+/* The explainer behind the door — night ground, one column, typography only.
+   Tokens come from tokens.css; nothing here declares a colour of its own. */
+
+.about {
+  min-height: 100svh;
+  padding: clamp(2.75rem, 9vh, 6rem) clamp(1.15rem, 5vw, 2rem);
+  background: var(--ink);
+}
+
+.about__inner {
+  max-width: 62ch;
+  margin: 0 auto;
+}
+
+.about h1 {
+  position: relative;
+  margin: 0 0 1.6rem;
+  padding-block-end: 1.15rem;
+  color: var(--text);
+  font-family: 'Mirza', 'Vazirmatn', serif;
+  font-weight: 400;
+  font-size: clamp(1.7rem, 1.3rem + 1.5vw, 2.35rem);
+  line-height: 1.55;
+}
+
+/* One short rule under the title, the same hairline the manuscript uses — not
+   a bar down the side of a box, and not a second ornament. */
+.about h1::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 2.75rem;
+  height: 1px;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--gold) 70%, transparent),
+    transparent
+  );
+}
+
+.about__lead {
+  margin: 0;
+  color: var(--text);
+  font-weight: 300;
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.12rem);
+  line-height: 2;
+  text-wrap: pretty;
+}
+
+.about h2 {
+  margin: 2.6rem 0 0;
+  color: color-mix(in srgb, var(--gold) 78%, var(--text));
+  font-size: clamp(0.92rem, 0.88rem + 0.2vw, 1.02rem);
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.about section p {
+  margin: 0.55rem 0 0;
+  color: var(--text-soft);
+  font-weight: 300;
+  font-size: clamp(0.94rem, 0.9rem + 0.2vw, 1.04rem);
+  line-height: 2.05;
+  text-wrap: pretty;
+}
+
+.about ::selection {
+  background: color-mix(in srgb, var(--gold) 30%, transparent);
+  color: var(--text);
+}
+
+.about__back {
+  margin: clamp(2.5rem, 7vh, 4rem) 0 0;
+}
+
+.about__back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  font-weight: 300;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+  text-decoration-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 2px;
+  transition: text-decoration-color 180ms ease-out;
+}
+
+.about__back a:hover {
+  text-decoration-color: var(--gold);
+}
+
+.about__back a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about__back a {
+    transition: none;
+  }
+}

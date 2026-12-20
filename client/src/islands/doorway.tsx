@@ -656,20 +656,34 @@ export default function Doorway({ base }: { base: string }) {
               </svg>
             </span>
           </div>
+          {/* The promise, directly under the name, in the dark wood above the
+              book: what a draw gives and what it never keeps. Body copy, so the
+              crawler reads the same sentence the reader does. */}
+          <p className="doorway__offer">یک فال کامل؛ یک غزل از حافظ با تعبیرش، نه حسابی، نه دفتری که بماند</p>
         </div>
         <div className="doorway__bottom">
-          {busy ? null : failure ? (
-            <div className="doorway__failure">
-              <p className="doorway__error" role="alert">
-                {FAILURE_TEXT[failure]}
-              </p>
-              <button type="button" className="doorway__retry" onClick={retryFromDoorway}>
-                تلاش دوباره
-              </button>
-            </div>
-          ) : (
-            <p className="doorway__intent">برای گشودن دیوان، هر جای صفحه را لمس کن</p>
-          )}
+          <div className="doorway__band">
+            {busy ? null : failure ? (
+              <div className="doorway__failure">
+                <p className="doorway__error" role="alert">
+                  {FAILURE_TEXT[failure]}
+                </p>
+                <button type="button" className="doorway__retry" onClick={retryFromDoorway}>
+                  تلاش دوباره
+                </button>
+              </div>
+            ) : (
+              <p className="doorway__intent">برای گشودن دیوان، هر جای صفحه را لمس کن</p>
+            )}
+            {/* The only other control on the night ground, and never while the
+                book is busy: the loading state keeps one visible answer, and the
+                cinematic's skip stays the next Tab stop. */}
+            {busy ? null : (
+              <a className="doorway__about" href="/درباره/">
+                دربارهٔ فال
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </main>
