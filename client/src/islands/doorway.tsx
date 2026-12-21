@@ -58,9 +58,21 @@
 // - **the contract gate** — every record, from any adapter or from the test
 //   seam, passes `assertDrawResponse` before it can reach the page.
 //
-// U7 adds the share surface: «ساخت تصویر» opens `islands/share-sheet.tsx`, a
+// U7 adds the share surface: «ساخت تصویر فال» opens `islands/share-sheet.tsx`, a
 // native modal `<dialog>` over the U6 composer, mounted beside the page so the
 // poem's tree, its scroll offset and its reveal are untouched by it.
+//
+// The export discovery pass (owner, 2026-12-21) changes no share behaviour: the
+// foot's primary control now carries the sheet's default template as a real
+// thumbnail and says what it makes, and the فال page offers one quiet invitation
+// after ten seconds of reading it. Both controls call the same `setSharing(true)`
+// seam; the invitation never opens the sheet by itself, is retired for the rest
+// of the reading session when dismissed or when the sheet was already opened,
+// and its «دوباره نشان نده» is the one preference the app remembers (a single
+// `localStorage` flag — never the نیّت, the draw, or anything about the reader).
+// `window.__faalInviteDelayMs` (a positive number) is the documented e2e
+// override for that ten-second wait, in the same spirit as
+// `window.__faalDeadlineMs`; it is read at trigger time and never stored.
 //
 // Media derivatives are committed artifacts, never built at runtime; the exact
 // encode commands are recorded in CONVENTIONS.md § Media.
@@ -92,6 +104,7 @@ import {
   useGhazalAudio,
 } from './audio-player.tsx';
 import ShareSheet from './share-sheet.tsx';
+import { loadDefaultPreview, templateUrl } from '../share/templates';
 // The clip is a build asset, not a `public/` file: Vite hashes it into
 // `/_astro/`, which nginx serves `public, max-age=31536000, immutable`. A
 // re-encode therefore gets a new name instead of hiding behind a stale cache —
@@ -287,6 +300,51 @@ function drawDeadlineMs(): number {
   return typeof override === 'number' && Number.isFinite(override) && override > 0
     ? override
     : DRAW_DEADLINE_MS;
+}
+
+/**
+ * The interpretation invitation waits ten seconds: long enough that it never
+ * arrives as the reader turns the sheet, late enough to be a suggestion after
+ * the فال has been read rather than a popup in front of it.
+ *
+ * `window.__faalInviteDelayMs` shortens the same clock in the e2e (a test cannot
+ * sit through ten seconds); the default is what a reader gets.
+ */
+const INVITE_DELAY_MS = 10_000;
+
+function inviteDelayMs(): number {
+  if (typeof window === 'undefined') return INVITE_DELAY_MS;
+  const override = (window as Window & { __faalInviteDelayMs?: unknown }).__faalInviteDelayMs;
+  return typeof override === 'number' && Number.isFinite(override) && override > 0
+    ? override
+    : INVITE_DELAY_MS;
+}
+
+/**
+ * The invitation's only remembered fact. It is deliberately not a record of a
+ * draw or a نیّت — one boolean, written only when the reader checks «دوباره نشان
+ * نده» and then closes the card, so the app still has nothing about a reader to
+ * lose. A blocked storage surface (private mode, a denied origin) simply leaves
+ * the preference for this page life: `read` falls back to `false`, `write` is a
+ * no-op, and the invitation still dismisses correctly.
+ */
+const INVITE_OPT_OUT_KEY = 'faal.invitation.opt-out';
+
+function readInviteOptOut(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(INVITE_OPT_OUT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeInviteOptOut(): void {
+  try {
+    window.localStorage.setItem(INVITE_OPT_OUT_KEY, '1');
+  } catch {
+    // The preference is still honoured for the rest of this page life.
+  }
 }
 
 /**
@@ -845,6 +903,29 @@ function Page({
   // opening it re-renders the foot without touching the poem or the reveal.
   const [sharing, setSharing] = useState(false);
 
+  // Export discovery (owner, 2026-12-21). Nothing here draws or exports; both
+  // entry points call the one `setSharing(true)` and the sheet does the rest.
+  //
+  // - `invite` is the فال page's suggestion; it is born from a timer, never
+  //   from the sheet, and it is not rendered on the ghazal side.
+  // - `inviteDone` / `sheetSeen` are the reading session's (a page-life ref, so
+  //   a reload forgets them, and «بستن کتاب» starts a new session).
+  // - `inviteOff` is the one remembered preference; `inviteOptOut` is the card's
+  //   own checkbox, which writes nothing on its own.
+  const [invite, setInvite] = useState(false);
+  const [inviteOptOut, setInviteOptOut] = useState(false);
+  const [inviteOff, setInviteOff] = useState(readInviteOptOut);
+  const inviteDone = useRef(false);
+  const sheetSeen = useRef(false);
+  // The foot's export control is the sheet's opener whenever the invitation's
+  // own CTA is pressed: the invitation leaves the DOM, so focus belongs on a
+  // control that will still exist when the modal closes.
+  const shareRef = useRef<HTMLButtonElement | null>(null);
+  // The actual preview of the template the sheet opens on, fetched from the
+  // manifests rather than named here (R11): one real thumbnail, no second
+  // drawing of one, and no template id in this bundle.
+  const [exportThumb, setExportThumb] = useState<string | null>(null);
+
   // Reduced motion is settled *before* the poetry's first paint: no gate, no
   // keyframes, no attribute change to observe (R4, DESIGN § Reveal).
   const [reveal, setReveal] = useState<Reveal>(() =>
@@ -988,6 +1069,85 @@ function Page({
     headRef.current?.focus({ preventScroll: true });
   }, []);
 
+  // Retiring the card is one operation: it never comes back this session, and
+  // if the reader had checked «دوباره نشان نده» that is the one thing written
+  // to storage. Checking the box alone writes nothing — a reader who checks it
+  // and then keeps reading has not asked to stop the suggestion, and opening the
+  // sheet from the foot is not an opt-out either.
+  const settleInvite = useCallback(() => {
+    inviteDone.current = true;
+    setInvite(false);
+    if (inviteOptOut) {
+      writeInviteOptOut();
+      setInviteOff(true);
+    }
+  }, [inviteOptOut]);
+
+  const dismissInvite = useCallback(() => {
+    const active = document.activeElement;
+    const inside = active instanceof HTMLElement && active.closest('.invite') !== null;
+    settleInvite();
+    // The card's close button leaves with it; the heading is the page's stable
+    // focus target, and `preventScroll` keeps the interpretation where it was.
+    if (inside) {
+      window.requestAnimationFrame(() => headRef.current?.focus({ preventScroll: true }));
+    }
+  }, [settleInvite]);
+
+  // The one share door. Wherever it is pressed, the same sheet opens; the
+  // invitation is retired and the foot's control is made the opener first, so
+  // the modal's return-of-focus lands on a control that still exists.
+  const openSheet = useCallback(
+    (fromInvite = false) => {
+      if (drawing) return;
+      sheetSeen.current = true;
+      if (fromInvite) shareRef.current?.focus({ preventScroll: true });
+      if (invite) settleInvite();
+      setSharing(true);
+    },
+    [drawing, invite, settleInvite],
+  );
+
+  // One thumbnail for both entry points: the manifest's own preview of the
+  // template the sheet opens on. A failed fetch costs the picture, never the
+  // control — both entry points still open the sheet.
+  useEffect(() => {
+    let cancelled = false;
+    void loadDefaultPreview({ base })
+      .then((preview) => {
+        if (!cancelled) setExportThumb(templateUrl(base, preview));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [base]);
+
+  // The trigger: ten seconds on the فال page, never on the poem, never after the
+  // sheet has been opened, and cancelled the moment the page turns back before
+  // it fires. `inviteDone` makes it one suggestion per reading session.
+  useEffect(() => {
+    if (view !== 'faal' || inviteOff || inviteDone.current || sheetSeen.current) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled || inviteDone.current || sheetSeen.current) return;
+      inviteDone.current = true;
+      setInvite(true);
+    }, inviteDelayMs());
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [view, inviteOff]);
+
+  // Belt and braces: any route into the sheet marks the session as shared, and a
+  // card that is already up comes down rather than sitting under the dialog.
+  useEffect(() => {
+    if (!sharing) return;
+    sheetSeen.current = true;
+    if (invite) settleInvite();
+  }, [sharing, invite, settleInvite]);
+
   // The seeded entry is this page as it arrived: the poem. Back from the فال
   // page therefore turns the sheet instead of leaving the site, and Back from
   // the poem still leaves — there is no further history the site owns.
@@ -1104,6 +1264,76 @@ function Page({
                       faal.text
                     )}
                   </p>
+                  {/* The invitation (owner, 2026-12-21): a suggestion, in the
+                      field's own flow after the oracle, so it can never cover a
+                      line of it and never floats over the colophon. It is born
+                      ten seconds after this side of the sheet became active,
+                      only once, and only if the sheet has not been opened. */}
+                  {invite ? (
+                    <aside className="invite" aria-labelledby="invite-title">
+                      {exportThumb ? (
+                        <span className="invite__preview" aria-hidden="true">
+                          <img
+                            src={exportThumb}
+                            alt=""
+                            width={180}
+                            height={320}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </span>
+                      ) : null}
+                      <div className="invite__body">
+                        <h2 className="invite__title" id="invite-title">
+                          فال قشنگت رو نگه دار
+                          <span className="invite__spark" aria-hidden="true">
+                            {' '}
+                            ✨
+                          </span>
+                        </h2>
+                        <p className="invite__text">
+                          به شکل یک تصویر زیبا ذخیره یا به اشتراک بگذار
+                        </p>
+                      </div>
+                      <div className="invite__actions">
+                        <button
+                          type="button"
+                          className="invite__cta"
+                          aria-disabled={drawing ? 'true' : undefined}
+                          onClick={() => openSheet(true)}
+                        >
+                          ساخت تصویر فال
+                        </button>
+                        <label className="invite__optout">
+                          <input
+                            type="checkbox"
+                            checked={inviteOptOut}
+                            onChange={(event) =>
+                              setInviteOptOut(event.currentTarget.checked)
+                            }
+                          />
+                          <span className="invite__optout-box" aria-hidden="true" />
+                          <span className="invite__optout-label">دوباره نشان نده</span>
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        className="invite__close"
+                        aria-label="بستن پیشنهاد"
+                        onClick={dismissInvite}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path
+                            d="M6 6l12 12M18 6 6 18"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    </aside>
+                  ) : null}
                   {/* The end of the ritual, after the last line the reader was
                       given (critique F11). Quiet: no gold, one hairline. */}
                   <button type="button" className="page__close" onClick={onCloseBook}>
@@ -1139,15 +1369,24 @@ function Page({
                   </button>
                   <AudioPlayButton audio={audio} disabled={drawing} />
                   <button
+                    ref={shareRef}
                     type="button"
-                    className="page__control page__control--primary"
+                    className="page__control page__control--primary page__control--export"
                     aria-disabled={drawing ? 'true' : undefined}
-                    onClick={() => {
-                      if (drawing) return;
-                      setSharing(true);
-                    }}
+                    onClick={() => openSheet()}
                   >
-                    ساخت تصویر
+                    {exportThumb ? (
+                      <img
+                        className="page__export-thumb"
+                        src={exportThumb}
+                        alt=""
+                        width={180}
+                        height={320}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : null}
+                    <span className="page__control-label">ساخت تصویر فال</span>
                   </button>
                 </>
               ) : (
@@ -1168,19 +1407,24 @@ function Page({
                     فال دوباره
                   </button>
                   <button
+                    ref={shareRef}
                     type="button"
                     className="page__control page__control--primary"
                     aria-disabled={drawing ? 'true' : undefined}
-                    onClick={() => {
-                      if (drawing) return;
-                      setSharing(true);
-                    }}
+                    onClick={() => openSheet()}
                   >
-                    ساخت تصویر
+                    ساخت تصویر فال
                   </button>
                 </>
               )}
             </div>
+            {/* One quiet line under the colophon, only where the sheet is wide
+                enough that it cannot crowd the controls or the ornament. It is
+                the sentence the control's new label implies; narrow phones drop
+                it rather than take a line from the poem. */}
+            {view === 'ghazal' ? (
+              <p className="page__export-note">فال خودت رو به یک تصویر زیبا تبدیل کن</p>
+            ) : null}
             {/* Screen C `error`: the content above is kept, the sentence and
                 the way back sit at the end of the same colophon. */}
             {failure ? (

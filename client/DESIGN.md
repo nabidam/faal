@@ -249,17 +249,33 @@ type is sized off the page box (`cqi`), not the viewport, so the measure stays n
 at every width: 14 px at 320, 16–17 px at 390, 21–22 px at the 640 cap. The printed appendix's
 opening «ای صاحب فال،» is set on its own line — presentation only, the text is untouched — and
 the block carries no rule above it. «بازگشت به غزل» turns back; «فال دوباره» draws a new فال and
-keeps the reader on the فال page; «ساخت تصویر» opens the studio; «بستن کتاب» ends the ritual and
-returns to the shut book.
+keeps the reader on the فال page; «ساخت تصویر فال» opens the studio; «بستن کتاب» ends the ritual
+and returns to the shut book.
+
+**Export invitation.** Ten seconds into the فال page, and only then, one suggestion joins the
+oracle's own flow: a compact parchment card after the فال text and before «بستن کتاب» — its real
+Heritage template thumbnail, «فال قشنگت رو نگه دار», «به شکل یک تصویر زیبا ذخیره یا به اشتراک
+بگذار», the same «ساخت تصویر فال» door, «دوباره نشان نده», and a close control. It is never
+modal, never opens the sheet by itself, and never sits on a line: the field simply grows and the
+reader can scroll to it. It appears once per reading session, is retired when dismissed or when
+the sheet opens (so a reader who already shared is never asked), and starts over when the book is
+closed. Its entrance is one 240 ms fade and a 6 px rise, `none` under reduced motion. Only
+«دوباره نشان نده» is remembered, and only when the card is retired with the box checked: one
+`localStorage` boolean (`faal.invitation.opt-out`), never the نیّت, the draw or anything about the
+reader; a blocked storage surface degrades to the session.
 
 **Foot.** A fixed colophon in the clear band below the field (x 16 %–84 %, top 80 %), not part
 of the field's flow: the page's controls only. On the ghazal page that is «تعبیر غزل», the
-icon-only play trigger and «ساخت تصویر»; on the فال page it is «بازگشت به غزل», «فال دوباره»
-and «ساخت تصویر». No caption, no source label, no edition (owner, 2026-12-19). Text-first with
+icon-only play trigger and «ساخت تصویر فال», which carries the real Heritage preview as its
+leading mark; on the فال page it is «بازگشت به غزل», «فال دوباره» and «ساخت تصویر فال». The
+export control's supporting line («فال خودت رو به یک تصویر زیبا تبدیل کن») sits under the row
+only at a container ≥480 px; narrower phones keep the thumbnail and the label and give the line
+back to the poem. No caption, no source label, no edition (owner, 2026-12-19). Text-first with
 a 1.5 px rule, not filled chips; share is primary on the فال page. Every control is a 44 px
-target, the three sit at least 20 px apart, and «فال دوباره» starts a second group so the
-irreversible redraw is not beside the safe way back. Nothing is placed on the ink or on the
-ornament, so the artifact stays pure at every viewport and no control floats over the page.
+target, the three sit at least 20 px apart (12 px under 360 px, so the longer label still fits
+one line), and «فال دوباره» starts a second group so the irreversible redraw is not beside the
+safe way back. Nothing is placed on the ink or on the ornament, so the artifact stays pure at
+every viewport and no control floats over the page.
 
 **Share sheet.** Native `<dialog>`; bottom sheet on mobile (radius 20 px top), centred 720 px
 panel on desktop; backdrop `rgba(7,6,11,0.62)`; template radios show a check, not only a gold

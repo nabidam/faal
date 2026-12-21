@@ -27,7 +27,7 @@ import { expect, test, type Page } from 'playwright/test';
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
 const REDRAW = 'فال دوباره';
-const SHARE = 'ساخت تصویر';
+const SHARE = 'ساخت تصویر فال';
 const SAVE = 'ذخیرهٔ تصویر';
 
 /** The 25-couplet layout record, so the field has something to scroll: every
@@ -151,8 +151,8 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await expect(page.getByRole('button', { name: /پخش صوت غزل/ })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
   await page.keyboard.press('Tab');
-  expect(await focused(page), '«ساخت تصویر» follows the audio play button').toBe(
-    'page__control page__control--primary',
+  expect(await focused(page), '«ساخت تصویر فال» follows the audio play button').toBe(
+    'page__control page__control--primary page__control--export',
   );
   await expect(page.getByRole('button', { name: SHARE })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);

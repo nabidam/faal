@@ -452,6 +452,24 @@ export async function loadTemplate(options: LoadOptions & { id: string }): Promi
   return parseTemplate(value, options.id);
 }
 
+/**
+ * The preview of the template the sheet opens on — `index.json`'s first entry.
+ *
+ * The reading page shows one real template thumbnail before the sheet exists,
+ * and R11 says the client must not name a template: the index names its first
+ * id, that manifest names its preview file, and the caller receives the file.
+ * Two small fetches, and a template the owner reorders or renames needs no code
+ * change. A failure is the caller's to absorb (no thumbnail is not an error).
+ */
+export async function loadDefaultPreview(options: LoadOptions): Promise<string> {
+  const fetcher = options.fetch ?? globalThis.fetch;
+  const ids = parseIndex(await readJson(templateUrl(options.base, 'index.json'), fetcher));
+  const [id] = ids;
+  if (!id) throw new TemplateError('index.json lists no template');
+  const value = await readJson(templateUrl(options.base, `${id}.json`), fetcher);
+  return parseTemplate(value, id).preview;
+}
+
 export function toOptions(base: string, list: TemplateList, documentUrl: string): TemplateOption[] {
   return list.templates.map((template) => ({
     id: template.id,

@@ -59,7 +59,7 @@ const RECORD = snapshot.records[PINNED_INDEX];
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
-const SHARE = 'ساخت تصویر';
+const SHARE = 'ساخت تصویر فال';
 const CLOSE = 'بستن';
 const SAVE = 'ذخیرهٔ تصویر';
 const RETRY = 'تلاش دوباره';
@@ -298,7 +298,7 @@ test('R15: keyboard alone opens the sheet, and arrows re-render the preview', as
     presses += 1;
     if (
       await page.evaluate(
-        () => document.activeElement?.textContent?.trim() === 'ساخت تصویر',
+        () => document.activeElement?.textContent?.trim() === 'ساخت تصویر فال',
       )
     ) {
       break;
@@ -575,15 +575,20 @@ test('Screen D: «تلاش دوباره» loads again when every manifest was re
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('data-state', 'failed');
   await expect(page.getByRole('alert')).toBeVisible();
-  expect(loads, 'the first open loaded every manifest').toEqual(
-    Object.fromEntries(ids.map((id) => [id, 1])),
-  );
+  // The reading page prefetches the default template's preview, so the first
+  // open may follow one earlier read of that manifest; every manifest must
+  // still have been asked for, and nothing may be skipped.
+  for (const id of ids) {
+    expect(loads[id], `the first open loaded ${id}`).toBeGreaterThanOrEqual(1);
+  }
+  const firstRound = { ...loads };
 
   await page.getByRole('button', { name: RETRY }).click();
 
+  // «تلاش دوباره» is one more fetch of each manifest, never a cached list.
   await expect
     .poll(() => loads, { message: '«تلاش دوباره» re-fetches every manifest' })
-    .toEqual(Object.fromEntries(ids.map((id) => [id, 2])));
+    .toEqual(Object.fromEntries(ids.map((id) => [id, firstRound[id] + 1])));
   await expect(dialog).toHaveAttribute('data-state', 'failed');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('button', { name: RETRY })).toBeVisible();

@@ -105,7 +105,7 @@ const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
 const HINT = 'برای خواندن، درون صفحه بکشید';
 const PORTRAIT = 'برای خواندن، گوشی را عمودی بگیرید';
-const SHARE = 'ساخت تصویر';
+const SHARE = 'ساخت تصویر فال';
 
 /**
  * Enter the reading state through the skip path, with the draw pinned to the
@@ -626,7 +626,7 @@ test('the field and both controls show a paper focus ring', async ({ page }) => 
   ).toBe(RING);
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe(
-    'page__control page__control--primary',
+    'page__control page__control--primary page__control--export',
   );
   await expect(page.getByRole('button', { name: SHARE })).toBeFocused();
   expect(
@@ -795,7 +795,7 @@ test('R15: the reveal gate leaves no invisible stop on the Tab path', async ({ p
     'page__field',
     'page__control',
     'page__control page__control--audio',
-    'page__control page__control--primary',
+    'page__control page__control--primary page__control--export',
   ]);
   expect(stops.every((stop) => stop.visible), 'every Tab stop is painted').toBe(true);
 });
@@ -1038,6 +1038,11 @@ test('R9: the set page is unclipped and unchanged, 320 and 390', async ({ page }
         (document.activeElement as HTMLElement | null)?.blur();
         (document.querySelector('.page__field') as HTMLElement).scrollTop = 0;
       });
+      // The export thumbnail is fetched from the template manifests, so the
+      // shot waits for its bytes rather than racing the fetch.
+      await page
+        .locator('.page__export-thumb')
+        .evaluate((image) => (image as HTMLImageElement).decode().catch(() => undefined));
 
       // R9 — 0.2 % pixel tolerance: a joined glyph changes many pixels in its
       // cell, while a sub-pixel layout wobble does not.

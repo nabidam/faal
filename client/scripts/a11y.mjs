@@ -51,7 +51,7 @@ const NARROW = { width: 240, height: 480 };
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
 const REDRAW = 'فال دوباره';
-const SHARE = 'ساخت تصویر';
+const SHARE = 'ساخت تصویر فال';
 const SAVE = 'ذخیرهٔ تصویر';
 
 /** The ghazal page's foot carries «تعبیر غزل» (DESIGN § Foot), so every
@@ -224,6 +224,19 @@ state('reading فال', async (page, check) => {
   await enterReading(page);
   await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
   await turnToFaal(page);
+  await check();
+});
+
+state('reading فال (invitation)', async (page, check) => {
+  await page.addInitScript(() => {
+    window.__faalInviteDelayMs = 300;
+  });
+  await pinLongest(page);
+  await openDoorway(page);
+  await enterReading(page);
+  await page.waitForSelector('.reading[data-reveal="settled"]', { timeout: 30_000 });
+  await turnToFaal(page);
+  await page.waitForSelector('.invite');
   await check();
 });
 

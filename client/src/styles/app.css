@@ -745,6 +745,269 @@
   text-decoration-color: transparent;
 }
 
+/* --- export discovery --------------------------------------------------- */
+/* The ghazal page's primary control carries the sheet's default template as a
+   real preview, so the action reads as "make a designed image" rather than
+   "share this screen". The thumbnail is the sheet's own committed preview at
+   its own 9:16 ratio, inside the 44 px control, so nothing about the foot's
+   geometry moves. */
+.page__control--export {
+  column-gap: 0.42em;
+  padding-inline: 0.05em;
+}
+
+.page__control-label {
+  white-space: nowrap;
+}
+
+.page__export-thumb {
+  display: block;
+  flex: none;
+  inline-size: auto;
+  block-size: clamp(30px, 10.5vw, 40px);
+  aspect-ratio: 9 / 16;
+  border: 1px solid var(--rule-paper);
+  border-radius: 3px;
+  background: var(--paper);
+  object-fit: cover;
+}
+
+/* The supporting line lives in the foot's clear band and only when the sheet
+   is wide enough for it to sit under the controls without taking a line from
+   the poem (the phone falls back to the thumbnail and the label alone). */
+.page__export-note {
+  display: none;
+  margin: 0.45em 0 0;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  font-weight: 300;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@container (min-width: 480px) {
+  .page__export-note {
+    display: block;
+  }
+}
+
+/* The فال page's invitation. A parchment card in the interpretation's own flow,
+   after the oracle, never over it: it is the same share door with a face, and
+   it retires for the session the moment it is dismissed or the sheet opens.
+   Tokens only — the burgundy is the garden template's documented accent, the
+   ivory is the paper mixed with the app's own cream, and gold appears only in
+   the preview's rule, the checkbox and the focus ring. */
+@keyframes invite-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.invite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem 0.55rem;
+  inline-size: 100%;
+  max-inline-size: 24rem;
+  margin: 1.1em auto 0;
+  padding: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--rule-paper) 52%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 64%, var(--text));
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--ink) 16%, transparent);
+  color: var(--ink-brown);
+  animation: invite-rise 240ms ease-out both;
+}
+
+.invite__preview {
+  display: block;
+  grid-column: 1;
+  grid-row: 1;
+  inline-size: 34px;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid var(--rule-paper);
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.invite__preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.invite__body {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.invite__title {
+  margin: 0;
+  color: var(--ink-brown);
+  font-size: clamp(0.82rem, 3.4cqi, 0.95rem);
+  font-weight: 700;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+.invite__text {
+  margin: 0.15em 0 0;
+  color: var(--ink-soft);
+  font-size: clamp(0.68rem, 2.9cqi, 0.78rem);
+  font-weight: 300;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-items: center;
+  gap: 0.35rem 0.7rem;
+}
+
+.invite__cta {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--card-garden-accent);
+  border-radius: 8px;
+  background: var(--card-garden-accent);
+  color: var(--text);
+  font: inherit;
+  font-size: clamp(0.78rem, 3.3cqi, 0.9rem);
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.invite__cta:hover {
+  background: color-mix(in srgb, var(--card-garden-accent) 86%, var(--ink));
+  border-color: color-mix(in srgb, var(--card-garden-accent) 86%, var(--ink));
+}
+
+.invite__optout {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  color: var(--ink-soft);
+  font-size: clamp(0.68rem, 2.9cqi, 0.76rem);
+  font-weight: 400;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+/* The real checkbox stays in the tab order and keeps its native semantics; it
+   is drawn by the sibling box so the checked state reads the same on parchment
+   in every browser and colour scheme. */
+.invite__optout input {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.invite__optout-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--ink-soft) 72%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 55%, transparent);
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.invite__optout-box::after {
+  content: '';
+  inline-size: 9px;
+  block-size: 5px;
+  border-right: 2px solid var(--text);
+  border-bottom: 2px solid var(--text);
+  transform: translateY(-1px) rotate(45deg) scale(0);
+  transition: transform 120ms ease-out;
+}
+
+.invite__optout input:checked + .invite__optout-box {
+  border-color: var(--gold-paper);
+  background: var(--gold-paper);
+}
+
+.invite__optout input:checked + .invite__optout-box::after {
+  transform: translateY(-1px) rotate(45deg) scale(1);
+}
+
+.invite__optout input:focus-visible + .invite__optout-box {
+  outline: 2px solid var(--gold-paper);
+  outline-offset: 3px;
+}
+
+.invite__close {
+  display: grid;
+  grid-column: 3;
+  grid-row: 1;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-block-start: -0.35rem;
+  margin-inline-end: -0.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.invite__close svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.invite__close:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink-brown);
+}
+
+.invite :is(button, label):focus-visible {
+  outline: 2px solid var(--gold-paper);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invite {
+    animation: none;
+  }
+  .invite__cta,
+  .invite__close,
+  .invite__optout-box,
+  .invite__optout-box::after {
+    transition: none;
+  }
+}
+
 /* Foot: the fixed colophon in the measured clear band above the bottom sprays
    (x 14–86 %, y 79.5–88 %, top 80 %), not in the field's flow. It is the page's only
    focusable region besides the field. On the ghazal page it carries one thing,
@@ -762,12 +1025,22 @@
   line-height: 1.4;
 }
 
+/* Under 360 px the فال page's three controls would wrap by a few pixels once
+   the export label grew; the tighter gap keeps them on the colophon's one line
+   without touching the poem, the targets or the type size. The rule lives after
+   `.page__controls` on purpose: same specificity, later wins. */
 .page__controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 0.2em 20px;
+}
+
+@container (max-width: 360px) {
+  .page__controls {
+    column-gap: 12px;
+  }
 }
 
 /* A 44 px target keeps the manuscript look: the rule under the word is the

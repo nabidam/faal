@@ -17,6 +17,7 @@ import type { DrawResponse } from '../../src/corpus/types';
 import { buildSlidePlans, type FontMeasure } from '../../src/share/layout';
 import {
   TemplateError,
+  loadDefaultPreview,
   loadTemplates,
   parseIndex,
   parseTemplate,
@@ -158,6 +159,21 @@ describe('template loader', () => {
     const list = await loadTemplates({ base: '/', fetch: serve(directory) });
     expect(list.templates.map((t) => t.id)).toEqual(SHIPPED);
     expect(list.rejected.map((entry) => entry.id)).toEqual(['sabz']);
+  });
+
+  it('takes the reading page’s preview from the index, not from a named id', async () => {
+    const preview = await loadDefaultPreview({ base: '/', fetch: serve(directory) });
+    expect(preview).toBe(shipped(SHIPPED[0]).preview);
+  });
+
+  it('follows a reordered index: the first entry is the sheet’s own default', async () => {
+    writeFileSync(
+      join(directory, 'index.json'),
+      JSON.stringify({ templates: ['midnight', ...SHIPPED.filter((id) => id !== 'midnight')] }),
+      'utf8',
+    );
+    const preview = await loadDefaultPreview({ base: '/', fetch: serve(directory) });
+    expect(preview).toBe(shipped('midnight').preview);
   });
 
   it('accepts all 6 shipped manifests with valid studio metadata', () => {
