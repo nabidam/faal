@@ -4,8 +4,9 @@ The site for **https://faal.navidam.ir/**: one door, one نیّت, one whole gha
 فال. Persian, RTL, quiet, and nothing remembered afterwards.
 
 - **Live:** https://faal.navidam.ir/
-- **Host:** `nl` → `/home/navid/projects/faal` (nginx 1.24, Ubuntu 24.04)
-- **TLS:** certbot, `/etc/letsencrypt/live/faal.navidam.ir/`
+- **Host:** static files from `client/dist` behind nginx, one systemd user unit for the draw.
+  The host's name, address and absolute paths are deliberately not recorded in this repo.
+- **TLS:** certbot, standard Let's Encrypt paths (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 The coming-soon page is retired: `client/dist` is the whole site and the domain root. The
 old `/app/` URL answers 301 to `/`.

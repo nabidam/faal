@@ -5,8 +5,8 @@
 | Item | Value |
 | --- | --- |
 | SSH alias | `nl` (user `navid`, port 22, key auth) |
-| Hostname | `nl-green`, Ubuntu 24.04, nginx 1.24 |
-| Public IP | `185.214.10.121` |
+| Hostname | Ubuntu LTS, current nginx (exact build deliberately unrecorded) |
+| Public IP | not recorded here — read it from the DNS record |
 | Site root | `/home/navid/projects/faal` (a copy of `client/dist`) |
 | API root | `/home/navid/projects/faal/server` (the callable; published by the api sync) |
 | API venv | `/home/navid/projects/faal/.venv` (`uv sync --frozen` from `uv.lock`) |
@@ -17,7 +17,7 @@
 | Certificate | `/etc/letsencrypt/live/faal.navidam.ir/{fullchain,privkey}.pem` |
 | ACME webroot | `/var/www/certbot` |
 | Logs | `/var/log/nginx/faal.navidam.ir.{access,error}.log` |
-| DNS | `A faal.navidam.ir → 185.214.10.121` |
+| DNS | `A faal.navidam.ir` → the host above (read it with `dig`) |
 
 `/home/navid` is `drwxr-x--x`, which lets `www-data` traverse it but not list it — exactly
 what nginx needs. The deploy script re-applies `chmod o+x` defensively.

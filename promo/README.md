@@ -56,13 +56,13 @@ promo/assets/audio/narration-placeholder.wav
 
 ۲. موسیقی پس‌زمینه از قبل وصل است: تگ `<audio id="music-bed">` در `index.html` به `assets/audio/setar-alireza-bed.wav` اشاره می‌کند و روی `data-volume="1"` است. اگر بستر سه‌تار را دوباره ساختی، بلندی‌اش را با `ffmpeg` و `volumedetect` بسنج؛ نسخهٔ فعلی حدود `-16.8 LUFS` و سقف `-1 dB` دارد و در طول گفتار دوک می‌شود. برای تغییر شنیداری، gain را روی خود فایل بزن، نه با `data-volume` (سقفش ۱ است).
 
-۳. بررسی و رندر نهایی:
+۳. بررسی و رندر نهایی (مسیرهای محلی خودت را در `OPENCODE_SKILLS` و `PLAYWRIGHT_BROWSERS` بگذار):
 
 ```bash
 cd promo
-node /home/navid/.config/opencode/skills/hyperframes/scripts/plugin-cli.mjs check --safe-zone reels --json
-HYPERFRAMES_BROWSER_PATH=/home/navid/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell \
-  node /home/navid/.config/opencode/skills/hyperframes/scripts/plugin-cli.mjs render --output renders/faal-promo-final.mp4 --fps 30
+node "$OPENCODE_SKILLS/hyperframes/scripts/plugin-cli.mjs" check --safe-zone reels --json
+HYPERFRAMES_BROWSER_PATH="$PLAYWRIGHT_BROWSERS/chromium_headless_shell" \
+  node "$OPENCODE_SKILLS/hyperframes/scripts/plugin-cli.mjs" render --output renders/faal-promo-final.mp4 --fps 30
 ```
 
 ## اعتبار موسیقی (CC BY 3.0)

@@ -90,13 +90,17 @@ API).  Positive = the OCR contains «تعبیر غزل» or «صاحب فال» 
 | `dmsdmhs-01` | ed. Yahya Qarib | 0 |
 | `divan-hafiz-1299-hijri` | lithograph, 1299 AH / 1882 | 0 |
 | `20260429_20260429_1310` | 1306 SH / 1928 | 0 |
-| `faqiraamiralichanna_gmail_20190525_1227` | «حافظ قزوینی غنی» | 0 |
+| `faqiraamiralichanna_…` | «حافظ قزوینی غنی» | 0 |
 | `DivanEHafizFarsi`, `DivanEHafizBaTasheehEMuhammadQudsiFarsi`, `DivanEKuhnaEHafizFarsi`, `20260927_20260927_2353`, `20250125_20250125_1412`, `20240303_20240303_2106`, `20220422_20220422_2245`, `divan-e-hafiz_202604`, `divanehafiz`, `divanihafizshair00hafi`, `divan-hafiz-shirazi_202610`, `DivanEHafizBarAsaasENuskhahaEKhattiESadaENahumFarsi`, `DivanEHafizJildEAwwalGhazaliyat-ParvizNatelKhanlariFarsi`, `DivanEHafizMulhaqaatEGhazaliyatQasaaidMasnaviyatQataaatVaRubaiyatFarsi` | divans, Khanlari, Shamlou, 1907 print | 0 each |
 | `20211104_20211104_0627`, `20260925_20260925_0208`, `hafez-odrvxoxmkt` | image-only, OCR 5–18 KB | cannot be searched; need a page-flip |
 
 The important negative: **the Qazvini–Ghani edition itself has no فال appendix**, which
 confirms the appendix in our witness is the publisher's addition.  Whatever its text is, it
 came from somewhere else — that somewhere is what this survey is looking for.
+
+One item id is truncated above: its full name embeds a private person's email address, so it
+is recorded here without the personal part; the item is still findable by the prefix through
+archive.org search.
 
 ## 4. Persian digital libraries — noorlib leads, left behind
 
@@ -173,9 +177,9 @@ rights.** Recorded here so nobody re-opens it as a blocker. What it means in pra
 5. **HathiTrust / Gallica / LoC / QDL / Cambridge** — one manual phrase search each.
 6. **Image-only IA divans** — flip to the last 30 pages of `20211104_20211104_0627`,
    `20260925_20260925_0208`, `hafez-odrvxoxmkt`.
-7. **Ask the uploader for the master scan.** `dhksmhs-01` was uploaded by
-   `hadialamli19663@gmail.com`; the public PDF is a 96 dpi derivative and he may hold the
-   original.
+7. **Ask the uploader for the master scan.** `dhksmhs-01` was uploaded by a private
+   individual (reachable through the item's own uploader link on archive.org, not recorded
+   here); the public PDF is a 96 dpi derivative and he may hold the original.
 8. **Buy or borrow a 1330s–1340s فال divan** and shoot it flat at 300–400 dpi.  Search
    `divar.ir` / `esam.ir` for «دیوان حافظ با فال», not «چاپ سنگی».  NLAI and آستان قدس
    catalogue the genre (Docibox record above).

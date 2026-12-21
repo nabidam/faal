@@ -191,7 +191,8 @@ Feasibility of extraction (measured on `DHKSMHS_01_djvu.txt`, 525 KB):
 - poem text in the same OCR is garbage (Arabic-script OCR on a small, nastaliq-printed
   reprint); the **prose** is readable but noisy: `»` for `،`, `ہ` for `ه`, `ے` for `ی`,
   `عرم` for `عزم`.
-- second scan exists (`faqiraamiralichanna_gmail_20190525_1227`) plus a 2022 McGill
+- second scan exists (an IA item whose id embeds the uploader's address, abbreviated
+  `faqiraamiralichanna_…`) plus a 2022 McGill
   edition (`McGillLibrary-isl_ghazal-ha-yi-hafiz-shirazi-PK6465D522022-25010`) — worth
   comparing page images before doing 495 manual corrections.
 
