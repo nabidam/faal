@@ -110,9 +110,10 @@
   "at": "2026-12-19T16:06:22+00:00"
  },
  "25": {
-  "verdict": "approve",
+  "verdict": "skip",
   "text": null,
-  "at": "2026-12-19T16:16:19+00:00"
+  "at": "2026-12-21T00:00:00+00:00",
+  "note": "Excluded: the print's clause «ولی نه خودکشی» read as advice to a reader at 23:40 is a safety problem. Not rewritten — the print is the text; the entry simply does not publish."
  },
  "26": {
   "verdict": "edit",
