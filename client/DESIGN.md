@@ -23,7 +23,7 @@ Defined once in `client/src/styles/tokens.css`, consumed by the shell and both i
 | --paper | #e4d7bd | page-box ground behind the still while it decodes |
 | --ink-brown | #2b2118 | couplets, فال body |
 | --ink-soft | #5b4a35 | title, captions, card فال |
-| --gold-paper | #725019 | ghazal number, links, focus ring on paper |
+| --gold-paper | #68480f | ghazal number, links, focus ring on paper |
 | --rule-paper | #a87f36 | rules and control underlines on paper, never text |
 | --radius-sheet | 20px | share sheet corners |
 
@@ -38,7 +38,7 @@ read on is always the photograph.
 | --- | --- | --- | --- |
 | #2b2118 | #e4d7bd | 11.06:1 | couplets, فال body |
 | #5b4a35 | #e4d7bd | 5.96:1 | title, foot, captions |
-| #725019 | #e4d7bd | 5.13:1 | number, links, focus ring |
+| #68480f | #e4d7bd | 5.85:1 | number, links, focus ring |
 | #f4eedd | #07060b | 17.42:1 | doorway copy |
 | #cfc6b4 | #07060b | 11.91:1 | نیّت line |
 | #a89f8f | #07060b | 7.71:1 | night footer |
@@ -80,8 +80,10 @@ only as far as the reader scrolls it. The reading surface is the **field**: a fi
 the poem scrolls *inside* it while the frame stays put. The page does not grow.
 
 ```
-page box   width: min(100vw, 640px)          ratio stays the still's own (0.5625)
-           height: auto                 -> 569 px at 320 wide, 1138 px at 640
+page box   width: min(100%, 640px)           ratio stays the still's own (0.5625)
+           on desktop >=1024px also capped by (100dvh - safe areas) * 9 / 16,
+           so the sheet is never taller than the window and the colophon is on screen
+           height: auto                 -> 569 px at 320 wide, 900 px at 1440×900
 body field x 4.5 %-95.5 %   y 24.5 %-77.5 %  overflow-y: auto, overscroll-behavior: contain
 folio      x 24 %-76 %      y 8.5 %-23 %     the number and title, fixed above the field
 foot       x 16 %-84 %      top 80 %         the page's controls, fixed below the field
@@ -101,7 +103,7 @@ geometry, they scale with the image, and they cannot drift at another viewport.
 | 320 | 569 | 291 × 302 | phone: every ghazal fits, 9.3–14.3 px poem type |
 | 360 | 640 | 328 × 339 | |
 | 390 | 693 | 355 × 368 | phone: every ghazal fits, 11.3–16 px poem type |
-| 640 (desktop cap) | 1138 | 582 × 603 | document also scrolls 238 px |
+| 506 (1440×900 laptop) | 900 | 460 × 477 | the whole sheet is one viewport; no document scroll |
 
 At 390 px the column is 355 px. The bayt is set the way a divan sets it — first hemistich flush
 right, second flush left, each `nowrap` — either stacked on two lines or paired on one, whichever
@@ -241,18 +243,23 @@ keeps whichever allows the larger type for that page: a 9–11 bayt ghazal is bo
 stacking would shrink it and paired wins. Mirza sets both; the block is centred in the band with
 0.3em between bayts — dense, not spread out.
 
-**فال.** Its own page, reached by «تعبیر فال» from the ghazal: the poem is hidden, the
-interpretation takes the field, vertically centred, with no rule above it. «بازگشت به غزل»
-turns back; «فال دوباره» from that page draws a new ghazal and returns to it. The ghazal page's
-foot carries nothing but «تعبیر فال» — redraw and share live on the فال page, where they belong.
+**فال.** Its own page, reached by «تعبیر غزل» from the ghazal: the poem is hidden and the
+interpretation takes the field, starting at the field's top the way a manuscript writes. Its
+type is sized off the page box (`cqi`), not the viewport, so the measure stays near 44 characters
+at every width: 14 px at 320, 16–17 px at 390, 21–22 px at the 640 cap. The printed appendix's
+opening «ای صاحب فال،» is set on its own line — presentation only, the text is untouched — and
+the block carries no rule above it. «بازگشت به غزل» turns back; «فال دوباره» draws a new فال and
+keeps the reader on the فال page; «ساخت تصویر» opens the studio; «بستن کتاب» ends the ritual and
+returns to the shut book.
 
 **Foot.** A fixed colophon in the clear band below the field (x 16 %–84 %, top 80 %), not part
-of the field's flow: the page's controls only. On the ghazal page that is one control, «تعبیر
-فال», in the clear band under the poem; on the فال page it is «بازگشت به غزل», «فال
-دوباره», «ساخت تصویر». No caption, no source label, no edition (owner, 2026-12-19). Text-first
-with a 1.5 px rule, not filled chips; share is primary on the فال page. Nothing is placed on the
-ink or on the ornament, so the artifact stays pure at every viewport and no control floats over
-the page.
+of the field's flow: the page's controls only. On the ghazal page that is «تعبیر غزل», the
+icon-only play trigger and «ساخت تصویر»; on the فال page it is «بازگشت به غزل», «فال دوباره»
+and «ساخت تصویر». No caption, no source label, no edition (owner, 2026-12-19). Text-first with
+a 1.5 px rule, not filled chips; share is primary on the فال page. Every control is a 44 px
+target, the three sit at least 20 px apart, and «فال دوباره» starts a second group so the
+irreversible redraw is not beside the safe way back. Nothing is placed on the ink or on the
+ornament, so the artifact stays pure at every viewport and no control floats over the page.
 
 **Share sheet.** Native `<dialog>`; bottom sheet on mobile (radius 20 px top), centred 720 px
 panel on desktop; backdrop `rgba(7,6,11,0.62)`; template radios show a check, not only a gold
@@ -301,14 +308,20 @@ ornament-free rectangle, `[279, 445, 836, 1509]` in card pixels, and the slots a
 - Doorway target is a `<button>` with a 64 px hit area; the book image is decorative.
 - Skip is a real button, first in DOM order inside the cinematic layer, visible from frame one.
 - The poem is ordinary selectable text in a `<div>` with `lang="fa"`; no canvas, no SVG text.
-- The field is a scroll region and therefore focusable with an accessible name; the reading
-  order is the field, then the page's controls — one on the ghazal page («تعبیر فال»), three on
+- The field is a scroll region, and it is a Tab stop only while it actually scrolls (its content
+  is taller than its box); a record that fits is read straight on. It is named by the running
+  head through `aria-labelledby`, not by a second copy of the same words. The reading order is
+  the field when scrollable, then the page's controls — three on the ghazal page and three on
   the فال page. It must not trap the keyboard: Tab leaves it.
-- Turning to the فال page moves focus to the same heading, but the announcement names the new
-  view («تعبیر فال»), so a screen reader knows the sheet was turned, not redrawn.
+- Turning to the فال page moves focus to the heading, which names the side that arrived, and
+  writes nothing to the live region: the turn is heard once. The live region is the redraw's
+  channel only.
 - After a draw, focus moves to the ghazal heading (`tabindex="-1"`) and a polite live region
   announces «فال تازه» with the new number, so a repeated «فال تازه» is still a change. Focus
-  movement does not scroll the page under the reader.
+  movement does not scroll the page under the reader. A redraw keeps the side the reader is on,
+  so the فال page shows the new interpretation.
+- «بستن کتاب» closes the book from the فال page: the record is dropped, the doorway returns, and
+  focus goes back to «گشودن دیوان».
 - Every reveal element's first paint is its final state for assistive tech: opacity animation
   only, `animation-fill-mode: backwards`, no `visibility: hidden` on paragraphs that a screen
   reader should read immediately.

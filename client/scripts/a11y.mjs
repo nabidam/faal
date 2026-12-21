@@ -51,10 +51,10 @@ const NARROW = { width: 240, height: 480 };
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
 const REDRAW = 'فال دوباره';
-const SHARE = 'اشتراک‌گذاری';
+const SHARE = 'ساخت تصویر';
 const SAVE = 'ذخیرهٔ تصویر';
 
-/** The ghazal page's foot carries only «تعبیر فال» (DESIGN § Foot), so every
+/** The ghazal page's foot carries «تعبیر غزل» (DESIGN § Foot), so every
  *  state that redraws or shares first takes that step — the way a reader does. */
 async function turnToFaal(page) {
   await page.getByRole('button', { name: 'تعبیر غزل' }).click();

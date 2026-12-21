@@ -417,6 +417,9 @@ export default function Doorway({ base }: { base: string }) {
   // as an empty `.app` (PLAN § 4 Screen C has no reading state without a
   // record).
   const drawRef = useRef<DrawResponse | null>(null);
+  // The doorway's own target: when the reader closes the book, focus goes back
+  // to the only control that can open it again.
+  const openRef = useRef<HTMLButtonElement | null>(null);
 
   /** The retry policy's own log, published on the surface for the e2e. */
   const noteRetry = useCallback((waitMs: number) => {
@@ -560,6 +563,25 @@ export default function Doorway({ base }: { base: string }) {
 
   const enter = enterReadingState;
 
+  /**
+   * «بستن کتاب»: the ritual's own end. The reader is back at the shut book with
+   * a fresh نیّت, the record is dropped (nothing is stored, R7), and the next
+   * opening is a new ritual rather than a redraw. Focus lands on the doorway
+   * target so the keyboard never falls back to the document.
+   */
+  const closeBook = useCallback(() => {
+    controllerRef.current?.abort();
+    startedRef.current = false;
+    skippedRef.current = false;
+    ritualDoneRef.current = false;
+    drawRef.current = null;
+    setDraw(null);
+    setFailure(null);
+    setDrawing(false);
+    setPhase('idle');
+    window.requestAnimationFrame(() => openRef.current?.focus({ preventScroll: true }));
+  }, []);
+
   const skip = useCallback(() => {
     skippedRef.current = true;
     // A skip during a pending draw is an intent, not a page: the cinematic /
@@ -605,6 +627,7 @@ export default function Doorway({ base }: { base: string }) {
         retryWait={retryWait}
         onRedraw={redraw}
         onRetry={redraw}
+        onCloseBook={closeBook}
       />
     );
   }
@@ -631,6 +654,7 @@ export default function Doorway({ base }: { base: string }) {
       />
       <div className="doorway__vignette" aria-hidden="true" />
       <button
+        ref={openRef}
         type="button"
         className="doorway__open"
         aria-label="گشودن دیوان"
@@ -753,13 +777,27 @@ export default function Doorway({ base }: { base: string }) {
  * only animates in `preparing`/`revealing`.
  *
  * The two controls are in the flow. «فال دوباره» is U5's and runs `onRedraw`;
- * «اشتراک‌گذاری» is U7's and opens the share sheet (islands/share-sheet.tsx,
+ * «ساخت تصویر» is U7's and opens the share sheet (islands/share-sheet.tsx,
  * a native `<dialog>` over the U6 composer). While a draw is in flight both
  * carry `aria-disabled` (rather than `disabled`, which would blur the control
  * the reader just pressed and drop their focus mid-flow). The error sentence
  * and «تلاش دوباره» join the same flow, below the controls, so the page keeps
  * its content and never becomes a skeleton (Screen C `drawing` / `error`).
  */
+
+/**
+ * The printed appendix opens almost every فال with the same vocative. Splitting
+ * it out is presentation only — the words and their order are untouched — so
+ * the oracle has a place to begin instead of arriving as one comma-chain
+ * (critique F5). A prefix with no comma (a few entries) is left whole.
+ */
+function openWith(text: string): { call: string | null; rest: string } {
+  const match = /^(ای [^،]{1,24}،)\s*/.exec(text);
+  return match
+    ? { call: match[1], rest: text.slice(match[0].length) }
+    : { call: null, rest: text };
+}
+
 interface PageProps {
   draw: DrawResponse;
   media: Media;
@@ -770,6 +808,7 @@ interface PageProps {
   retryWait: number;
   onRedraw: () => void;
   onRetry: () => void;
+  onCloseBook: () => void;
 }
 
 function Page({
@@ -782,8 +821,10 @@ function Page({
   retryWait,
   onRedraw,
   onRetry,
+  onCloseBook,
 }: PageProps) {
   const { ghazal, faal } = draw;
+  const { call, rest } = openWith(faal.text);
   const audio = useGhazalAudio(ghazal.number, base);
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const stillRef = useRef<HTMLImageElement | null>(null);
@@ -814,7 +855,9 @@ function Page({
   useEffect(() => {
     if (fieldRef.current) fieldRef.current.scrollTop = 0;
     setHinted(false);
-    setView('ghazal');
+    // The side of the sheet is the reader's, not the draw's: a redraw from the
+    // فال page stays on the فال page, so the new interpretation is what they
+    // asked for (critique F4). Only «بازگشت به غزل» turns back.
   }, [draw]);
 
   // R15 and DESIGN.md § Accessibility decisions: «فال دوباره» is an event the
@@ -922,22 +965,47 @@ function Page({
   }, [measure, view]);
 
   // Turning the page: the reader asked for the other side of the sheet. It is
-  // the same reading surface, so focus returns to the heading and the status
-  // line says which side arrived (R15). No reveal replays.
-  const turnTo = useCallback(
-    (next: 'ghazal' | 'faal') => {
-      setView(next);
-      setHinted(false);
-      if (fieldRef.current) fieldRef.current.scrollTop = 0;
-      setAnnouncement(
-        next === 'faal'
-          ? `تعبیر غزل، غزل شمارهٔ ${faDigits(ghazal.number)}`
-          : `غزل شمارهٔ ${faDigits(ghazal.number)}`,
-      );
-      headRef.current?.focus({ preventScroll: true });
-    },
-    [ghazal.number],
-  );
+  // the same reading surface, so focus returns to the heading and the heading
+  // itself says which side arrived (R15). No reveal replays.
+  //
+  // One announcement channel per turn (critique F16): the heading takes focus
+  // and is read; the live region is cleared rather than repeating the same
+  // words. It stays the redraw's channel.
+  const turnTo = useCallback((next: 'ghazal' | 'faal', push = true) => {
+    setView(next);
+    setHinted(false);
+    setAnnouncement('');
+    if (fieldRef.current) fieldRef.current.scrollTop = 0;
+    // The turn is a page turn the browser's Back should undo (critique F3).
+    // The draw stays URL-less — `pushState` writes state only, never a path — so
+    // the sitemap, the canonical and the "no per-ghazal route" rule all hold.
+    if (push) {
+      const state = window.history.state as { faalView?: string } | null;
+      if (state?.faalView !== next) {
+        window.history.pushState({ ...(state ?? {}), faalView: next }, '');
+      }
+    }
+    headRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // The seeded entry is this page as it arrived: the poem. Back from the فال
+  // page therefore turns the sheet instead of leaving the site, and Back from
+  // the poem still leaves — there is no further history the site owns.
+  useEffect(() => {
+    const state = window.history.state as { faalView?: string } | null;
+    if (state?.faalView !== 'ghazal') {
+      window.history.replaceState({ ...(state ?? {}), faalView: 'ghazal' }, '');
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      const next = (event.state as { faalView?: unknown } | null)?.faalView;
+      turnTo(next === 'faal' ? 'faal' : 'ghazal', false);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [turnTo]);
 
   // One passive listener, removed with the hint: the hint is shown once per
   // reading and never comes back. The draw's own reset writes `scrollTop = 0`
@@ -986,7 +1054,7 @@ function Page({
             decoding="async"
           />
           <div className="page__folio">
-            <h1 className="page__head" ref={headRef} tabIndex={-1}>
+            <h1 className="page__head" id="page-head" ref={headRef} tabIndex={-1}>
               <span className="page__number">غزل شمارهٔ {faDigits(ghazal.number)}</span>
               {view === 'faal' ? (
                 <span className="page__title">تعبیر غزل</span>
@@ -999,9 +1067,14 @@ function Page({
             ref={fieldRef}
             className="page__field"
             role="region"
-            aria-label={view === 'ghazal' ? 'غزل' : 'تعبیر غزل'}
+            /* The field is named by the heading it sits under, not by a second
+               copy of the same words (critique F18): one visible name, cited. */
+            aria-labelledby="page-head"
             aria-busy={drawing ? 'true' : 'false'}
-            tabIndex={0}
+            /* A scroll container is a Tab stop because the keyboard must be able
+               to scroll it; when the record fits, the stop does nothing and the
+               reader pays a tab for it (critique F20). */
+            tabIndex={overflow ? 0 : -1}
             data-overflow={overflow ? 'true' : 'false'}
           >
             <div className="page__flow">
@@ -1022,7 +1095,20 @@ function Page({
                 </div>
               ) : (
                 <div className="page__faal">
-                  <p className="page__faal-text">{faal.text}</p>
+                  <p className="page__faal-text">
+                    {call ? (
+                      <>
+                        <span className="page__faal-call">{call}</span> {rest}
+                      </>
+                    ) : (
+                      faal.text
+                    )}
+                  </p>
+                  {/* The end of the ritual, after the last line the reader was
+                      given (critique F11). Quiet: no gold, one hairline. */}
+                  <button type="button" className="page__close" onClick={onCloseBook}>
+                    بستن کتاب
+                  </button>
                 </div>
               )}
             </div>
@@ -1061,7 +1147,7 @@ function Page({
                       setSharing(true);
                     }}
                   >
-                    اشتراک‌گذاری
+                    ساخت تصویر
                   </button>
                 </>
               ) : (
@@ -1075,7 +1161,7 @@ function Page({
                   </button>
                   <button
                     type="button"
-                    className="page__control"
+                    className="page__control page__control--redraw"
                     aria-disabled={drawing ? 'true' : undefined}
                     onClick={onRedraw}
                   >
@@ -1090,7 +1176,7 @@ function Page({
                       setSharing(true);
                     }}
                   >
-                    اشتراک‌گذاری
+                    ساخت تصویر
                   </button>
                 </>
               )}

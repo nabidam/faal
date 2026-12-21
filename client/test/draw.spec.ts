@@ -252,13 +252,12 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   await page.getByRole('button', { name: REDRAW }).click();
   await expect.poll(() => numberText(page)).not.toBe(firstNumber);
 
-  // The new record is whole and the old one is gone (R22).
-  const second = await recordOnPage(page);
-
   // R15 / DESIGN.md § Accessibility decisions — a redraw is announced politely
-  // and hands focus to the ghazal heading, without moving the document under
-  // the reader. The announcement is the DESIGN wording plus the new number, so
-  // two redraws are two changes rather than one repeated sentence.
+  // and hands focus to the heading of the side the reader is on, without moving
+  // the document under them. A redraw keeps that side (critique F4), so the new
+  // interpretation replaces the old one in front of the reader.
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
+  const falAfter = (await page.locator('.page__faal-text').textContent())?.trim() ?? '';
   const announcement = (await page.locator('.page__live').textContent())?.trim() ?? '';
   expect(announcement, '«فال تازه» is what the reader hears').toContain('فال تازه');
   expect(announcement, 'and it names the فال it is about').toContain(
@@ -267,18 +266,19 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   await expect(page.locator('.page__live')).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('.page__head')).toBeFocused();
   expect(await page.evaluate(() => window.scrollY), 'focus does not scroll the page').toBe(0);
+
+  // «بازگشت به غزل» brings the poem back: the record is whole and the old one
+  // is gone (R22).
+  await page.getByRole('button', { name: 'بازگشت به غزل' }).click();
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
+  const second = await recordOnPage(page);
+  expect(second.faal.text, 'the فال the reader saw was the new record’s').toBe(falAfter);
   expect(second.ghazal.number).not.toBe(first.ghazal.number);
   await expect(page.locator('.couplet')).toHaveCount(second.ghazal.couplets.length);
   const body = (await page.locator('[data-phase="reading"]').textContent()) ?? '';
   for (const couplet of first.ghazal.couplets) {
     expect(body, 'the first record’s text is gone').not.toContain(couplet.first);
   }
-  // The new record's فال is on its own page; turning the sheet shows it, and
-  // «بازگشت به غزل» brings the poem back before the redraws continue.
-  await page.getByRole('button', { name: 'تعبیر غزل' }).click();
-  await expect(page.locator('.page__faal-text')).toHaveText(second.faal.text);
-  await page.getByRole('button', { name: 'بازگشت به غزل' }).click();
-  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
 
   // In place: no reload, no URL, no clip, no reveal replay, field at its top.
   expect(page.url()).toBe(href);
@@ -292,7 +292,8 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
   expect(calls[1].exclude, 'the redraw sends the current number').toBe(first.ghazal.number);
 
   // Ten in a row: each differs from its predecessor (the exclusion is the
-  // currently displayed number) and each resets the field.
+  // currently displayed number) and each resets the field. The reader stays on
+  // the فال page, so each round turns back for the next.
   let previous = await numberText(page);
   for (let round = 0; round < 10; round += 1) {
     await toFaal(page);
@@ -302,6 +303,8 @@ test('R5/R7/R19/R22: ten redraws replace the record in place, once', async ({ pa
       .not.toBe(previous);
     previous = await numberText(page);
     await expect(field, `redraw ${round + 1} resets the field`).toHaveJSProperty('scrollTop', 0);
+    await page.getByRole('button', { name: 'بازگشت به غزل' }).click();
+    await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
   }
 
   // R19 — the reveal advanced exactly once, at entry, and stays settled.

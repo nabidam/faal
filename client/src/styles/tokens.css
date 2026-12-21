@@ -12,7 +12,9 @@
   --paper: #e4d7bd;
   --ink-brown: #2b2118;
   --ink-soft: #5b4a35;
-  --gold-paper: #725019;
+  /* Darkened one step from #725019 so small text clears 4.5:1 on the darkest
+     patch of the photographed paper, not only on the token's own ground. */
+  --gold-paper: #68480f;
   --rule-paper: #a87f36;
   --radius-sheet: 20px;
 

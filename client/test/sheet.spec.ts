@@ -59,7 +59,7 @@ const RECORD = snapshot.records[PINNED_INDEX];
 
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
-const SHARE = 'اشتراک‌گذاری';
+const SHARE = 'ساخت تصویر';
 const CLOSE = 'بستن';
 const SAVE = 'ذخیرهٔ تصویر';
 const RETRY = 'تلاش دوباره';
@@ -180,10 +180,10 @@ test('R16/R15: the sheet is a labelled modal dialog, traps focus, and Escape ret
   expect(await dialog.evaluate((element) => (element as HTMLDialogElement).matches(':modal'))).toBe(
     true,
   );
-  await expect(dialog).toHaveAccessibleName(SHARE);
+  await expect(dialog).toHaveAccessibleName('اشتراک‌گذاری');
   const labelId = await dialog.getAttribute('aria-labelledby');
   expect(labelId).toBeTruthy();
-  await expect(page.locator(`#${labelId}`)).toHaveText(SHARE);
+  await expect(page.locator(`#${labelId}`)).toHaveText('اشتراک‌گذاری');
 
   // A phone gets the bottom sheet: flush to the bottom edge, full width.
   const box = await dialog.evaluate((element) => {
@@ -298,7 +298,7 @@ test('R15: keyboard alone opens the sheet, and arrows re-render the preview', as
     presses += 1;
     if (
       await page.evaluate(
-        () => document.activeElement?.textContent?.trim() === 'اشتراک‌گذاری',
+        () => document.activeElement?.textContent?.trim() === 'ساخت تصویر',
       )
     ) {
       break;
@@ -510,7 +510,7 @@ test('1440×900: the sheet is a centred panel that keeps the card at 9:16', asyn
   expect(geometry.doc.scrollWidth).toBeLessThanOrEqual(geometry.doc.clientWidth + 1);
 
   // The close control ends the sheet and hands focus back to the opener.
-  await page.getByRole('button', { name: CLOSE }).click();
+  await dialog.getByRole('button', { name: CLOSE }).click();
   await expect(dialog).toBeHidden();
   expect(
     await page.evaluate(() => ({

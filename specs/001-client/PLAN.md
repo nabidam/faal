@@ -28,9 +28,10 @@ manuscript page: ghazal and its own فال page), share card (a chosen 9:16 temp
   field as bayts — first hemistich right, second left; the page's controls sit on the fixed foot
   below the band, with no caption.
 - **KJ4** Scrolls inside the field through the whole ghazal — no corpus ghazal leaves the band,
-  the 25-couplet stress case does — then «تعبیر فال» turns to the interpretation page (poem
-  hidden, prose centred, share at hand), and «فال دوباره» draws another ghazal: field scroll
-  resets, no reload, URL unchanged, no cinematic, no reveal replay.
+  the 25-couplet stress case does — then «تعبیر غزل» turns to the interpretation page (poem
+  hidden, prose at the field's top, share at hand), and «فال دوباره» draws another: field scroll
+  resets, the reader stays on the side they were reading, no reload, URL unchanged, no cinematic,
+  no reveal replay.
 - **KJ5** «ساخت تصویر»: a sheet lists the templates and previews the 9:16 card; «ذخیرهٔ تصویر»
   downloads a 1080×1920 PNG with matla, one فال sentence, number, wordmark, domain.
 - **KJ6** Reloads: closed book, no cookie, no storage, no «آخرین فال شما» — the فال was an event,
@@ -76,7 +77,7 @@ offline, browse by radif.
 | R12 | **The app fails calmly.** Adapter rejecting: book stays shut, one Persian message and «تلاش دوباره», no unhandled rejection in the console. |
 | R13 | **Production CSP holds.** Served by nginx (no `unsafe-inline`): zero CSP violations and zero `securitypolicyviolation` events per screen; no markup-level `style` attribute or inline `<style>` (CSSOM writes are allowed). Checked from U1. |
 | R14 | **The app is the indexed site.** Superseded 2026-12-20 (see the note at the top): `/` returns 200 with `<meta name="robots" content="index, follow">`, a canonical URL and the `@graph`; robots and sitemap mention no ghazal URL; `/app/…` answers 301 to `/`. |
-| R15 | **Keyboard only works.** Tab reaches skip, the field (scrollable, named), then the page's controls — «تعبیر فال» on the ghazal page, «بازگشت به غزل», «فال دوباره», «ساخت تصویر» on the فال page — plus template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
+| R15 | **Keyboard only works.** Tab reaches skip, the field (a stop only while it actually scrolls, named), then the page's controls — «تعبیر غزل», the play trigger and «ساخت تصویر» on the ghazal page; «بازگشت به غزل», «فال دوباره», «ساخت تصویر» and «بستن کتاب» on the فال page — plus template radios, «ذخیرهٔ تصویر», close, each with a visible ring; Tab leaves the field; Escape closes; focus returns to the opener. |
 | R16 | **The sheet is a dialog.** Native `<dialog>` (or `role="dialog"` + `aria-modal`), labelled by its heading, focus contained, background inert. |
 | R17 | **The corpus is not bundled.** Gzipped JS for first paint ≤ 350 KB, at most the fixture records, never the divan. `npm run size`. |
 | R18 | **The page is ready before the reveal.** The reveal waits for the still's `decode()` and `document.fonts.ready`; with the still's response delayed 1 s the poetry stays invisible, then reveals once, no flash of unstyled text. The still is requested at tap, not at load (R2). |
@@ -118,9 +119,10 @@ between bayts in a block centred in the band. Every corpus ghazal fits without s
 The running head (number + title, no rule) is a fixed folio above the field, in the narrower
 clear gap between the top sprays (24–76 %, 8.5–23 %). The colophon is a second fixed band below
 the field (16–84 %, top 80 %, inside the measured 14–86 % × 79.5–88 % band): the page's
-controls — «تعبیر فال» alone on the ghazal page, with no caption (owner, 2026-12-19);
-«بازگشت به غزل», «فال دوباره» and «ساخت تصویر» on the فال page. The page never moves; on a phone the document does not
-scroll either. Portrait is the designed orientation.
+controls — «تعبیر غزل», the icon-only play trigger and «ساخت تصویر» on the ghazal page, with no
+caption (owner, 2026-12-19); «بازگشت به غزل», «فال دوباره» and «ساخت تصویر» on the فال page. The
+page never moves; on a phone the document does not scroll either. Portrait is the designed
+orientation.
 
 Regions: the fixed folio, the field (bayts, or the فال prose on its own page), the fixed foot.
 States: **preparing** (page painted, poetry invisible, no spinner), **identifier**,
@@ -129,8 +131,8 @@ reset to 0), **error** (inline, content kept; if the still itself fails the grou
 and the reveal proceeds), **overflow** (stress only: field scrolls, one quiet hint removed on
 first scroll), **narrow** (window under 252 px, where the field drops under 240 px: one calm line
 asking for portrait, poem still renders), **focus**, **reduced motion** (final at first paint),
-and the **فال view** (poem hidden, interpretation centred, «بازگشت به غزل» beside the share
-control; a redraw from it lands back on a ghazal).
+and the **فال view** (poem hidden, the interpretation at the field's top, «بازگشت به غزل» beside
+the share control; a redraw from it keeps the فال page, and «بستن کتاب» ends the ritual).
 
 ### Screen D — Share sheet
 

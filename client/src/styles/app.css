@@ -484,6 +484,24 @@
   width: min(100%, 640px);
   aspect-ratio: 9 / 16;
   background: var(--paper);
+  /* The interpretation's type is sized off the page box, not the viewport: the
+     sheet is capped at 640 px, so viewport units grew the measure while the
+     column stopped growing. Every `cqi` below resolves against this element. */
+  container-type: inline-size;
+}
+
+/* Desktop: one viewport. The sheet keeps the still's aspect ratio and is capped
+   by the window's height, so the colophon can never sit below a laptop's fold.
+   Phone and tablet portrait keep the full-width sheet; a short landscape window
+   scrolls the sheet as before. */
+@media (min-width: 1024px) {
+  .page {
+    width: min(
+      100%,
+      640px,
+      calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16)
+    );
+  }
 }
 
 .page__still {
@@ -660,11 +678,11 @@
 }
 
 /* فال, on its own page: the ghazal is hidden so the interpretation gets the
-   field. The prose sits centred in the band — a short oracle high on a page
-   with an empty lower half reads as an unfinished sheet, so the block gets the
-   vertical centre and the auto margins give way when a long فال needs the
-   whole field. 12.5–17.6 px on a 1.9 leading, no rule above it: this page
-   starts with the text. */
+   field. The prose starts at the field's top, where a manuscript writes — a
+   short oracle floating in a vertically centred band read as an unfinished
+   sheet and made the first line jump on every turn. The block gets a measure
+   near 48–52 Persian characters at every width, and its type is set from the
+   page box, so a wide desktop page never sets 80-character lines. */
 .page__faal {
   display: flex;
   flex: 1;
@@ -672,12 +690,59 @@
 }
 
 .page__faal-text {
-  margin-block: auto;
-  margin-inline: 0;
+  margin-block: 0;
+  margin-inline: auto;
+  max-inline-size: min(100%, 22em);
   font-weight: 300;
-  font-size: clamp(0.72rem, 3.9vw, 1.1rem);
-  line-height: 1.9;
+  font-size: clamp(0.875rem, 4.1cqi, 1.375rem);
+  line-height: 1.75;
   overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* The printed appendix opens almost every entry with the same vocative. It
+   gets its own line and one weight step, so the oracle has a place to begin
+   instead of arriving as a single comma-chain. The text itself is unchanged. */
+.page__faal-call {
+  display: block;
+  margin-block-end: 0.15em;
+  font-weight: 400;
+}
+
+/* «بستن کتاب» — the end of the ritual, after the last line of the oracle. It is
+   the quietest control on the sheet: no gold, one hairline, a thumb-sized box,
+   and it closes the book rather than taking the reader somewhere else. */
+.page__close {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-block-start: 1.2em;
+  padding: 0 0.6em;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 300;
+  line-height: 1.4;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: var(--rule-paper);
+  cursor: pointer;
+}
+
+.page__close:hover {
+  color: var(--ink-brown);
+  text-decoration-color: var(--ink-brown);
+}
+
+.page__close:focus-visible {
+  outline: 2px solid var(--gold-paper);
+  outline-offset: 4px;
+  text-decoration-color: transparent;
 }
 
 /* Foot: the fixed colophon in the measured clear band above the bottom sprays
@@ -702,31 +767,67 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.2em 1em;
+  gap: 0.2em 20px;
 }
 
+/* A 44 px target keeps the manuscript look: the rule under the word is the
+   text's own underline, so the box can grow to a thumb without dragging a
+   floating hairline down with it. The three actions sit 20 px apart. */
 .page__control {
-  padding: 0.15em 0.05em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  border-block-end: 1.5px solid var(--rule-paper);
-  border-radius: 0;
   background: none;
   color: var(--ink-brown);
   font: inherit;
   font-size: clamp(0.7rem, 3.1vw, 0.95rem);
   line-height: 1.5;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--rule-paper);
   cursor: pointer;
 }
 
-.page__control--primary {
-  border-block-end-color: var(--gold-paper);
-  color: var(--gold-paper);
-  font-weight: 700;
+/* «فال دوباره» discards the oracle being read, so it does not sit beside the
+   safe way back: the auto margin starts a second group and leaves a wide gap
+   between *keep this* and *not this one*. No DOM change, so Tab order stays the
+   reading order. */
+.page__control--redraw {
+  margin-inline-start: auto;
 }
 
+.page__control:hover:not([aria-disabled='true']) {
+  color: var(--ink-brown);
+  text-decoration-color: var(--ink-brown);
+  text-decoration-thickness: 2px;
+}
+
+/* A press answers even when the control is not a link: one weight step, no
+   movement, no colour change of its own. */
+.page__control:active:not([aria-disabled='true']) {
+  text-decoration-thickness: 2px;
+}
+
+.page__control--primary {
+  color: var(--gold-paper);
+  font-weight: 700;
+  text-decoration-color: var(--gold-paper);
+}
+
+.page__control--primary:hover:not([aria-disabled='true']) {
+  color: var(--gold-paper);
+  text-decoration-color: var(--gold-paper);
+}
+
+/* Focus shows the ring, not a second rule under it. */
 .page__control:focus-visible {
   outline: 2px solid var(--gold-paper);
-  outline-offset: 3px;
+  outline-offset: 6px;
+  text-decoration-color: transparent;
 }
 
 /* Screen C `drawing`: both controls say they are not taking a press, without
@@ -734,8 +835,8 @@
    drops focus mid-flow, and the state machine wants a second press to be able
    to supersede the draw in flight. Colour only; nothing moves. */
 .page__control[aria-disabled='true'] {
-  border-block-end-color: var(--rule-paper);
   color: var(--ink-soft);
+  text-decoration-color: var(--rule-paper);
   cursor: default;
 }
 
@@ -758,13 +859,12 @@
 }
 
 .page__control--retry {
-  margin-block-start: 0.3em;
-  border-block-end-color: var(--gold-paper);
+  text-decoration-color: var(--gold-paper);
   color: var(--gold-paper);
 }
 
 /* Icon-only play trigger inside the fixed colophon: sits quietly beside
-   «تعبیر فال» with no text label, matching the manuscript ink palette. When
+   «تعبیر غزل» with no text label, matching the manuscript ink palette. When
    pressed, it hides and the docked bottom player bar takes over. */
 .page__control--audio {
   display: inline-flex;
@@ -777,6 +877,7 @@
   border-radius: 999px;
   color: var(--gold-paper);
   line-height: 1;
+  text-decoration-line: none;
   transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 

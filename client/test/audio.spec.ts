@@ -110,7 +110,7 @@ test('icon play button opens bottom player bar, stop closes it and restores focu
   const beforeCount = audioRequests.length;
   await page.getByRole('button', { name: 'تعبیر غزل' }).click();
   await page.getByRole('button', { name: 'فال دوباره' }).click();
-  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'ghazal');
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
   await expect(bar).toHaveCount(0);
   await expect(page.locator('audio')).not.toHaveAttribute('src', expectedPath);
   expect(audioRequests.length).toBe(beforeCount);

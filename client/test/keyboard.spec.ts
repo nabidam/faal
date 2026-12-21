@@ -27,7 +27,7 @@ import { expect, test, type Page } from 'playwright/test';
 const OPEN = 'گشودن دیوان';
 const SKIP = 'رد کردن';
 const REDRAW = 'فال دوباره';
-const SHARE = 'اشتراک‌گذاری';
+const SHARE = 'ساخت تصویر';
 const SAVE = 'ذخیرهٔ تصویر';
 
 /** The 25-couplet layout record, so the field has something to scroll: every
@@ -39,7 +39,7 @@ const STRESS = JSON.parse(
 
 /** `--gold` on the night ground and `--gold-paper` on paper (DESIGN.md § Tokens). */
 const GOLD = 'rgb(227, 192, 120)';
-const GOLD_PAPER = 'rgb(114, 80, 25)';
+const GOLD_PAPER = 'rgb(104, 72, 15)';
 
 interface Ring {
   /** Stable-enough identity for a stop: its class list plus its text. */
@@ -115,7 +115,7 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   });
   await page.keyboard.press('Tab');
   expect(await focused(page), 'the field is the page’s first stop').toBe('page__field');
-  await expect(field).toHaveAccessibleName('غزل');
+  await expect(field).toHaveAccessibleName(/^غزل شمارهٔ /);
   expectPainted(await ring(page), GOLD_PAPER);
 
   // 4. The field scrolls under the keyboard: arrows by a line, PageDown by a
@@ -142,7 +142,7 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await expect(page.getByRole('button', { name: 'تعبیر غزل' })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
 
-  // 5b. Tab moves to the icon-only play button, then to «اشتراک‌گذاری», and
+  // 5b. Tab moves to the icon-only play button, then to «ساخت تصویر», and
   //     Shift+Tab returns through them to «تعبیر غزل».
   await page.keyboard.press('Tab');
   expect(await focused(page), 'the audio play button follows «تعبیر غزل»').toBe(
@@ -151,7 +151,7 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await expect(page.getByRole('button', { name: /پخش صوت غزل/ })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
   await page.keyboard.press('Tab');
-  expect(await focused(page), '«اشتراک‌گذاری» follows the audio play button').toBe(
+  expect(await focused(page), '«ساخت تصویر» follows the audio play button').toBe(
     'page__control page__control--primary',
   );
   await expect(page.getByRole('button', { name: SHARE })).toBeFocused();
@@ -161,16 +161,19 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('button', { name: 'تعبیر غزل' })).toBeFocused();
 
-  // 5c. Enter turns the sheet. The فال page is where the reader's other two
-  //     actions live — «بازگشت به غزل», «فال دوباره», «اشتراک‌گذاری» — and focus
-  //     goes to that side's heading, so Tab walks the poem, then the three
-  //     controls (the foot carries no caption — owner, 2026-12-19).
+  // 5c. Enter turns the sheet. The فال page is where the reader's other
+  //     actions live — «بستن کتاب», «بازگشت به غزل», «فال دوباره», «ساخت
+  //     تصویر» — and focus goes to that side's heading. A record that fits is
+  //     not a Tab stop (the field takes the keyboard only while it scrolls), so
+  //     the next stop is the quiet «بستن کتاب» at the end of the oracle.
   await page.keyboard.press('Enter');
   await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
   await expect(page.locator('.page__head')).toBeFocused();
 
   await page.keyboard.press('Tab');
-  expect(await focused(page), 'the فال page’s field is the first stop').toBe('page__field');
+  expect(await focused(page), '«بستن کتاب» follows the oracle').toBe('page__close');
+  await expect(page.getByRole('button', { name: 'بستن کتاب' })).toBeFocused();
+  expectPainted(await ring(page), GOLD_PAPER);
 
   await page.keyboard.press('Tab');
   expect(await focused(page), '«بازگشت به غزل» opens the فال page’s foot').toBe('page__control');
@@ -178,12 +181,14 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   expectPainted(await ring(page), GOLD_PAPER);
 
   await page.keyboard.press('Tab');
-  expect(await focused(page), '«فال دوباره» follows «بازگشت به غزل»').toBe('page__control');
+  expect(await focused(page), '«فال دوباره» follows «بازگشت به غزل»').toBe(
+    'page__control page__control--redraw',
+  );
   await expect(page.getByRole('button', { name: REDRAW })).toBeFocused();
   expectPainted(await ring(page), GOLD_PAPER);
 
   await page.keyboard.press('Tab');
-  expect(await focused(page), '«اشتراک‌گذاری» follows «فال دوباره»').toBe(
+  expect(await focused(page), '«ساخت تصویر» follows «فال دوباره»').toBe(
     'page__control page__control--primary',
   );
   await expect(page.getByRole('button', { name: SHARE })).toBeFocused();
@@ -223,10 +228,13 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   expectPainted(await ring(page), GOLD_PAPER);
 
   // 10. Space is the other activation key: it draws again, the polite live
-  //     region says so, and focus moves to the ghazal heading (never a
-  //     surprise scroll under the reader). Shift+Tab walks back one control.
+  //     region says so, and the side the reader was on stays put — the new
+  //     interpretation replaces the old one. Focus moves to that side's heading
+  //     (never a surprise scroll under the reader).
   await page.keyboard.press('Shift+Tab');
-  expect(await focused(page), 'Shift+Tab walks back to «فال دوباره»').toBe('page__control');
+  expect(await focused(page), 'Shift+Tab walks back to «فال دوباره»').toBe(
+    'page__control page__control--redraw',
+  );
   expectPainted(await ring(page), GOLD_PAPER);
 
   const before = await page.locator('.page__number').textContent();
@@ -234,6 +242,7 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
   await page.keyboard.press('Space');
   await expect.poll(() => page.locator('.page__number').textContent()).not.toBe(before);
   await expect(page.locator('.page__live')).toContainText('فال تازه');
+  await expect(page.locator('.reading')).toHaveAttribute('data-view', 'faal');
   await expect(page.locator('.page__head')).toBeFocused();
   expect(await page.evaluate(() => window.scrollY), 'focus does not scroll the page').toBe(
     scrollBefore,
@@ -241,9 +250,9 @@ test('R15: the whole product is usable with Tab, Enter, Space and Escape alone',
 
   // …and the reader can get back to the field without the pointer. The folio
   // sits before the field in DOM order, so the heading hands Tab to the
-  // scrollable region first, then on to the foot.
+  // «بستن کتاب» at the end of the oracle, then on to the foot.
   await page.keyboard.press('Tab');
-  expect(await focused(page), 'the heading hands Tab to the field').toBe('page__field');
+  expect(await focused(page), 'the heading hands Tab to «بستن کتاب»').toBe('page__close');
   await page.keyboard.press('Tab');
   expect(await focused(page), 'the field hands Tab to its control').toBe('page__control');
 });
