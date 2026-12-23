@@ -15,7 +15,9 @@ import type { DrawResponse } from '../corpus/types';
 import {
   canNativeShareFiles,
   downloadCard,
+  openCard,
   renderCard,
+  saveNeedsShareSheet,
   shareCardsNative,
   type CardImage,
 } from '../share/render';
@@ -39,6 +41,7 @@ const SAVED_TEXT = 'تصویر ذخیره شد';
 const SHARED_TEXT = 'تصویر به اشتراک گذاشته شد';
 const FAILED_TEXT = 'تصویر ذخیره نشد. دوباره بکوشید.';
 const SHARE_FAILED_TEXT = 'اشتراک‌گذاری انجام نشد. تصویر را ذخیره کنید.';
+const OPENED_TEXT = 'تصویر در برگهٔ تازه باز شد. برای ذخیره، آن را نگه دارید.';
 const PENDING_TEXT = 'در حال آماده‌سازی…';
 const PREVIEW_ALT = 'پیش‌نمایش کارت';
 const REJECTED_TEXT = 'یک قالب خوانده نشد و در فهرست نیست.';
@@ -290,6 +293,36 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
     setSaving(true);
     setStatusMessage('');
     setFailure((current) => (current === 'save' || current === 'share' ? null : current));
+
+    // iOS and embedded webviews silently drop `<a download>` on blob: URLs
+    // (see saveNeedsShareSheet). Hand the PNG to the system instead of
+    // claiming a save the browser never performed.
+    const rendered = card && card.templateId === selected && card.mode === mode ? card : null;
+    if (rendered && saveNeedsShareSheet()) {
+      if (canNativeShare) {
+        try {
+          const outcome = await shareCardsNative(
+            [rendered],
+            `فال حافظ — غزل شمارهٔ ${faDigits(record.ghazal.number)}`,
+          );
+          if (outcome === 'shared') flashStatus(SHARED_TEXT);
+        } catch {
+          if (openCard(rendered)) flashStatus(OPENED_TEXT);
+          else setFailure('share');
+        } finally {
+          savingRef.current = false;
+          setSaving(false);
+        }
+        return;
+      }
+      if (openCard(rendered)) {
+        flashStatus(OPENED_TEXT);
+        savingRef.current = false;
+        setSaving(false);
+        return;
+      }
+    }
+
     try {
       await saveCard(record, selected, base, mode, card);
       flashStatus(SAVED_TEXT);
@@ -299,7 +332,7 @@ export default function ShareSheet({ open, record, base, onClose }: ShareSheetPr
       savingRef.current = false;
       setSaving(false);
     }
-  }, [record, selected, base, mode, card, flashStatus]);
+  }, [record, selected, base, mode, card, canNativeShare, flashStatus]);
 
   const shareNative = useCallback(async () => {
     if (savingRef.current || !card) return;

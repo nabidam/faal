@@ -64,6 +64,7 @@ const CLOSE = 'بستن';
 const SAVE = 'ذخیرهٔ تصویر';
 const RETRY = 'تلاش دوباره';
 const SAVED_TEXT = 'تصویر ذخیره شد';
+const OPENED_TEXT = 'تصویر در برگهٔ تازه باز شد. برای ذخیره، آن را نگه دارید.';
 const FAILED_TEXT = 'تصویر ذخیره نشد. دوباره بکوشید.';
 const FILE_NAME = `fal-hafez-${RECORD.ghazal.number}.png`;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -594,4 +595,42 @@ test('Screen D: «تلاش دوباره» loads again when every manifest was re
   await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
   await expect(page.locator('.sheet__preview')).toHaveAttribute('data-preview', 'failed');
   await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
+});
+
+// iOS Safari drops `<a download>` on a `blob:` URL without an error; the click
+// fires and nothing is saved. With no share sheet in this browser, «ذخیرهٔ
+// تصویر» must open the PNG in its own tab and tell the person to long-press,
+// never claim «تصویر ذخیره شد» for a save that did not happen.
+test.describe('a platform that cannot download a blob', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 ' +
+      '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+  });
+
+  test('iOS: save opens the card in a tab and does not claim a save', async ({ page }) => {
+    const probe = await watch(page);
+    await enterReading(page);
+    await page.getByRole('button', { name: SHARE }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await waitForCard(page);
+
+    let downloads = 0;
+    page.on('download', () => {
+      downloads += 1;
+    });
+
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.getByRole('button', { name: SAVE }).click(),
+    ]);
+
+    await expect(dialog.locator('.sheet__note')).toHaveText(OPENED_TEXT);
+    expect(downloads, 'no download is attempted on iOS').toBe(0);
+    await expect.poll(() => popup.url()).toMatch(/^blob:/);
+    await popup.close();
+
+    await expectQuiet(page, probe);
+  });
 });

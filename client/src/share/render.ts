@@ -502,6 +502,45 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
+/**
+ * True when `<a download>` on a `blob:` URL cannot be trusted to save.
+ *
+ * iOS Safari (and iPadOS, which reports a Mac user agent) ignores the
+ * `download` attribute for blob URLs and gives no error, and embedded
+ * webviews (Instagram, Telegram, WhatsApp, a bare Android `wv`) block the
+ * navigation outright. The click still fires, so a caller that treats
+ * `downloadCard()` as success would claim a save that never happened.
+ *
+ * `userAgent`/`maxTouchPoints` are parameters so the unit suite can read the
+ * rule without a browser.
+ */
+export function saveNeedsShareSheet(
+  userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  maxTouchPoints = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints,
+): boolean {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return true;
+  if (/Macintosh/i.test(userAgent) && maxTouchPoints > 1) return true;
+  return /(?:^|[\s(])wv(?:[\s);]|$)|FBAN|FBAV|Instagram|Telegram|WhatsApp|Line\//i.test(userAgent);
+}
+
+/**
+ * Show one rendered card in a new tab so the person can long-press it into
+ * their photo library — the fallback when a share sheet is not available.
+ * Returns false when the browser blocks the tab, so the caller can fall back
+ * to `downloadCard()` instead of promising a save.
+ */
+export function openCard(card: CardImage): boolean {
+  const url = URL.createObjectURL(card.blob);
+  const opened = window.open(url, '_blank');
+  if (!opened) {
+    URL.revokeObjectURL(url);
+    return false;
+  }
+  opened.opener = null;
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return true;
+}
+
 /** Save one rendered card via temporary `<a download>` and object URL. */
 export function downloadCard(card: CardImage): void {
   const url = URL.createObjectURL(card.blob);
