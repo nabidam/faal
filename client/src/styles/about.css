@@ -71,6 +71,9 @@
 }
 
 .about__back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
   margin: clamp(2.5rem, 7vh, 4rem) 0 0;
 }
 

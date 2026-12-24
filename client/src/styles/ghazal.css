@@ -1,0 +1,365 @@
+/* Dedicated per-ghazal reading page (`/ghazal/<n>/`).
+   Distinct from the Faal draw ritual on `/`: calm night-ground scrollable
+   typography built to accommodate future ghazal-page features cleanly.
+   Tokens come from tokens.css; zero raw hex values; zero inline styles. */
+
+@import "./tools.css";
+
+.ghazal-page {
+  min-height: 100svh;
+  padding: clamp(1.75rem, 6vh, 4rem) clamp(1rem, 4.5vw, 2rem) clamp(3.5rem, 8vh, 5.5rem);
+  background: var(--ink);
+  color: var(--text);
+}
+
+.ghazal-page[data-player='open'] {
+  padding-block-end: calc(7rem + env(safe-area-inset-bottom));
+}
+
+.ghazal-page__inner {
+  max-width: 66ch;
+  margin: 0 auto;
+}
+
+/* --- breadcrumb navigation ---------------------------------------------- */
+
+.ghazal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-block-end: 1.75rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 300;
+}
+
+.ghazal-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: color-mix(in srgb, var(--gold) 42%, transparent);
+  transition: text-decoration-color 180ms ease-out;
+}
+
+.ghazal-nav a:hover {
+  text-decoration-color: var(--gold);
+}
+
+.ghazal-nav a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* --- ghazal header ------------------------------------------------------ */
+
+.ghazal-head {
+  margin-block-end: 2rem;
+}
+
+.ghazal-head__eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ghazal-head h1 {
+  position: relative;
+  margin: 0;
+  padding-block-end: 0.95rem;
+  color: var(--text);
+  font-family: 'Mirza', 'Vazirmatn', serif;
+  font-weight: 400;
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  line-height: 1.45;
+}
+
+.ghazal-head h1::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 2.75rem;
+  height: 1px;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--gold) 70%, transparent),
+    transparent
+  );
+}
+
+.ghazal-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0.9rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 300;
+  line-height: 1.8;
+}
+
+/* --- ghazal poem -------------------------------------------------------- */
+
+.ghazal-poem {
+  margin: 0;
+  padding-block: 1.25rem 1.75rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  border-block-end: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+.ghazal-poem__list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.1rem, 2.5vh, 1.45rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ghazal-couplet {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem;
+  margin: 0;
+  font-family: 'Mirza', 'Vazirmatn', serif;
+  font-size: clamp(1.32rem, 1.1rem + 0.8vw, 1.65rem);
+  font-weight: 400;
+  line-height: 1.85;
+  color: var(--text);
+  text-align: center;
+}
+
+.ghazal-couplet__line {
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .ghazal-couplet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.2rem;
+    text-align: start;
+  }
+
+  .ghazal-couplet__line--first {
+    text-align: end;
+  }
+
+  .ghazal-couplet__line--second {
+    text-align: start;
+  }
+}
+
+.ghazal-poem__attribution {
+  margin: 1.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 300;
+  text-align: center;
+}
+
+.ghazal-poem__attribution a {
+  color: var(--text-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: color-mix(in srgb, var(--text-soft) 45%, transparent);
+}
+
+.ghazal-poem__attribution a:hover {
+  color: var(--gold);
+  text-decoration-color: var(--gold);
+}
+
+/* --- tools bar (audio + share studio + draw link) ----------------------- */
+
+.ghazal-tools {
+  margin-block: 1.75rem 2.25rem;
+}
+
+.ghazal-tools__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.ghazal-tools__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+}
+
+.ghazal-tools__btn:hover:not([disabled]) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.ghazal-tools__btn--primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ghazal-tools__btn--primary:hover:not([disabled]) {
+  opacity: 0.92;
+  color: var(--ink);
+}
+
+.ghazal-tools__btn--primary[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ghazal-tools__btn--quiet {
+  border-color: color-mix(in srgb, var(--text-soft) 28%, transparent);
+  color: var(--text-soft);
+}
+
+.ghazal-tools__btn:focus-visible,
+.ghazal-tools .page__control--audio:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Re-skin the shared icon-only audio button onto the night ground. */
+.ghazal-tools .page__control--audio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  border-radius: 999px;
+  background: none;
+  color: var(--gold);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.ghazal-tools .page__control--audio:hover:not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border-color: var(--gold);
+}
+
+.ghazal-tools__error {
+  margin: 0.75rem 0 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  font-weight: 300;
+  text-align: center;
+}
+
+/* --- faal interpretation section ---------------------------------------- */
+
+.ghazal-faal {
+  margin-block-start: 2rem;
+  padding: clamp(1.25rem, 3.5vw, 1.85rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
+  border-radius: 10px;
+  background: var(--ink-800);
+}
+
+.ghazal-faal h2 {
+  margin: 0 0 0.85rem;
+  color: var(--gold);
+  font-size: clamp(0.96rem, 0.9rem + 0.25vw, 1.08rem);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.ghazal-faal__text {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: clamp(0.96rem, 0.92rem + 0.25vw, 1.08rem);
+  font-weight: 300;
+  line-height: 2.15;
+  text-wrap: pretty;
+}
+
+.ghazal-faal__source {
+  margin: 1rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* --- adjacent ghazal navigation ----------------------------------------- */
+
+.ghazal-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-block-start: 2.5rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--text-soft) 14%, transparent);
+}
+
+.ghazal-pager__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  color: var(--gold);
+  font-size: 0.92rem;
+  font-weight: 300;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: color-mix(in srgb, var(--gold) 42%, transparent);
+  transition: text-decoration-color 180ms ease-out;
+}
+
+.ghazal-pager__link:hover {
+  text-decoration-color: var(--gold);
+}
+
+.ghazal-pager__link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.ghazal-pager__spacer {
+  flex: 1 1 auto;
+}
+
+.ghazal-page ::selection {
+  background: color-mix(in srgb, var(--gold) 30%, transparent);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghazal-nav a,
+  .ghazal-tools__btn,
+  .ghazal-tools .page__control--audio,
+  .ghazal-pager__link {
+    transition: none;
+  }
+}

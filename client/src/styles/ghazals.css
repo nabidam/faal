@@ -1,0 +1,214 @@
+/* Ghazals index page (`/ghazals/`) — night ground, calm literary list.
+   Tokens come from tokens.css; zero raw hex values; zero inline styles. */
+
+.ghazals-page {
+  min-height: 100svh;
+  padding: clamp(2rem, 7vh, 4.5rem) clamp(1rem, 4.5vw, 2rem) clamp(3rem, 8vh, 5rem);
+  background: var(--ink);
+  color: var(--text);
+}
+
+.ghazals-page__inner {
+  max-width: 72ch;
+  margin: 0 auto;
+}
+
+.ghazals-page__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-block-end: 2rem;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 300;
+}
+
+.ghazals-page__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: color-mix(in srgb, var(--gold) 42%, transparent);
+  transition: text-decoration-color 180ms ease-out;
+}
+
+.ghazals-page__nav a:hover {
+  text-decoration-color: var(--gold);
+}
+
+.ghazals-page__nav a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.ghazals-page__header {
+  margin-block-end: 2.2rem;
+}
+
+.ghazals-page__header h1 {
+  position: relative;
+  margin: 0 0 1rem;
+  padding-block-end: 0.9rem;
+  color: var(--text);
+  font-family: 'Mirza', 'Vazirmatn', serif;
+  font-weight: 400;
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.4rem);
+  line-height: 1.5;
+}
+
+.ghazals-page__header h1::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 2.75rem;
+  height: 1px;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--gold) 70%, transparent),
+    transparent
+  );
+}
+
+.ghazals-page__lead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--text-soft);
+  font-weight: 300;
+  font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
+  line-height: 2;
+  text-wrap: pretty;
+}
+
+.ghazals-page__meta {
+  margin: 0.7rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 300;
+}
+
+.ghazals-page__cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block-start: 1rem;
+  padding: 0.5rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 6px;
+  color: var(--gold);
+  font-size: 0.92rem;
+  font-weight: 400;
+  text-decoration: none;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out;
+}
+
+.ghazals-page__cta:hover {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+.ghazals-page__cta:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.ghazals-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid color-mix(in srgb, var(--text-soft) 16%, transparent);
+}
+
+.ghazals-list__item {
+  border-block-end: 1px solid color-mix(in srgb, var(--text-soft) 14%, transparent);
+}
+
+.ghazals-list__link {
+  display: grid;
+  grid-template-columns: 4.7rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.65rem 0.9rem;
+  min-height: 48px;
+  padding-block: 0.72rem;
+  padding-inline: 0.35rem;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 4px;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.ghazals-list__link:hover,
+.ghazals-list__link:focus-visible {
+  background: color-mix(in srgb, var(--gold) 7%, transparent);
+}
+
+.ghazals-list__link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.ghazals-list__num {
+  color: var(--gold);
+  font-size: 0.88rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.ghazals-list__matla {
+  min-width: 0;
+  color: var(--text-soft);
+  font-family: 'Mirza', 'Vazirmatn', serif;
+  font-size: clamp(1.08rem, 1rem + 0.35vw, 1.24rem);
+  font-weight: 400;
+  line-height: 1.7;
+  transition: color 160ms ease-out;
+}
+
+.ghazals-list__link:hover .ghazals-list__matla,
+.ghazals-list__link:focus-visible .ghazals-list__matla {
+  color: var(--text);
+}
+
+.ghazals-page__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-block-start: 2.5rem;
+}
+
+.ghazals-page__foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  font-size: 0.92rem;
+  font-weight: 300;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: color-mix(in srgb, var(--gold) 42%, transparent);
+}
+
+.ghazals-page__foot a:hover {
+  text-decoration-color: var(--gold);
+}
+
+.ghazals-page__foot a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghazals-page__nav a,
+  .ghazals-page__cta,
+  .ghazals-list__link,
+  .ghazals-list__matla {
+    transition: none;
+  }
+}

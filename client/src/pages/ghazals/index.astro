@@ -1,0 +1,169 @@
+---
+// The crawlable index of all published ghazals (`/ghazals/`).
+// Night ground, zero JS required, real links to every `/ghazal/<n>/` page.
+import '../../styles/base.css';
+import '../../styles/ghazals.css';
+import {
+  corpusDate,
+  faDigits,
+  matlaOf,
+  publishedRecords,
+} from '../../corpus/catalog';
+
+const siteUrl = 'https://faal.navidam.ir';
+const url = `${siteUrl}/ghazals/`;
+const ogImage = `${siteUrl}/assets/img/og.png`;
+const title = 'فهرست غزل‌های حافظ با تعبیر غزل و صوت | فال حافظ';
+const description =
+  `فهرست کامل ${faDigits(publishedRecords.length)} غزل حافظ با متن کامل از تصحیح گنجور، تعبیر غزل بازبینی‌شده از نسخهٔ چاپی و امکان ساخت تصویر اشتراک‌گذاری و شنیدن صوت.`;
+const ogImageAlt = 'فهرست غزل‌های حافظ با تعبیر غزل و صوت';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${siteUrl}/#website`,
+      url: `${siteUrl}/`,
+      name: 'فال حافظ',
+      alternateName: ['فال حافظ آنلاین', 'دیوان حافظ', 'Faal Hafez'],
+      inLanguage: 'fa-IR',
+      publisher: { '@id': `${siteUrl}/#publisher` },
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${siteUrl}/#publisher`,
+      name: 'فال حافظ',
+      url: `${siteUrl}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${siteUrl}/assets/img/icon-512.png`,
+        width: 512,
+        height: 512,
+      },
+    },
+    {
+      '@type': 'CollectionPage',
+      '@id': `${url}#webpage`,
+      url,
+      name: title,
+      description,
+      dateModified: corpusDate,
+      isAccessibleForFree: true,
+      inLanguage: 'fa-IR',
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      breadcrumb: { '@id': `${url}#breadcrumb` },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: ogImage,
+        width: 1200,
+        height: 630,
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${url}#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'فال حافظ',
+          item: `${siteUrl}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'فهرست غزل‌ها',
+        },
+      ],
+    },
+  ],
+};
+---
+
+<!doctype html>
+<html lang="fa-IR" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="alternate" hreflang="fa-IR" href={url} />
+    <link rel="alternate" hreflang="x-default" href={url} />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="author" content="فال حافظ" />
+    <meta name="theme-color" content="#07060b" />
+    <meta name="color-scheme" content="dark" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="فال حافظ" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:secure_url" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/assets/fonts/vazirmatn-arabic-300.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/mirza-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <main class="ghazals-page">
+      <div class="ghazals-page__inner">
+        <nav class="ghazals-page__nav" aria-label="مسیر صفحه">
+          <a href="/">فال حافظ</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">فهرست غزل‌ها</span>
+        </nav>
+
+        <header class="ghazals-page__header">
+          <h1>فهرست غزل‌های حافظ</h1>
+          <p class="ghazals-page__lead">
+            هر غزل با متن کامل از تصحیح گنجور، تعبیر غزل بازبینی‌شده از ضمیمهٔ نسخهٔ چاپی، خوانش صوتی و امکان ساخت تصویر اشتراک‌گذاری در صفحه‌ای جداگانه آماده است.
+          </p>
+          <p class="ghazals-page__meta">
+            {faDigits(publishedRecords.length)} غزل منتشرشده
+          </p>
+          <a class="ghazals-page__cta" href="/">گرفتن فال حافظ با گشودن دیوان</a>
+        </header>
+
+        <ul class="ghazals-list">
+          {publishedRecords.map((record) => {
+            const num = record.ghazal.number;
+            return (
+              <li class="ghazals-list__item">
+                <a class="ghazals-list__link" href={`/ghazal/${num}/`}>
+                  <span class="ghazals-list__num">غزل {faDigits(num)}</span>
+                  <span class="ghazals-list__matla">{matlaOf(record)}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+
+        <footer class="ghazals-page__foot">
+          <a href="/">بازگشت به فال حافظ</a>
+          <a href="/درباره/">درباره‌ی فال حافظ</a>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

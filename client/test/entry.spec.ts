@@ -26,12 +26,14 @@ test('the door carries one quiet link to the explainer', async ({ page }) => {
   await expect(page.locator('.doorway__about')).toBeVisible();
   await expect(page.locator('.doorway__about')).toHaveText(ABOUT);
 
-  // The book is still the first Tab stop; the link is the second and does not
-  // steal the tap surface.
+  // The book is still the first Tab stop; the quiet links follow without
+  // stealing the tap surface.
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('doorway__open');
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement?.className)).toBe('doorway__about');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.className)).toBe('doorway__ghazals');
 
   // A tap on the link goes to the explainer, not into the draw.
   await page.getByRole('link', { name: ABOUT }).click();

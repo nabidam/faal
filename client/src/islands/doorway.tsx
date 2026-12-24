@@ -763,9 +763,14 @@ export default function Doorway({ base }: { base: string }) {
                 book is busy: the loading state keeps one visible answer, and the
                 cinematic's skip stays the next Tab stop. */}
             {busy ? null : (
-              <a className="doorway__about" href="/درباره/">
-                درباره‌ی فال حافظ
-              </a>
+              <div className="doorway__links">
+                <a className="doorway__about" href="/درباره/">
+                  درباره‌ی فال حافظ
+                </a>
+                <a className="doorway__ghazals" href="/ghazals/">
+                  فهرست غزل‌ها
+                </a>
+              </div>
             )}
           </div>
         </div>

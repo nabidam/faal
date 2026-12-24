@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
-"""Build `server/corpus.json` — the pool the draw endpoint serves.
+"""Build `client/src/data/corpus.json` — the single published pool for the static site.
 
-    make server-corpus          regenerate server/corpus.json
-    make server-corpus-check    fail if the committed file is stale or hand-edited
+    make corpus          regenerate client/src/data/corpus.json
+    make corpus-check    fail if the committed file is stale or hand-edited
 
 The published pool is **reviewed ∩ has a ghazal ∩ `complete != false`**, paired
-by the one rule (order *n* ↔ ghazal *n*) and validated by the one builder in
-`scripts/corpus_build.py` — the same code that writes the app's fixtures. A
-reviewed fal whose text is known to be cut off (`complete: false`) or whose
-ghazal is absent stays out of the pool; it is never patched by hand. The
-document is passed through `validate_document` before it is rendered, so a
-generator bug stops the run instead of writing a corpus the service's loader
-would refuse at boot.
+by the one rule (order *n* ↔ ghazal *n*) and validated by `scripts/corpus_build.py`
+— the same code that writes `client/src/fixtures/corpus.json`. A reviewed fal
+whose text is known to be cut off (`complete: false`) or whose ghazal is absent
+stays out of the pool; it is never patched by hand.
 
-The service loads this file read-only at boot (one dict, no database, no
-per-request file read). `server/corpus.json` is generated and committed: this
-script is its only writer, and `--check` is what CI and `make verify-server`
-run.
+Astro reads `client/src/data/corpus.json` at build time only (never bundled into
+client JS) to generate:
+
+    /ghazals/                 the crawlable index of published ghazals
+    /ghazal/<n>/              each ghazal's own reading page with its فال
+    /data/index.json          the published ghazal numbers for client-side draws
+    /data/ghazals/<n>.json    one DrawResponse-shaped file per published ghazal
+    /sitemap.xml              the complete sitemap
 
 Input:  data/hafez.json, data/faal.json, data/meta.json   (`make data`, `make fal`)
-Output: server/corpus.json   (schema 1, snapshot date, paired records)
+Output: client/src/data/corpus.json   (schema 1, snapshot date, paired records)
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ from corpus_build import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-CORPUS_OUT = ROOT / "server" / "corpus.json"
+CORPUS_OUT = ROOT / "client" / "src" / "data" / "corpus.json"
 
 
 def build_pool() -> tuple[dict, int]:
@@ -55,9 +56,6 @@ def build_pool() -> tuple[dict, int]:
     left_out = 0
     for order in reviewed_orders(fals):
         fal = fals[order]
-        # The publication rule, in one place: a cut-off text or a missing
-        # ghazal is not served, and the run still succeeds as long as
-        # something publishes.
         if fal.get("complete") is False or order not in ghazals:
             left_out += 1
             continue
@@ -71,7 +69,9 @@ def build_pool() -> tuple[dict, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate server/corpus.json from data/.")
+    parser = argparse.ArgumentParser(
+        description="Generate client/src/data/corpus.json from data/."
+    )
     parser.add_argument(
         "--check",
         action="store_true",
@@ -82,17 +82,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         document, left_out = build_pool()
     except CorpusError as exc:
-        print(f"server-corpus: {exc}", file=sys.stderr)
+        print(f"corpus: {exc}", file=sys.stderr)
         return 1
 
     wrote = write_or_check(
-        CORPUS_OUT, render(document), args.check, command="make server-corpus"
+        CORPUS_OUT, render(document), args.check, command="make corpus"
     )
     if args.check and not wrote:
         return 1
 
     print(
-        f"server-corpus: {len(document['records'])} published records, "
+        f"corpus: {len(document['records'])} published records, "
         f"corpus {document['corpus']}, {left_out} reviewed fal text(s) left out "
         "(incomplete or no ghazal)"
     )

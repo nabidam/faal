@@ -302,14 +302,21 @@ def main(argv: list[str]) -> int:
     status, _, text, _ = fetch(urljoin(site, "sitemap.xml"))
     sitemap = text.decode("utf-8", "replace")
     locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
-    expected_locs = ["https://faal.navidam.ir/", ABOUT_URL]
-    if status == 200 and locs == expected_locs:
-        report.ok("sitemap", f"{status}  {len(locs)} URLs")
+    required_locs = {
+        "https://faal.navidam.ir/",
+        ABOUT_URL,
+        "https://faal.navidam.ir/ghazals/",
+    }
+    ghazal_locs = [loc for loc in locs if re.match(r"^https://faal\.navidam\.ir/ghazal/\d+/$", loc)]
+    if status == 200 and required_locs.issubset(locs) and len(ghazal_locs) > 0:
+        report.ok("sitemap", f"{status}  {len(locs)} URLs ({len(ghazal_locs)} ghazals)")
     else:
-        report.fail("sitemap", f"status {status}; expected {expected_locs}, found {locs}")
+        report.fail(
+            "sitemap",
+            f"status {status}; total {len(locs)} URLs, {len(ghazal_locs)} ghazal URLs",
+        )
 
-    # The explainer is the only second URL: indexable, self-canonical, one h1,
-    # and served under the same CSP as the page it explains.
+    # The explainer: indexable, self-canonical, one h1, same CSP.
     status, about_headers, about_body, _ = fetch(site + quote("درباره/"))
     about = about_body.decode("utf-8", "replace")
     about_canonical = re.search(
@@ -331,6 +338,82 @@ def main(argv: list[str]) -> int:
             "about",
             f"status {status}; robots {about_robots!r}; "
             f"canonical {about_canonical.group(1) if about_canonical else '(missing)'!r}",
+        )
+
+    # The ghazals index: indexable, self-canonical, one h1, same CSP.
+    status, idx_headers, idx_body, _ = fetch(urljoin(site, "ghazals/"))
+    idx_html = idx_body.decode("utf-8", "replace")
+    idx_canonical = re.search(
+        r'<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"', idx_html, re.IGNORECASE
+    )
+    idx_robots = meta_robots(idx_html)
+    if (
+        status == 200
+        and "index" in idx_robots
+        and "noindex" not in idx_robots
+        and idx_canonical
+        and idx_canonical.group(1) == "https://faal.navidam.ir/ghazals/"
+        and len(re.findall(r"<h1\b", idx_html, re.IGNORECASE)) == 1
+        and header(idx_headers, "Content-Security-Policy") == page_csp
+    ):
+        report.ok("ghazals", f"{status}  index, follow  canonical  one h1  same CSP")
+    else:
+        report.fail(
+            "ghazals",
+            f"status {status}; robots {idx_robots!r}; "
+            f"canonical {idx_canonical.group(1) if idx_canonical else '(missing)'!r}",
+        )
+
+    # Static corpus shards: `/data/index.json` and one `/data/ghazals/<n>.json`.
+    status, _, idx_json_body, seconds = fetch(urljoin(site, "data/index.json"))
+    idx_payload, why = json_payload(idx_json_body)
+    numbers = idx_payload.get("numbers") if isinstance(idx_payload, dict) else None
+    if (
+        status == 200
+        and not why
+        and isinstance(numbers, list)
+        and numbers
+        and all(isinstance(n, int) and not isinstance(n, bool) and n > 0 for n in numbers)
+    ):
+        report.ok("data index", f"{status}  {seconds:.2f}s  {len(numbers)} ghazals")
+    else:
+        report.fail("data index", f"status {status}; {why or 'invalid numbers list'}")
+        return finish(report)
+
+    sample_num = numbers[0]
+    status, _, sample_body, seconds = fetch(urljoin(site, f"data/ghazals/{sample_num}.json"))
+    sample_payload, why = json_payload(sample_body)
+    sample_problems = [why] if why else draw_problems(sample_payload)
+    if status == 200 and not sample_problems:
+        report.ok("data shard", f"{status}  {seconds:.2f}s  ghazal {sample_num}")
+    else:
+        report.fail("data shard", f"status {status}; {'; '.join(sample_problems)}")
+        return finish(report)
+
+    # Sample ghazal reading page: indexable, canonical, one h1, poem + تعبیر visible, same CSP.
+    status, g_headers, g_body, _ = fetch(urljoin(site, f"ghazal/{sample_num}/"))
+    g_html = g_body.decode("utf-8", "replace")
+    g_canonical = re.search(
+        r'<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"', g_html, re.IGNORECASE
+    )
+    g_robots = meta_robots(g_html)
+    if (
+        status == 200
+        and "index" in g_robots
+        and "noindex" not in g_robots
+        and g_canonical
+        and g_canonical.group(1) == f"https://faal.navidam.ir/ghazal/{sample_num}/"
+        and len(re.findall(r"<h1\b", g_html, re.IGNORECASE)) == 1
+        and "تعبیر غزل" in g_html
+        and sample_payload["faal"]["text"] in g_html
+        and header(g_headers, "Content-Security-Policy") == page_csp
+    ):
+        report.ok(f"ghazal/{sample_num}", f"{status}  index, follow  canonical  poem+faal  same CSP")
+    else:
+        report.fail(
+            f"ghazal/{sample_num}",
+            f"status {status}; robots {g_robots!r}; "
+            f"canonical {g_canonical.group(1) if g_canonical else '(missing)'!r}",
         )
 
     status, _, _, _ = fetch(urljoin(site, "assets/img/og.png"))
@@ -409,183 +492,6 @@ def main(argv: list[str]) -> int:
         report.ok("/app/", "301 -> /")
     else:
         report.fail("/app/", f"expected 301 to /, got {status}" + (f" -> {location}" if location else ""))
-
-    # --- the api wall -------------------------------------------------------
-    # The api trees sit at the web root after a deploy and must never be served,
-    # and every path under /api/ that the contract does not define answers the
-    # contract's JSON 404, not the root page's HTML.
-    wall = []
-    for path in ("server/corpus.json", ".venv/pyvenv.cfg", "uv.lock", "pyproject.toml"):
-        status, _, _, _ = fetch(urljoin(site, path.lstrip("/")))
-        if status != 403:
-            wall.append(f"/{path} answered {status}, expected 403")
-        else:
-            report.ok(f"api wall /{path}", "403")
-    for path in ("api", "api/v9/draw"):
-        status, wall_headers, wall_body, _ = fetch(urljoin(site, path))
-        if status != 404:
-            wall.append(f"/{path} answered {status}, expected 404")
-            continue
-        payload, why = json_payload(wall_body)
-        code = payload.get("error", {}).get("code") if isinstance(payload, dict) else None
-        if why or code != "unavailable":
-            wall.append(f"/{path} body is {why or code!r}, expected unavailable")
-        elif "no-store" not in header(wall_headers, "Cache-Control").lower():
-            wall.append(f"/{path} is not no-store")
-        else:
-            report.ok(f"api wall /{path}", "404 unavailable  no-store")
-    if wall:
-        report.fail("api wall", "; ".join(wall))
-        return finish(report)
-
-    # --- the api ------------------------------------------------------------
-    # The existing checks first, then the draw door (PLAN §7). Each api check
-    # ends the run on failure: a broken draw door is not something to report
-    # after three more checks.
-
-    status, api_headers, body, seconds = fetch(urljoin(site, "api/v1/health"))
-    problems = []
-    if status != 200:
-        problems.append(f"expected 200, got {status}")
-    if "json" not in header(api_headers, "Content-Type").lower():
-        problems.append(f"content-type is {header(api_headers, 'Content-Type')!r}")
-    if "no-store" not in header(api_headers, "Cache-Control").lower():
-        problems.append("Cache-Control is not no-store")
-    payload, why = json_payload(body)
-    if why:
-        problems.append(why)
-    elif not isinstance(payload, dict):
-        problems.append("the health body is not an object")
-    else:
-        if payload.get("status") != "ok":
-            problems.append(f"status is {payload.get('status')!r}, expected ok")
-        if payload.get("schema") != 1:
-            problems.append(f"schema is {payload.get('schema')!r}, expected 1")
-        if not is_iso_date(payload.get("corpus")):
-            problems.append(f"corpus is {payload.get('corpus')!r}, expected an ISO date")
-        published = payload.get("published")
-        if not isinstance(published, int) or isinstance(published, bool) or published < 1:
-            problems.append(f"published is {published!r}, expected a positive integer")
-    if problems:
-        report.fail("api health", "; ".join(problems))
-        return finish(report)
-    report.ok(
-        "api health",
-        f"{status}  {seconds:.2f}s  ok  schema 1  corpus {payload['corpus']}"
-        f"  {payload['published']} published  no-store",
-    )
-
-    draw_url = urljoin(site, "api/v1/draw")
-    status, draw_headers, body, seconds = fetch(draw_url)
-    problems = []
-    if status != 200:
-        problems.append(f"expected 200, got {status}")
-    if "json" not in header(draw_headers, "Content-Type").lower():
-        problems.append(f"content-type is {header(draw_headers, 'Content-Type')!r}")
-    if "no-store" not in header(draw_headers, "Cache-Control").lower():
-        problems.append("Cache-Control is not no-store")
-    payload, why = json_payload(body)
-    if why:
-        problems.append(why)
-    else:
-        problems.extend(draw_problems(payload))
-    if problems:
-        report.fail("api draw", "; ".join(problems))
-        return finish(report)
-    draw = payload
-    number = draw["ghazal"]["number"]
-    report.ok(
-        "api draw",
-        f"{status}  {seconds:.2f}s  ghazal {number}  "
-        f"{len(draw['ghazal']['couplets'])} couplets  no-store",
-    )
-
-    status, _, body, seconds = fetch(f"{draw_url}?exclude={number}")
-    problems = []
-    if status != 200:
-        problems.append(f"expected 200, got {status}")
-    payload, why = json_payload(body)
-    if why:
-        problems.append(why)
-    else:
-        problems.extend(draw_problems(payload))
-        if not problems and payload["ghazal"]["number"] == number:
-            problems.append(f"exclude {number} still drew {number}")
-    if problems:
-        report.fail("api exclude", "; ".join(problems))
-        return finish(report)
-    report.ok("api exclude", f"exclude {number} -> {payload['ghazal']['number']}  {seconds:.2f}s")
-
-    if not trip_wanted(site):
-        report.skip(
-            "api trip",
-            "needs the production per-IP limiter (FAAL_VERIFY_TRIP=1 to force)",
-        )
-        return finish(report)
-
-    # The three probes above spent three of the zone's 20 burst tokens, and the
-    # zone refills one per second: wait for a full bucket so the burst below
-    # measures the limiter and not the verifier's own probes. This is a wait,
-    # not a request — the trip stays exactly 26 requests.
-    time.sleep(3.2)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=BURST_WORKERS) as pool:
-        burst = list(pool.map(lambda _: fetch(draw_url), range(BURST)))
-
-    codes = [item[0] for item in burst]
-    passes = codes.count(200)
-    limited = [item for item in burst if item[0] == 429]
-    unexpected = [item for item in burst if item[0] not in (200, 429)]
-    if unexpected:
-        code, _, payload, _ = unexpected[0]
-        report.fail(
-            "api trip",
-            f"{len(unexpected)} of {BURST} burst requests answered {code}, not 200/429: "
-            f"{payload[:120]!r}",
-        )
-        return finish(report)
-    if passes < 20:
-        report.fail(
-            "api trip",
-            f"only {passes} of {BURST} rapid draws passed; the burst zone allows 20",
-        )
-        return finish(report)
-    if not limited:
-        report.fail(
-            "api trip",
-            f"all {BURST} rapid draws answered 200; the per-IP limiter did not engage",
-        )
-        return finish(report)
-
-    _, limited_headers, limited_body, _ = limited[0]
-    retry_after = numeric_retry_after(header(limited_headers, "Retry-After"))
-    limited_payload, _ = json_payload(limited_body)
-    limited_code = ""
-    if isinstance(limited_payload, dict) and isinstance(limited_payload.get("error"), dict):
-        limited_code = str(limited_payload["error"].get("code") or "")
-    if retry_after is None:
-        report.fail(
-            "api trip",
-            f"429 without a numeric Retry-After >= 1: "
-            f"{header(limited_headers, 'Retry-After')!r}",
-        )
-        return finish(report)
-    if limited_code != "rate_limited":
-        report.fail("api trip", f"429 body code is {limited_code!r}, expected rate_limited")
-        return finish(report)
-
-    time.sleep(RECOVERY_SLEEP)
-    status, _, body, seconds = fetch(draw_url)
-    if status != 200:
-        report.fail(
-            "api trip",
-            f"the draw {RECOVERY_SLEEP:.0f} s after the burst answered {status}, expected 200",
-        )
-        return finish(report)
-    report.ok(
-        "api trip",
-        f"26 requests: {passes} x 200, {len(limited)} x 429 (Retry-After {retry_after}), "
-        f"then 200  {seconds:.2f}s",
-    )
 
     return finish(report)
 

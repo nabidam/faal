@@ -1,0 +1,257 @@
+---
+// Dedicated per-ghazal reading page (`/ghazal/<n>/`).
+//
+// Distinct from the Faal draw ritual on `/` so future ghazal-page features
+// (notes, glossary, commentary, etc.) live here without touching `doorway.tsx`.
+// Both the full poem AND its reviewed «تعبیر غزل» are server-rendered in the
+// initial HTML response; audio playback and the share/export studio hydrate via
+// `ghazal-mount.ts` (CSP-safe, zero inline JS/CSS).
+import type { GetStaticPaths } from 'astro';
+import '../../styles/base.css';
+import '../../styles/ghazal.css';
+import GhazalTools from '../../islands/ghazal-tools.tsx';
+import {
+  adjacentNumbers,
+  faDigits,
+  matlaOf,
+  publishedRecords,
+} from '../../corpus/catalog';
+import type { DrawResponse } from '../../corpus/types';
+
+export const getStaticPaths: GetStaticPaths = () =>
+  publishedRecords.map((record, index) => {
+    const { prev, next } = adjacentNumbers(index);
+    return {
+      params: { number: String(record.ghazal.number) },
+      props: { record, prev, next },
+    };
+  });
+
+interface Props {
+  record: DrawResponse;
+  prev: number | null;
+  next: number | null;
+}
+
+const { record, prev, next } = Astro.props;
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const num = record.ghazal.number;
+const faNum = faDigits(num);
+const matla = matlaOf(record);
+const siteUrl = 'https://faal.navidam.ir';
+const url = `${siteUrl}/ghazal/${num}/`;
+const ogImage = `${siteUrl}/assets/img/og.png`;
+const title = `غزل شمارهٔ ${faNum} حافظ — ${matla} | فال حافظ`;
+const description = `غزل شمارهٔ ${faNum} حافظ با مطلع «${matla}»؛ متن کامل شعر از تصحیح گنجور، تعبیر غزل بازبینی‌شده از نسخهٔ چاپی، خوانش صوتی و ساخت تصویر اشتراک‌گذاری.`;
+const sourceLabel =
+  record.faal.source === 'recovered'
+    ? 'برگرفته از ضمیمهٔ «تعبیر غزل» نسخهٔ چاپی'
+    : 'نگاشته و بازبینی‌شده برای فال حافظ';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${siteUrl}/#website`,
+      url: `${siteUrl}/`,
+      name: 'فال حافظ',
+      alternateName: ['فال حافظ آنلاین', 'دیوان حافظ', 'Faal Hafez'],
+      inLanguage: 'fa-IR',
+      publisher: { '@id': `${siteUrl}/#publisher` },
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${siteUrl}/#publisher`,
+      name: 'فال حافظ',
+      url: `${siteUrl}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${siteUrl}/assets/img/icon-512.png`,
+        width: 512,
+        height: 512,
+      },
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${url}#webpage`,
+      url,
+      name: title,
+      description,
+      dateModified: record.faal.reviewed,
+      isAccessibleForFree: true,
+      inLanguage: 'fa-IR',
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      breadcrumb: { '@id': `${url}#breadcrumb` },
+      mainEntity: { '@id': `${url}#poem` },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: ogImage,
+        width: 1200,
+        height: 630,
+      },
+    },
+    {
+      '@type': 'CreativeWork',
+      '@id': `${url}#poem`,
+      name: `غزل شمارهٔ ${faNum} حافظ`,
+      headline: matla,
+      author: {
+        '@type': 'Person',
+        name: 'حافظ شیرازی',
+      },
+      inLanguage: 'fa-IR',
+      isAccessibleForFree: true,
+      url,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${url}#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'فال حافظ',
+          item: `${siteUrl}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'فهرست غزل‌ها',
+          item: `${siteUrl}/ghazals/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: `غزل ${faNum}`,
+        },
+      ],
+    },
+  ],
+};
+---
+
+<!doctype html>
+<html lang="fa-IR" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="alternate" hreflang="fa-IR" href={url} />
+    <link rel="alternate" hreflang="x-default" href={url} />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="author" content="فال حافظ" />
+    <meta name="theme-color" content="#07060b" />
+    <meta name="color-scheme" content="dark" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="فال حافظ" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:secure_url" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`غزل شمارهٔ ${faNum} حافظ — ${matla}`} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={`غزل شمارهٔ ${faNum} حافظ — ${matla}`} />
+
+    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/assets/fonts/vazirmatn-arabic-300.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/mirza-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <main class="ghazal-page">
+      <article class="ghazal-page__inner">
+        <nav class="ghazal-nav" aria-label="مسیر صفحه">
+          <a href="/">فال حافظ</a>
+          <span aria-hidden="true">›</span>
+          <a href="/ghazals/">فهرست غزل‌ها</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">غزل {faNum}</span>
+        </nav>
+
+        <header class="ghazal-head">
+          <p class="ghazal-head__eyebrow">دیوان حافظ</p>
+          <h1>غزل شمارهٔ {faNum}</h1>
+          <p class="ghazal-head__meta">
+            <span>وزن: {record.ghazal.metre}</span>
+            <span>{faDigits(record.ghazal.couplets.length)} بیت</span>
+          </p>
+        </header>
+
+        <section class="ghazal-poem" aria-label="متن غزل">
+          <ol class="ghazal-poem__list">
+            {record.ghazal.couplets.map((couplet) => (
+              <li class="ghazal-couplet">
+                <span class="ghazal-couplet__line ghazal-couplet__line--first">
+                  {couplet.first}
+                </span>
+                <span class="ghazal-couplet__line ghazal-couplet__line--second">
+                  {couplet.second}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p class="ghazal-poem__attribution">
+            سرودهٔ حافظ شیرازی — متن از{' '}
+            <a
+              href={record.ghazal.attribution.url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              تصحیح گنجور
+            </a>
+          </p>
+        </section>
+
+        <div id="ghazal-tools-root" data-base={base} data-ghazal-number={String(num)}>
+          <GhazalTools base={base} ghazalNumber={num} />
+        </div>
+
+        <section class="ghazal-faal" aria-labelledby="faal-heading">
+          <h2 id="faal-heading">تعبیر غزل</h2>
+          <p class="ghazal-faal__text">{record.faal.text}</p>
+          <p class="ghazal-faal__source">{sourceLabel}</p>
+        </section>
+
+        <nav class="ghazal-pager" aria-label="غزل‌های مجاور">
+          {prev !== null ? (
+            <a class="ghazal-pager__link" href={`/ghazal/${prev}/`} rel="prev">
+              ← غزل {faDigits(prev)}
+            </a>
+          ) : (
+            <span class="ghazal-pager__spacer" aria-hidden="true" />
+          )}
+          <a class="ghazal-pager__link" href="/ghazals/">فهرست غزل‌ها</a>
+          {next !== null ? (
+            <a class="ghazal-pager__link" href={`/ghazal/${next}/`} rel="next">
+              غزل {faDigits(next)} →
+            </a>
+          ) : (
+            <span class="ghazal-pager__spacer" aria-hidden="true" />
+          )}
+        </nav>
+      </article>
+    </main>
+    <script>
+      import '../../client/ghazal-mount.ts';
+    </script>
+  </body>
+</html>

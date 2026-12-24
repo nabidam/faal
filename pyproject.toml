@@ -1,8 +1,0 @@
-[project]
-name = "faal-api"
-version = "0.1.0"
-description = "The فال حافظ draw service: one plain ASGI callable, uvicorn only."
-requires-python = ">=3.12"
-dependencies = [
-    "uvicorn>=0.34",
-]

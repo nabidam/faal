@@ -4,8 +4,8 @@
 Two files are generated from the same two snapshots and this module is the
 only code either writer shares:
 
-    client/src/fixtures/corpus.json   scripts/app_fixtures.py   (the reviewed batch)
-    server/corpus.json                scripts/server_corpus.py (the published pool)
+    client/src/fixtures/corpus.json   scripts/app_fixtures.py  (the reviewed batch)
+    client/src/data/corpus.json       scripts/build_corpus.py  (the published pool)
 
 Why one builder: the app's fixtures and the service's corpus must not drift. A
 record is one `ghazal` and one `faal`; `schema` is 1; `corpus` is the snapshot

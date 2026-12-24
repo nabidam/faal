@@ -1,24 +1,19 @@
-.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-build-fixtures app-fixtures app-fixtures-check preview verify-app api-setup api-run api-test api-install server-corpus server-corpus-check verify-server audio-fetch audio-check audio-sync
+.PHONY: help serve deploy nginx verify hooks data fal fal-review fal-review-app fal-conflicts fal-status fal-sources fal-import fal-apks fal-review-import fal-gather fal-style-test fal-pages fal-layout fal-vision fal-retry fal-recover fal-join app-setup app-dev app-build app-build-fixtures app-fixtures app-fixtures-check preview verify-app corpus corpus-check audio-fetch audio-check audio-sync
 
 help:
 	@echo "make hooks   - enable the pre-commit secret guard (.githooks)"
 	@echo "make serve   - preview locally on http://localhost:8080"
 	@echo "make app-setup   - install the app's dependencies from the lockfile (npm ci)"
 	@echo "make app-dev     - astro dev server for the site (http://localhost:4321/)"
-	@echo "make app-build   - build the deployable site (PUBLIC_CORPUS=http) into client/dist"
+	@echo "make app-build   - build the deployable static site (PUBLIC_CORPUS=static) into client/dist"
 	@echo "make app-build-fixtures - build the fixtures app the suites use into client/dist"
 	@echo "make app-fixtures - generate client fixtures from data/ (app-fixtures-check verifies only)"
-	@echo "make preview - the built site at http://localhost:8080/ (gzip, real CSP, API proxied)"
-	@echo "make verify-app - app: install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
-	@echo "make server-corpus - generate server/corpus.json from data/ (server-corpus-check verifies only)"
-	@echo "make api-setup   - install the service's dependencies from the lockfile (uv sync --frozen)"
-	@echo "make api-run     - the production entry point in the foreground (127.0.0.1:8091)"
-	@echo "make api-test    - the service's unittest suite (no socket, no framework)"
-	@echo "make api-install - install the systemd user unit and enable linger (sudo once)"
-	@echo "make verify-server - corpus --check, uv sync, server unittest, and the suites that exist"
-	@echo "make deploy  - rsync the site and api to nl:/home/navid/projects/faal and verify"
+	@echo "make corpus  - generate client/src/data/corpus.json from data/ (corpus-check verifies only)"
+	@echo "make preview - the built site at http://localhost:8080/ (gzip, real CSP)"
+	@echo "make verify-app - app: corpus-check, install, types, build, fixtures --check, size, measure, unit, contract, e2e, axe"
+	@echo "make deploy  - rsync the static site to nl:/home/navid/projects/faal and verify"
 	@echo "make nginx   - install/update the nginx site on nl (sudo on remote)"
-	@echo "make verify  - check the live site: page head, SEO files, assets, and the draw door"
+	@echo "make verify  - check the live site: page head, SEO files, assets, ghazals and static data"
 	@echo "make data    - rebuild data/hafez.json from the pinned Ganjoor snapshot"
 	@echo "make audio-fetch - download self-hosted ghazal MP3s (default: soheil-ghassemi)"
 	@echo "make audio-check - verify all 495 MP3s exist locally"
@@ -137,17 +132,23 @@ app-setup:
 app-dev:
 	cd $(APP) && npm run dev
 
-# Two builds, one seam (client/src/corpus/index.ts). `app-build` is the
-# deployable artifact: `PUBLIC_CORPUS=http` selects the HTTP adapter, so the
-# draws leave the browser and `scripts/deploy.sh` can find /api/v1/draw in a
-# chunk. `app-build-fixtures` is the build every suite uses (it draws from the
-# generated fixtures and requests no endpoint at all); `make verify-app` calls
-# `npm run build` directly and therefore stays fixtures, by design.
+# Three modes, one seam (client/src/corpus/index.ts). `app-build` is the
+# deployable static site: `PUBLIC_CORPUS=static` draws from the build-time
+# `/data/index.json` + `/data/ghazals/<n>.json` shards with zero backend.
+# `app-build-fixtures` is the build the existing e2e suites use.
 app-build:
-	cd $(APP) && PUBLIC_CORPUS=http npm run build
+	cd $(APP) && PUBLIC_CORPUS=static npm run build
 
 app-build-fixtures:
 	cd $(APP) && npm run build
+
+# `make corpus` regenerates `client/src/data/corpus.json` from `data/`.
+# `make corpus-check` writes nothing and fails if the committed file is stale.
+corpus:
+	python3 scripts/build_corpus.py
+
+corpus-check:
+	python3 scripts/build_corpus.py --check
 
 # `make app-fixtures` regenerates client/src/fixtures/corpus.json and the
 # test-only stress fixture from data/. `make app-fixtures-check` writes nothing
@@ -169,12 +170,10 @@ app-fixtures-check:
 preview:
 	python3 scripts/preview.py --compress
 
-# The verification contract: install from the lockfile, type-check, build,
-# prove the fixtures are current, then run each suite that exists (the size
-# budget, then R1's Lighthouse measurement against the same preview, then the
-# suites). A suite that has not been written yet is reported as a skip, not as
-# a pass; `measure` skips out loud when the machine has no Chrome.
+# The verification contract: corpus is current, install from the lockfile,
+# type-check, build, prove the fixtures are current, then run each suite.
 verify-app:
+	python3 scripts/build_corpus.py --check
 	cd $(APP) && npm ci
 	cd $(APP) && npm run check
 	cd $(APP) && npm run build
@@ -187,54 +186,6 @@ verify-app:
 			echo "skip: $$name (not yet)"; \
 		fi; \
 	done
-
-# --- server (server/) --------------------------------------------------------
-# One plain ASGI callable, uvicorn only, and one generated corpus. `uv` owns the
-# venv from the committed uv.lock; `make server-corpus` is the corpus file's
-# only writer. Production and every local gate start the same callable with the
-# same env — no gate-only assembly.
-
-API_PORT ?= 8091
-# The three values the unit also sets. They keep their env names so
-# `FAAL_API_QUEUE_MS=400 make api-run` is the same knob as the systemd unit's.
-FAAL_API_CORPUS ?= server/corpus.json
-FAAL_API_INFLIGHT ?= 8
-FAAL_API_QUEUE_MS ?= 250
-
-api-setup:
-	uv sync --frozen
-
-# The production entry point, in the foreground: `uv run uvicorn server.app:app`
-# with FAAL_API_CORPUS / FAAL_API_INFLIGHT / FAAL_API_QUEUE_MS (deploy/systemd/
-# faal-api.service runs exactly this, under systemd). `--no-access-log` keeps the
-# client address and the `exclude` query out of the log; the service is silent.
-api-run:
-	FAAL_API_CORPUS=$(FAAL_API_CORPUS) FAAL_API_INFLIGHT=$(FAAL_API_INFLIGHT) \
-	FAAL_API_QUEUE_MS=$(FAAL_API_QUEUE_MS) \
-	uv run uvicorn server.app:app --host 127.0.0.1 --port $(API_PORT) --no-access-log --no-proxy-headers
-
-api-install:
-	./scripts/install-api.sh
-
-api-test:
-	uv run python -m unittest discover -s server/test -t . -v
-
-server-corpus:
-	python3 scripts/server_corpus.py
-
-server-corpus-check:
-	python3 scripts/server_corpus.py --check
-
-# The service's verification contract: the corpus is current, the venv is
-# frozen, the unittest suite runs, then a real uvicorn on an ephemeral port with
-# the committed corpus backs the client's contract suite and the api e2e
-# (`scripts/verify_server.py` exports FAAL_API_ORIGIN for both). Nothing skips:
-# U1 landed the served draw and both suites.
-verify-server:
-	python3 scripts/server_corpus.py --check
-	uv sync --frozen
-	uv run python -m unittest discover -s server/test -t .
-	python3 scripts/verify_server.py
 
 # --- audio (gitignored, self-hosted at /audio/<voice>/ghazal-NNN.mp3) -------
 AUDIO_VOICE ?= soheil-ghassemi
