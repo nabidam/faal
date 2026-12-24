@@ -60,6 +60,7 @@ owner holds the licence for every face shipped (`LICENSES.md`).
 | Couplet | Mirza 400 | fitted per page, 8–16 px | `clamp(9px, 2.4vw, 1rem)` is the first-paint size; `fitVerse()` sets the largest size the page allows, up to 16 px and never under 8; line-height 1.6, every hemistich `nowrap` |
 | Couplet gap | — | 0.3em between bayts; `clamp(8px, 0.9em, 22px)` caesura when paired | bayts sit close; the block is centred in the band |
 | Title | Vazirmatn 300 | 0.85rem | `--ink-soft`, at most one line, `text-wrap: balance` |
+| Page title (h1) | Mirza 400 | clamp(1.75rem, 1.35rem + 1.5vw, 2.4rem) | the crawlable pages' h1 (`/ghazals/`, `/ghazal/<n>/`): the verse face at display scale, a 2.75rem gold rule under it, line-height 1.5 |
 | فال body | Vazirmatn 300 | clamp(0.72rem, 3.9vw, 1.1rem) | line-height 1.9, centred in its own page's field |
 | Running head | Vazirmatn 300 | 0.78rem | letterspacing 0.04em, `--ink-soft` |
 | Ghazal number | Lalezar 400 | clamp(1.2rem, 1rem + 1.2vw, 1.45rem) | `--gold-paper`, in the fixed folio above the field, no rule under it |
@@ -345,6 +346,32 @@ ornament-free rectangle, `[279, 445, 836, 1509]` in card pixels, and the slots a
   background; Escape and the close button share one path; focus returns to «ساخت تصویر».
 - Selected template is conveyed by a check mark plus `aria-checked`, not by gold alone.
 - Errors name cause and recovery in one Persian sentence («فال نیامد. دوباره بکوشید.»).
+
+### فهرست غزل‌ها — the index (`/ghazals/`)
+
+The one place the divan is listed, and it is still a فهرست, not a browse surface: night ground,
+zero JS, real links only. Its shape is a printed table of contents.
+
+- **Ranges of fifty** with a real `h2` rubric («غزل ۱ تا ۵۰») as a running head: sticky under
+  the top edge at every width, with the range on the inline-start and «بالا» on the inline-end,
+  so a 437-row page has chapters on a phone as well as on a desktop, and a screen reader has
+  headings. Each section is `tabindex="-1"`, so a jump lands focus, not just scroll.
+- **A jump key** of the ten ranges under the header: one ruled band of equal cells (10 on desktop, 5 on
+everything narrower), hairlines shared between cells, not ten bordered chips. Its labels are Persian
+  numerals in RTL order — never `dir="ltr"`, which puts the range's end at the reading edge.
+- **The numeral rail** in Lalezar 400, gold, numeral only. This is the folio number the reading
+  page gives the same ghazal; «غزل» is carried by the row link's `aria-label`.
+- **The bayt** in Mirza, one size for both halves: first hemistich flush start, second flush end
+  from 1024px where the column can hold it; the first hemistich alone below that. Not a headline
+  and a muted deck — the reading page's bayt, one scale down.
+- **Two columns from 1024px** — an index is the one page where scan density is the design.
+- **The row is one link.** An empty `<a>` stretched over the row carries the name «غزل ۳۰۲» and
+  44px of target, while the verse stays ordinary text beside it; a chevron appears on the pointer
+  only, because 437 permanent chevrons are noise, not an affordance.
+- **Each row is anchored** (`#ghazal-<n>`) and marked with `:target` — tint, full hairline and
+  numeral — so the reading page's back link returns to a row that announces itself.
+- **The numbers are not a sequence.** 58 ghazals have no reviewed فال and are absent; the page
+  says so in one line, once. Never hide the gaps, never invent the missing entries.
 
 ## Do / Don't
 

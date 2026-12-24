@@ -1,13 +1,17 @@
 ---
 // The crawlable index of all published ghazals (`/ghazals/`).
 // Night ground, zero JS required, real links to every `/ghazal/<n>/` page.
+// Grouped into 50-number ranges with anchor headings and a jump nav: on a
+// 437-row page, a printed فهرست's rubrics are the only way through it.
 import '../../styles/base.css';
 import '../../styles/ghazals.css';
 import {
   corpusDate,
   faDigits,
   matlaOf,
+  publishedNumbers,
   publishedRecords,
+  verseLangOf,
 } from '../../corpus/catalog';
 
 const siteUrl = 'https://faal.navidam.ir';
@@ -15,8 +19,22 @@ const url = `${siteUrl}/ghazals/`;
 const ogImage = `${siteUrl}/assets/img/og.png`;
 const title = 'فهرست غزل‌های حافظ با تعبیر غزل و صوت | فال حافظ';
 const description =
-  `فهرست کامل ${faDigits(publishedRecords.length)} غزل حافظ با متن کامل از تصحیح گنجور، تعبیر غزل بازبینی‌شده از نسخهٔ چاپی و امکان ساخت تصویر اشتراک‌گذاری و شنیدن صوت.`;
+  `فهرست ${faDigits(publishedRecords.length)} غزل حافظ با متن کامل از تصحیح گنجور، تعبیر غزل بازبینی‌شده از نسخهٔ چاپی و امکان ساخت تصویر اشتراک‌گذاری و شنیدن صوت.`;
 const ogImageAlt = 'فهرست غزل‌های حافظ با تعبیر غزل و صوت';
+const lastNumber = publishedNumbers[publishedNumbers.length - 1];
+const missingCount = lastNumber - publishedRecords.length;
+
+// Ranges of 50, as the printed فهرست does: ten headings instead of one wall.
+const RANGE_SIZE = 50;
+const ranges: { start: number; end: number; records: typeof publishedRecords }[] = [];
+for (let start = 1; start <= lastNumber; start += RANGE_SIZE) {
+  const end = Math.min(start + RANGE_SIZE - 1, lastNumber);
+  const records = publishedRecords.filter(
+    (record) => record.ghazal.number >= start && record.ghazal.number <= end,
+  );
+  if (records.length > 0) ranges.push({ start, end, records });
+}
+
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -122,46 +140,100 @@ const jsonLd = {
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href="/assets/fonts/vazirmatn-arabic-300.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/mirza-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/lalezar-arabic-400.woff2" as="font" type="font/woff2" crossorigin />
 
     <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
   <body>
-    <main class="ghazals-page">
+    <a class="ghazals-skip" href="#ghazals-list">رفتن به فهرست</a>
+    <main class="ghazals-page" id="top" aria-labelledby="ghazals-title">
       <div class="ghazals-page__inner">
         <nav class="ghazals-page__nav" aria-label="مسیر صفحه">
           <a href="/">فال حافظ</a>
-          <span aria-hidden="true">›</span>
+          <svg class="ghazals-page__sep" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path d="M7.5 3 L4.5 6 L7.5 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
           <span aria-current="page">فهرست غزل‌ها</span>
         </nav>
 
         <header class="ghazals-page__header">
-          <h1>فهرست غزل‌های حافظ</h1>
+          <h1 id="ghazals-title">فهرست غزل‌های حافظ</h1>
           <p class="ghazals-page__lead">
-            هر غزل با متن کامل از تصحیح گنجور، تعبیر غزل بازبینی‌شده از ضمیمهٔ نسخهٔ چاپی، خوانش صوتی و امکان ساخت تصویر اشتراک‌گذاری در صفحه‌ای جداگانه آماده است.
+            {faDigits(publishedRecords.length)} غزل، متن از تصحیح گنجور، تعبیر از ضمیمهٔ «تعبیر غزل» نسخهٔ چاپی. {faDigits(missingCount)} غزل تعبیر بازبینی‌شده ندارند و در این فهرست نیستند، از این رو شماره‌ها پیوسته نیست.
           </p>
-          <p class="ghazals-page__meta">
-            {faDigits(publishedRecords.length)} غزل منتشرشده
+          <p class="ghazals-page__about">
+            <a href="/درباره/">دربارهٔ این فهرست</a>
           </p>
-          <a class="ghazals-page__cta" href="/">گرفتن فال حافظ با گشودن دیوان</a>
         </header>
 
-        <ul class="ghazals-list">
-          {publishedRecords.map((record) => {
-            const num = record.ghazal.number;
-            return (
-              <li class="ghazals-list__item">
-                <a class="ghazals-list__link" href={`/ghazal/${num}/`}>
-                  <span class="ghazals-list__num">غزل {faDigits(num)}</span>
-                  <span class="ghazals-list__matla">{matlaOf(record)}</span>
+        <nav class="ghazals-jump" aria-label="بازه‌های فهرست">
+          <ol class="ghazals-jump__list">
+            {ranges.map((range) => (
+              <li class="ghazals-jump__item">
+                <a class="ghazals-jump__link" href={`#range-${range.start}`}>
+                  {faDigits(range.start)}–{faDigits(range.end)}
                 </a>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ol>
+        </nav>
+
+        <div class="ghazals-ranges">
+          {ranges.map((range) => (
+            <section
+              class="ghazals-range"
+              id={`range-${range.start}`}
+              aria-labelledby={`range-${range.start}-title`}
+              tabindex="-1"
+            >
+              <div class="ghazals-range__head">
+                <h2 class="ghazals-range__title" id={`range-${range.start}-title`}>
+                  غزل {faDigits(range.start)} تا {faDigits(range.end)}
+                </h2>
+                <a class="ghazals-range__up" href="#top">بالا</a>
+              </div>
+              <ul
+                class="ghazals-list"
+                aria-labelledby={`range-${range.start}-title`}
+                id={range.start === ranges[0].start ? 'ghazals-list' : undefined}
+                tabindex={range.start === ranges[0].start ? '-1' : undefined}
+              >
+                {range.records.map((record) => {
+                  const num = record.ghazal.number;
+                  const couplet = record.ghazal.couplets[0];
+                  return (
+                    <li class="ghazals-list__item" id={`ghazal-${num}`}>
+                      <a
+                        class="ghazals-list__link"
+                        href={`/ghazal/${num}/`}
+                        aria-label={`غزل ${faDigits(num)}`}
+                      ></a>
+                      <span class="ghazals-list__num" aria-hidden="true">{faDigits(num)}</span>
+                      <span class="ghazals-list__bayt" lang={verseLangOf(record)}>
+                        <span class="ghazals-list__matla">{matlaOf(record)}</span>
+                        {couplet?.second ? (
+                          <span class="ghazals-list__matla-2">{couplet.second}</span>
+                        ) : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+
+        <section class="ghazals-end" aria-labelledby="ghazals-end-title">
+          <h2 class="ghazals-end__title" id="ghazals-end-title">دیوان را بگشا</h2>
+          <p class="ghazals-end__text">
+            اگر غزل خود را نیافتی، نیّت کن و فال بگیر؛ یک غزل کامل با تعبیرش.
+          </p>
+          <a class="ghazals-end__link" href="/">گرفتن فال حافظ با گشودن دیوان</a>
+        </section>
 
         <footer class="ghazals-page__foot">
-          <a href="/">بازگشت به فال حافظ</a>
           <a href="/درباره/">درباره‌ی فال حافظ</a>
+          <a href="#top">بالا</a>
         </footer>
       </div>
     </main>
