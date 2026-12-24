@@ -52,6 +52,15 @@ export function matlaOf(record: DrawResponse): string {
   return record.ghazal.couplets[0]?.first ?? '';
 }
 
+/** The four Arabic-language ghazals in the divan. They stay in the corpus, but
+ *  a Persian voice would mispronounce them, so their lines are marked `ar`. */
+const ARABIC_GHAZALS = new Set([438, 462, 469, 472]);
+
+/** Language of a ghazal's own verse, for `lang` on the text that carries it. */
+export function verseLangOf(record: DrawResponse): 'fa-IR' | 'ar' {
+  return ARABIC_GHAZALS.has(record.ghazal.number) ? 'ar' : 'fa-IR';
+}
+
 /** First couplet as a readable preview line. */
 export function firstCoupletText(record: DrawResponse): string {
   const first = record.ghazal.couplets[0];

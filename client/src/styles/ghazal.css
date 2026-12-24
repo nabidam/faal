@@ -56,6 +56,13 @@
   border-radius: 2px;
 }
 
+.ghazal-nav__sep {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
 /* --- ghazal header ------------------------------------------------------ */
 
 .ghazal-head {
@@ -87,11 +94,7 @@
   inset-inline-start: 0;
   width: 2.75rem;
   height: 1px;
-  background: linear-gradient(
-    to left,
-    color-mix(in srgb, var(--gold) 70%, transparent),
-    transparent
-  );
+  background: color-mix(in srgb, var(--gold) 46%, transparent);
 }
 
 .ghazal-head__meta {

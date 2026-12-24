@@ -15,6 +15,7 @@ import {
   faDigits,
   matlaOf,
   publishedRecords,
+  verseLangOf,
 } from '../../corpus/catalog';
 import type { DrawResponse } from '../../corpus/types';
 
@@ -38,6 +39,7 @@ const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const num = record.ghazal.number;
 const faNum = faDigits(num);
 const matla = matlaOf(record);
+const verseLang = verseLangOf(record);
 const siteUrl = 'https://faal.navidam.ir';
 const url = `${siteUrl}/ghazal/${num}/`;
 const ogImage = `${siteUrl}/assets/img/og.png`;
@@ -181,9 +183,13 @@ const jsonLd = {
       <article class="ghazal-page__inner">
         <nav class="ghazal-nav" aria-label="مسیر صفحه">
           <a href="/">فال حافظ</a>
-          <span aria-hidden="true">›</span>
-          <a href="/ghazals/">فهرست غزل‌ها</a>
-          <span aria-hidden="true">›</span>
+          <svg class="ghazal-nav__sep" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path d="M7.5 3 L4.5 6 L7.5 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <a href={`/ghazals/#ghazal-${num}`}>فهرست غزل‌ها</a>
+          <svg class="ghazal-nav__sep" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path d="M7.5 3 L4.5 6 L7.5 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
           <span aria-current="page">غزل {faNum}</span>
         </nav>
 
@@ -199,7 +205,7 @@ const jsonLd = {
         <section class="ghazal-poem" aria-label="متن غزل">
           <ol class="ghazal-poem__list">
             {record.ghazal.couplets.map((couplet) => (
-              <li class="ghazal-couplet">
+              <li class="ghazal-couplet" lang={verseLang}>
                 <span class="ghazal-couplet__line ghazal-couplet__line--first">
                   {couplet.first}
                 </span>
@@ -239,7 +245,7 @@ const jsonLd = {
           ) : (
             <span class="ghazal-pager__spacer" aria-hidden="true" />
           )}
-          <a class="ghazal-pager__link" href="/ghazals/">فهرست غزل‌ها</a>
+          <a class="ghazal-pager__link" href={`/ghazals/#ghazal-${num}`}>فهرست غزل‌ها</a>
           {next !== null ? (
             <a class="ghazal-pager__link" href={`/ghazal/${next}/`} rel="next">
               غزل {faDigits(next)} →
